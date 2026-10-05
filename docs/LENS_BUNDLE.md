@@ -30,6 +30,23 @@ assignments = bundle.assign(rows, input_contract=contract, cluster="native3")
 
 Projection keys and cluster names come from the manifest. The qualified candidate exposes `native2`, `native3` and `joint-source48`. The 2D and 3D outputs are independently trained maps, not camera projections of one coordinate system. The 48D output is a retrieval representation, not a directly readable spatial display.
 
+## Explicit retrieval geometry in version 3
+
+The candidate `lens-bundle-v3` schema adds 96D and 192D retrieval heads and requires a `postprojection` object on every projection. Display heads use `{"mode": "none"}`. Retrieval heads can use that raw policy or this exact normalization policy:
+
+```json
+{
+  "mode": "unit",
+  "implementation": "NumPy_FP32_norm_axis1_keepdims_then_FP32_divide",
+  "epsilon": 1e-30,
+  "zero_policy": "divide_by_max_norm_epsilon_zero_stays_zero"
+}
+```
+
+Normalization happens after CPU FP32 projection. It divides each coordinate row by `max(np.linalg.norm(row), np.float32(1e-30))`; zero rows stay zero, and nonfinite norms fail validation. Tiny nonzero rows can underflow in the FP32 norm calculation, so the declared arithmetic does not guarantee unit length for every possible input. Input embeddings retain the same raw stored-FP16 contract. Cluster coordinate identities bind the schema, projection width and complete postprojection policy, so changing geometry requires a corresponding cluster artifact and qualification. Named numeric weight keys are `retrieval48`, `retrieval96` or `retrieval192`; an exporter using `output.weight` must explicitly rename and qualify those tensors.
+
+Version 2 preserves its existing raw projections and coordinate identities, and rejects a postprojection field. Version 3 support alone does not qualify or promote a wider model: actual exported-model and cluster replay must pass before a new bundle is released. The earlier v2 qualification below applies to its original manifest.
+
 ## Frozen assignments
 
 `assign` projects inputs internally, so callers cannot accidentally attach arbitrary coordinates to another model's cluster artifact. Five fitted reference neighbors vote for a leaf and its parent. Distances use SciPy FP64 squared Euclidean arithmetic in batches of 128; exact distance ties follow original fit position, and vote ties follow the first neighbor.

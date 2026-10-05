@@ -4,6 +4,14 @@ import hashlib, json, zipfile
 import numpy as np
 from scipy.spatial.distance import cdist
 
+POST_RAW = {'mode': 'none'}
+POST_UNIT = {
+    'mode': 'unit',
+    'implementation': 'NumPy_FP32_norm_axis1_keepdims_then_FP32_divide',
+    'epsilon': 1e-30,
+    'zero_policy': 'divide_by_max_norm_epsilon_zero_stays_zero',
+}
+
 def sha(path):
     h = hashlib.sha256()
     with open(path, 'rb') as f:
@@ -39,7 +47,11 @@ def arrays(path, limit=512 * 1024 ** 2):
 def coordinate_identity(manifest, projection):
     p = manifest['projections'][projection]
     m = manifest['models'][p['model']]
-    return digest({'input': manifest['input'], 'inference': manifest['inference'], 'runtime': manifest.get('runtime', {}), 'model': m, 'weights_sha256': manifest['files'][m['weights']]['sha256'], 'head': p['head']})
+    identity = {'input': manifest['input'], 'inference': manifest['inference'], 'runtime': manifest.get('runtime', {}), 'model': m, 'weights_sha256': manifest['files'][m['weights']]['sha256'], 'head': p['head']}
+    if manifest['schema'] == 'lens-bundle-v3':
+        identity.update(schema=manifest['schema'], dimension=p['dimension'],
+                        postprojection=p['postprojection'])
+    return digest(identity)
 
 class Bundle:
 
@@ -53,7 +65,7 @@ class Bundle:
             import importlib.metadata
             for package, version in m['runtime'].items():
                 require(importlib.metadata.version(package) == version, 'Numerical runtime version mismatch')
-        require(m['schema'] == 'lens-bundle-v2' and m['status'] == 'candidate_unpromoted', 'Unsupported schema/status')
+        require(m['schema'] in ['lens-bundle-v2', 'lens-bundle-v3'] and m['status'] == 'candidate_unpromoted', 'Unsupported schema/status')
         require(allow_candidate, 'Candidate has not passed promotion; explicit development opt-in required')
         require(m['inference'] == {'engine': 'torch-cpu-fp32-residual-v2', 'cpu_threads': 4, 'interop_threads': 1, 'autocast': False, 'projection_batch': 256, 'assignment_batch': 128, 'distance': 'scipy-cdist-sqeuclidean-fp64', 'neighbors': 5, 'tie': 'distance-then-fit-position'}, 'Unknown inference/batch policy')
         require(m['input']['dtype'] == 'float32' and m['input']['preprocessing'] == 'stored-fp16-decoded-fp32-no-renormalization', 'Unsupported input contract')
@@ -80,6 +92,12 @@ class Bundle:
         for name, p in m['projections'].items():
             require(p['model'] in m['models'] and p['head'] in m['models'][p['model']]['heads'], 'Projection model/head mismatch')
             require(p['dimension'] == m['models'][p['model']]['heads'][p['head']], 'Projection width mismatch')
+            if m['schema'] == 'lens-bundle-v2':
+                require('postprojection' not in p, 'Version 2 has no postprojection policy')
+            else:
+                require(p.get('postprojection') in [POST_RAW, POST_UNIT], 'Unknown postprojection policy')
+                require(p['postprojection'] == POST_RAW or p['head'].startswith('retrieval'),
+                        'Display projections must remain raw')
         self.clusters = {}
         for key, c in m['clusters'].items():
             require(c['projection'] in m['projections'], 'Unknown assignment projection')
@@ -112,8 +130,11 @@ class Bundle:
         shapes = {'proj_in.weight': (h, d), 'proj_in.bias': (h,), 'down.0.weight': (n, h), 'down.0.bias': (n,), 'up.0.weight': (h, n), 'up.0.bias': (h,)}
         for i in range(layers - 1):
             shapes.update({f'blocks.{i}.0.weight': (n, n), f'blocks.{i}.0.bias': (n,)})
+        allowed_heads = {'display2': 2, 'display3': 3, 'retrieval48': 48}
+        if self.manifest['schema'] == 'lens-bundle-v3':
+            allowed_heads.update(retrieval96=96, retrieval192=192)
         for name, width in m['heads'].items():
-            require(name in ['display2', 'display3', 'retrieval48'] and width == {'display2': 2, 'display3': 3, 'retrieval48': 48}[name], 'Unsupported output head')
+            require(name in allowed_heads and width == allowed_heads[name], 'Unsupported output head')
             shapes.update({name + '.weight': (width, h), name + '.bias': (width,)})
         require(set(w) == set(shapes), 'Weight schema mismatch')
         for k, shape in shapes.items():
@@ -149,6 +170,13 @@ class Bundle:
                         if spec['model'] == name:
                             out[p][i:i + 256] = linear(z, spec['head']).numpy()
         require(all((np.isfinite(z).all() for z in out.values())), 'Nonfinite output')
+        for name, spec in m['projections'].items():
+            if spec.get('postprojection') == POST_UNIT:
+                with np.errstate(over='ignore', invalid='ignore'):
+                    norms = np.linalg.norm(out[name], axis=1, keepdims=True)
+                require(np.isfinite(norms).all(), 'Nonfinite postprojection norm')
+                out[name] = out[name] / np.maximum(norms, np.float32(1e-30))
+        require(all((np.isfinite(z).all() for z in out.values())), 'Nonfinite postprojection output')
         return out
 
     def assign(self, x, *, input_contract, cluster):

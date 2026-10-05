@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import torch
 
-from basemap.lens_bundle import Bundle, coordinate_identity, main, sha
+from basemap.lens_bundle import Bundle, POST_RAW, POST_UNIT, coordinate_identity, main, sha
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -80,6 +80,109 @@ def candidate(tmp_path):
 def load(candidate):
     root, m, _, _, repin = candidate
     return Bundle(root, repin(), allow_candidate=True), m['input']['contract_id']
+
+
+def as_v3(candidate, width=96):
+    root, m, w, clusters, repin = candidate
+    m['schema'] = 'lens-bundle-v3'
+    for spec in m['projections'].values():
+        spec['postprojection'] = dict(POST_RAW)
+    m['models']['m']['heads'][f'retrieval{width}'] = width
+    w[f'retrieval{width}.weight'] = np.zeros((width, 4), 'f4')
+    w[f'retrieval{width}.weight'][:4] = np.eye(4, dtype='f4')
+    w[f'retrieval{width}.bias'] = np.zeros(width, 'f4')
+    np.savez(root / 'weights.npz', **w)
+    m['projections'][f'p{width}'] = {
+        'model': 'm', 'head': f'retrieval{width}', 'dimension': width,
+        'postprojection': dict(POST_UNIT),
+    }
+    repin()
+    m['clusters']['p3']['coordinate_identity'] = coordinate_identity(m, 'p3')
+    return candidate
+
+
+@pytest.mark.parametrize('width', [96, 192])
+def test_v3_normalization_after_projection(candidate, width):
+    as_v3(candidate, width)
+    b, contract = load(candidate)
+    # Includes zero and a norm distinct from the norm of the raw signed input.
+    x = np.tile(np.array([[3, 4, 0, 0], [0, 0, 0, 0], [-6, 0, 0, 8]], 'f4'), (101, 1))
+    original = x.copy()
+    x.flags.writeable = False
+    z = b.project(x, input_contract=contract)
+    expected = np.zeros((len(x), width), 'f4')
+    expected[:, :4] = np.maximum(x, 0)
+    expected /= np.maximum(np.linalg.norm(expected, axis=1, keepdims=True), np.float32(1e-30))
+    np.testing.assert_array_equal(z[f'p{width}'], expected)
+    np.testing.assert_array_equal(z['p3'], np.maximum(x[:, :3], 0))
+    np.testing.assert_array_equal(z['p48'][:, :4], np.maximum(x, 0))
+    np.testing.assert_array_equal(x, original)
+    assert z[f'p{width}'].dtype == np.float32
+    np.testing.assert_array_equal(b.project(x[::-1], input_contract=contract)[f'p{width}'][::-1], expected)
+    assert b.project(x[:0], input_contract=contract)[f'p{width}'].shape == (0, width)
+
+
+def test_v3_cluster_geometry_binding(candidate):
+    root, m, w, clusters, repin = as_v3(candidate)
+    refs = np.zeros((8, 96), 'f4')
+    refs[:4, 0] = 1
+    refs[4:, 1] = 1
+    clusters['references'] = refs
+    clusters['leaf_labels'] = np.array([0] * 4 + [1] * 4, 'i4')
+    clusters['leaf_to_parent'] = np.array([0, 1], 'i4')
+    np.savez(root / 'clusters.npz', **clusters)
+    m['clusters']['p3']['projection'] = 'p96'
+    repin()
+    m['clusters']['p3']['coordinate_identity'] = coordinate_identity(m, 'p96')
+    b, contract = load(candidate)
+    x = np.array([[100, 0, 0, 0], [0, 10, 0, 0]], 'f4')
+    out = b.assign(x, input_contract=contract, cluster='p3')
+    np.testing.assert_array_equal(out['leaf'], [0, 1])
+    np.testing.assert_array_equal(out['radius_squared'], [2, 2])
+    # Changing only the geometry cannot silently reuse the old cluster artifact.
+    m['projections']['p96']['postprojection'] = dict(POST_RAW)
+    with pytest.raises(ValueError, match='Cluster/model/input/batch mismatch'):
+        Bundle(root, repin(), allow_candidate=True)
+
+
+def test_v3_can_normalize_existing_48_head(candidate):
+    _, m, _, _, _ = as_v3(candidate)
+    m['projections']['p48']['postprojection'] = dict(POST_UNIT)
+    b, contract = load(candidate)
+    result = b.project(np.array([[3, 4, 0, 0]], 'f4'), input_contract=contract)
+    np.testing.assert_array_equal(result['p48'][0, :4], np.array([.6, .8, 0, 0], 'f4'))
+    assert np.count_nonzero(result['p48'][0, 4:]) == 0
+
+
+@pytest.mark.parametrize('case', ['missing', 'unknown', 'epsilon', 'display', 'v2_field', 'v2_width'])
+def test_projection_policy_rejection(candidate, case):
+    root, m, _, _, repin = as_v3(candidate)
+    spec = m['projections']['p96']
+    if case == 'missing': del spec['postprojection']
+    elif case == 'unknown': spec['postprojection']['implementation'] = 'torch-normalize'
+    elif case == 'epsilon': spec['postprojection']['epsilon'] = 1e-12
+    elif case == 'display': m['projections']['p3']['postprojection'] = dict(POST_UNIT)
+    elif case == 'v2_width': m['schema'] = 'lens-bundle-v2'
+    elif case == 'v2_field':
+        # Reach the v2 projection validation with an otherwise legacy model.
+        del m['models']['m']['heads']['retrieval96']
+        del m['projections']['p96']
+        _, _, weights, _, _ = candidate
+        del weights['retrieval96.weight']; del weights['retrieval96.bias']
+        np.savez(root / 'weights.npz', **weights)
+        m['schema'] = 'lens-bundle-v2'
+    with pytest.raises(ValueError): Bundle(root, repin(), allow_candidate=True)
+
+
+def test_v3_rejects_overflowed_norm(candidate):
+    root, m, w, _, repin = as_v3(candidate)
+    w['retrieval96.weight'][:] = np.float32(1e20)
+    np.savez(root / 'weights.npz', **w)
+    repin()
+    m['clusters']['p3']['coordinate_identity'] = coordinate_identity(m, 'p3')
+    b, contract = load(candidate)
+    with pytest.raises(ValueError, match='Nonfinite postprojection norm'):
+        b.project(np.ones((1, 4), 'f4'), input_contract=contract)
 
 
 def test_known_projection_and_assignment(candidate):
