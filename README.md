@@ -9,6 +9,20 @@ This is a research repository, not a packaged release. Start with the
 [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md) for the short scientific path or the
 [`paper`](paper/paper.md) for the full argument.
 
+## Stored-embedding lens candidate
+
+The separate [stored-embedding lens](docs/LENS_BUNDLE.md) provides native 2D/3D
+coordinates and frozen geometric cluster assignments for the qualified MONET
+1536D stored-embedding contract. The current v4 candidate also exposes a
+normalized 96D retrieval head. It remains **candidate_unpromoted**: numerical
+replay is qualified, while fresh quality confirmation and promotion are separate.
+
+Run the opt-in `python -m basemap.stored_lens` CLI from this repository with the
+pinned numerical environment and a trusted bundle manifest hash. Its outputs
+preserve caller row IDs and include coordinate/cluster identity receipts. Research
+assets are supplied separately; this path has no raw-image encoder or browser
+integration. The MiniLM text workflow below remains a separate model and contract.
+
 ## Current result
 
 As of 2026-08-18:

@@ -2,15 +2,15 @@
 
 `basemap.lens_bundle` loads an explicitly selected candidate bundle, projects stored embeddings, and assigns frozen geometric cluster labels. It does not choose a winning model, promote a default map, fit clusters, encode images, or provide ANN retrieval.
 
-The qualified research candidate contains independent native 2D and 3D maps plus a joint-source 48D head. Its serving files are a closed `manifest.json` and numeric NPZ assets. Model checkpoints, training state and pickle converters are not part of this runtime. Obtain the manifest SHA-256 through a trusted release channel; hashing an unknown manifest yourself only identifies it, not its provenance. The loader checks the complete asset inventory, hashes, shapes, model/cluster bindings, runtime versions and inference policy.
+The current v4 research candidate contains independent native 2D and 3D maps plus a normalized joint-source 96D head. It remains `candidate_unpromoted`; numerical compatibility is not fresh quality confirmation or a promoted model choice. Its serving files are a closed `manifest.json` and numeric NPZ assets. Model checkpoints, training state and pickle converters are not part of this runtime. Obtain the manifest SHA-256 through a trusted release channel; hashing an unknown manifest yourself only identifies it, not its provenance. The loader checks the complete asset inventory, hashes, shapes, model/cluster bindings, runtime versions and inference policy.
 
 ## Input and numerical contract
 
 Inputs are NumPy `float32` matrices, up to 4,096 rows per request. For the research candidate each row has 1,536 columns and must exactly represent the existing MONET FP16 stored embedding decoded to FP32, without renormalization. The caller must supply the manifest's `input.contract_id`. Dimension alone does not identify the embedding space. The producer's exact image preprocessing and encoder revision remain unpinned, so this API does not accept raw images or arbitrary 1,536-dimensional embeddings.
 
-Projection uses Torch **CPU FP32** `F.linear`, ReLU and residual addition, with autocast disabled and a maximum internal batch of 256 rows. There is no NumPy or GPU projection fallback. The qualified runtime pins NumPy 2.4.4, SciPy 1.17.1 and Torch 2.11.0+cu128. Despite the Torch build suffix, inference here uses CPU tensors exclusively. A different numerical runtime needs separate qualification rather than editing the pins to bypass validation.
+Projection uses Torch **CPU FP32** `F.linear`, ReLU and residual addition, with autocast disabled. Version 4 always uses a 256-row internal batch, zero-pads partial batches and discards padding before postprojection normalization. There is no NumPy or GPU projection fallback. The qualified runtime pins NumPy 2.4.4, SciPy 1.17.1 and Torch 2.11.0+cu128. Despite the Torch build suffix, inference here uses CPU tensors exclusively. A different numerical runtime needs separate qualification rather than editing the pins to bypass validation.
 
-Configure four Torch intra-op threads and one inter-op thread before opening a bundle. These settings are process-wide: use a dedicated worker, and set OpenMP/BLAS limits to four before starting Python. Importing this module does not load Torch, change its thread settings or open a bundle. The CLI configures Torch when invoked; the Python API validates the caller's configuration. Read-only contiguous chunks are copied into writable C buffers before Torch wraps them; their numeric values remain bit-identical. Writable contiguous chunks are reused. Read-only arrays and memory-mapped input files remain unchanged, and this adaptation avoids Torch’s read-only-array warning.
+Configure four Torch intra-op threads and one inter-op thread before opening a bundle. These settings are process-wide: use a dedicated worker, and set OpenMP/BLAS limits to four before starting Python. Importing this module does not load Torch, change its thread settings or open a bundle. The CLI configures Torch when invoked; the Python API validates the caller's configuration. Version 4 copies real rows into a writable zero-padded buffer. Earlier versions copy read-only contiguous chunks into writable C buffers and reuse writable contiguous chunks; their numeric input values remain bit-identical. Read-only arrays and memory-mapped input files remain unchanged, and this adaptation avoids Torch’s read-only-array warning.
 
 ```python
 import numpy as np
@@ -28,7 +28,7 @@ coordinates = bundle.project(rows, input_contract=contract)
 assignments = bundle.assign(rows, input_contract=contract, cluster="native3")
 ```
 
-Projection keys and cluster names come from the manifest. The qualified candidate exposes `native2`, `native3` and `joint-source48`. The 2D and 3D outputs are independently trained maps, not camera projections of one coordinate system. The 48D output is a retrieval representation, not a directly readable spatial display.
+Projection keys and cluster names come from the manifest. The current v4 candidate exposes `native2`, `native3` and `joint96-unit`. The older v2 candidate used `joint-source48`; names and identities must be read from the selected manifest. The 2D and 3D outputs are independently trained maps, not camera projections of one coordinate system. The 96D output is a retrieval representation, not a directly readable spatial display.
 
 ## Explicit retrieval geometry in version 3
 
@@ -57,7 +57,7 @@ Assignment output fields are `leaf_vote`, `parent_vote`, `leaf_confidence`, `par
 
 ## CLI
 
-Run from an environment with the pinned dependencies. Set `OMP_NUM_THREADS=4`, `OPENBLAS_NUM_THREADS=4` and `MKL_NUM_THREADS=4` before launching. Each command needs explicit candidate opt-in:
+Run from the repository root in an environment with the pinned dependencies. Installing the nested `basemap/pumap` package alone does not install this repository module. Set `OMP_NUM_THREADS=4`, `OPENBLAS_NUM_THREADS=4` and `MKL_NUM_THREADS=4` before launching. Each command needs explicit candidate opt-in:
 
 ```bash
 python -m basemap.lens_bundle verify \
@@ -97,7 +97,71 @@ old cluster bindings cannot be reused without an explicit qualification.
 
 This addresses a measured v3 singleton discrepancy: coordinates stayed within
 tolerance and assignments were identical, but a native 3D cluster radius exceeded
-the frozen replay tolerance. V4 qualification must retain those tolerances and
-also require bitwise coordinates and radii across request partitions. V2 and V3
+the frozen replay tolerance. The actual v4 replay retained those tolerances and passed all 12 contexts: read-only
+arrays and memory maps, each in full, reversed, 128-row, 64-row, 17-row and first-16
+singleton requests. Maximum coordinate and radius-squared differences were zero;
+all assignment fields matched exactly. This is a new qualified coordinate identity.
+The failed v3 radius replay remains a separate retained failure. V2 and V3
 continue to use their existing unpadded final batch. A schema implementation is
 not a model promotion; actual candidate replay and fresh evaluation are separate.
+
+
+Current v4 manifest SHA-256:
+`638ea4c2203882858922bde0684c7815af1bf237b17f791ba698d069368469c8`.
+Actual replay result SHA-256:
+`6b23272fb90c9ca93371a9f0221d08290d8d34a061d5161b3c0bab08100a2d3d`.
+Qualified `basemap/lens_bundle.py` SHA-256:
+`7465b0eb2478865aed1c4ca6dca2e6445155617648c7c262c98dcb85ae1865cc`.
+These identify this candidate and its numerical evidence, not permission to
+substitute another bundle or infer fresh-confirmation status.
+
+## Row IDs and portable receipts
+
+The additive `basemap.stored_lens` adapter calls the public `Bundle` methods and
+leaves the qualified runtime file unchanged. Use it when coordinates need to stay
+associated with application row IDs:
+
+```bash
+python -m basemap.stored_lens verify \
+  --bundle /path/to/bundle --manifest-sha256 '<trusted-sha256>' --allow-candidate
+
+python -m basemap.stored_lens transform \
+  --bundle /path/to/bundle --manifest-sha256 '<trusted-sha256>' --allow-candidate \
+  --input stored-rows.npy --row-ids row-ids.npy \
+  --input-contract '<manifest-contract-id>' --cluster native3 \
+  --output rows-with-coordinates.npz
+```
+
+`row-ids.npy` is a one-dimensional integer or fixed-width string array matching
+input order. Repeated IDs are preserved; the adapter performs no lookup, sorting
+or deduplication. The 4,096-row input limit still applies. Omit `--cluster` to
+request coordinates alone. With a cluster, the existing `assign` API projects
+again, so this adapter makes no single-pass performance claim.
+
+The NPZ contains `row_ids`, `projection__<name>` arrays, optional
+`assignment__<field>` arrays, and `receipt_json` as UTF-8 bytes in a `uint8` array.
+It can be loaded with `allow_pickle=False`. The embedded receipt records candidate
+status, the trusted manifest digest, input contract, projection dimensions,
+postprojection policies, checkpoint/coordinate identities, selected cluster and
+frozen cluster policy/artifact identity. The JSON stdout receipt additionally
+hashes the complete output archive. Save that receipt if external file integrity
+verification is needed. Outputs are created atomically outside the closed bundle
+and existing paths are never overwritten.
+
+```python
+from basemap.stored_lens import transform_rows
+
+arrays, receipt = transform_rows(
+    bundle, rows, row_ids, input_contract=contract,
+    manifest_sha256="<trusted-manifest-sha256>", cluster="native3",
+)
+xy = arrays["projection__native2"]
+xyz = arrays["projection__native3"]
+# arrays["row_ids"] stays aligned with both maps and every assignment field.
+```
+
+Treat loaded bundle objects and their assets as read-only. Local leaf and parent
+IDs identify this frozen geometric partition; they are not semantic category
+names. Preserve unassigned rows and the coordinate identity when joining results.
+The adapter neither installs an ANN index nor connects these coordinates to the
+existing MiniLM browser viewer.
