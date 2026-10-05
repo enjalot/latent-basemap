@@ -48,7 +48,7 @@ def coordinate_identity(manifest, projection):
     p = manifest['projections'][projection]
     m = manifest['models'][p['model']]
     identity = {'input': manifest['input'], 'inference': manifest['inference'], 'runtime': manifest.get('runtime', {}), 'model': m, 'weights_sha256': manifest['files'][m['weights']]['sha256'], 'head': p['head']}
-    if manifest['schema'] == 'lens-bundle-v3':
+    if manifest['schema'] in ['lens-bundle-v3', 'lens-bundle-v4']:
         identity.update(schema=manifest['schema'], dimension=p['dimension'],
                         postprojection=p['postprojection'])
     return digest(identity)
@@ -65,9 +65,16 @@ class Bundle:
             import importlib.metadata
             for package, version in m['runtime'].items():
                 require(importlib.metadata.version(package) == version, 'Numerical runtime version mismatch')
-        require(m['schema'] in ['lens-bundle-v2', 'lens-bundle-v3'] and m['status'] == 'candidate_unpromoted', 'Unsupported schema/status')
+        require(m['schema'] in ['lens-bundle-v2', 'lens-bundle-v3', 'lens-bundle-v4'] and m['status'] == 'candidate_unpromoted', 'Unsupported schema/status')
         require(allow_candidate, 'Candidate has not passed promotion; explicit development opt-in required')
-        require(m['inference'] == {'engine': 'torch-cpu-fp32-residual-v2', 'cpu_threads': 4, 'interop_threads': 1, 'autocast': False, 'projection_batch': 256, 'assignment_batch': 128, 'distance': 'scipy-cdist-sqeuclidean-fp64', 'neighbors': 5, 'tie': 'distance-then-fit-position'}, 'Unknown inference/batch policy')
+        expected_inference = {'engine': 'torch-cpu-fp32-residual-v2', 'cpu_threads': 4, 'interop_threads': 1, 'autocast': False, 'projection_batch': 256, 'assignment_batch': 128, 'distance': 'scipy-cdist-sqeuclidean-fp64', 'neighbors': 5, 'tie': 'distance-then-fit-position'}
+        if m['schema'] == 'lens-bundle-v4':
+            expected_inference.update(
+                engine='torch-cpu-fp32-residual-fixed256-v4',
+                projection_padding='zero-fill-FP32-leading-real-rows-truncate-before-postprojection',
+                projection_padding_value=0.0,
+            )
+        require(m['inference'] == expected_inference, 'Unknown inference/batch policy')
         require(m['input']['dtype'] == 'float32' and m['input']['preprocessing'] == 'stored-fp16-decoded-fp32-no-renormalization', 'Unsupported input contract')
         require(0 < m['input']['dimension'] <= 1536 and m['input']['contract_id'], 'Invalid input identity')
         declared = set(m['files'])
@@ -131,7 +138,7 @@ class Bundle:
         for i in range(layers - 1):
             shapes.update({f'blocks.{i}.0.weight': (n, n), f'blocks.{i}.0.bias': (n,)})
         allowed_heads = {'display2': 2, 'display3': 3, 'retrieval48': 48}
-        if self.manifest['schema'] == 'lens-bundle-v3':
+        if self.manifest['schema'] in ['lens-bundle-v3', 'lens-bundle-v4']:
             allowed_heads.update(retrieval96=96, retrieval192=192)
         for name, width in m['heads'].items():
             require(name in allowed_heads and width == allowed_heads[name], 'Unsupported output head')
@@ -157,9 +164,16 @@ class Bundle:
                 def linear(z, key):
                     return F.linear(z, w[key + '.weight'], w[key + '.bias'])
                 for i in range(0, len(x), 256):
-                    chunk = np.ascontiguousarray(x[i:i + 256])
-                    if not chunk.flags.writeable:
-                        chunk = chunk.copy(order='C')
+                    rows = min(256, len(x) - i)
+                    if m['schema'] == 'lens-bundle-v4':
+                        # A fixed matrix shape avoids request-size-dependent GEMM
+                        # arithmetic. Padding is discarded before normalization.
+                        chunk = np.zeros((256, x.shape[1]), dtype=np.float32)
+                        chunk[:rows] = x[i:i + rows]
+                    else:
+                        chunk = np.ascontiguousarray(x[i:i + 256])
+                        if not chunk.flags.writeable:
+                            chunk = chunk.copy(order='C')
                     z = torch.from_numpy(chunk)
                     z = F.relu(linear(z, 'proj_in'))
                     z = F.relu(linear(z, 'down.0'))
@@ -168,7 +182,7 @@ class Bundle:
                     z = F.relu(linear(z, 'up.0'))
                     for p, spec in m['projections'].items():
                         if spec['model'] == name:
-                            out[p][i:i + 256] = linear(z, spec['head']).numpy()
+                            out[p][i:i + rows] = linear(z, spec['head']).numpy()[:rows]
         require(all((np.isfinite(z).all() for z in out.values())), 'Nonfinite output')
         for name, spec in m['projections'].items():
             if spec.get('postprojection') == POST_UNIT:

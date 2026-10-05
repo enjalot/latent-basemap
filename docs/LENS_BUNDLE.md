@@ -86,3 +86,18 @@ Qualified bundle manifest SHA-256: `8f3aa2b4520a9f5e5766d33b6c2500e97cc0cd2b3853
 This is numerical compatibility on a fixed development panel, not fresh quality confirmation or model promotion. The repository package preserves the qualified assignment AST and numerical projection operations, with one explicit input-buffer adaptation for read-only chunks; focused synthetic tests cover runtime contracts, geometric assignment edge cases, integrity failures and CLI behavior. Research weights, coordinates and query identities are not included in this change.
 
 The packaged repository runtime also passed a real 256-row replay against the qualified v2 bundle: read-only arrays and read-only memory maps across all five request variants. Coordinates and assignment fields matched exactly within each variant; the original cross-variant tolerances and exact decisions also passed, with no warnings or input changes. The final receipt SHA-256 is `bf67c9b517f5c49543f1d6cfca30115ec268b8cb9f3d179a2a9223f262130bcf`. An earlier harness attempt completed the comparisons but failed while writing timing metadata because it held a stale imported state variable; the corrected harness preserved all numerical operations and checks.
+
+The candidate `lens-bundle-v4` schema fixes projection arithmetic at 256 rows per
+model call. Partial requests are copied into a zero-filled FP32 batch and the
+padding is removed before any output normalization. Its inference engine is
+`torch-cpu-fp32-residual-fixed256-v4`, with
+`projection_padding: zero-fill-FP32-leading-real-rows-truncate-before-postprojection`
+and `projection_padding_value: 0.0`. This policy is part of coordinate identity;
+old cluster bindings cannot be reused without an explicit qualification.
+
+This addresses a measured v3 singleton discrepancy: coordinates stayed within
+tolerance and assignments were identical, but a native 3D cluster radius exceeded
+the frozen replay tolerance. V4 qualification must retain those tolerances and
+also require bitwise coordinates and radii across request partitions. V2 and V3
+continue to use their existing unpadded final batch. A schema implementation is
+not a model promotion; actual candidate replay and fresh evaluation are separate.

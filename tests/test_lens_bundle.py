@@ -364,3 +364,67 @@ def test_readonly_and_mmap_are_warning_free(candidate, tmp_path, monkeypatch):
     wrapped.clear()
     b.project(x, input_contract=contract)
     assert all(np.shares_memory(a, x) for a in wrapped), 'Writable contiguous chunks should not be copied'
+
+
+def as_v4(candidate):
+    root, m, w, clusters, repin = as_v3(candidate)
+    m['schema'] = 'lens-bundle-v4'
+    m['inference'].update(
+        engine='torch-cpu-fp32-residual-fixed256-v4',
+        projection_padding='zero-fill-FP32-leading-real-rows-truncate-before-postprojection',
+        projection_padding_value=0.0,
+    )
+    m['clusters']['p3']['coordinate_identity'] = coordinate_identity(m, 'p3')
+    return candidate
+
+
+def test_v4_request_partition_invariance(candidate, monkeypatch):
+    root, m, w, _, repin = as_v4(candidate)
+    rng = np.random.default_rng(2401)
+    for key, value in w.items():
+        w[key] = rng.normal(0, .2, value.shape).astype('f4')
+    np.savez(root / 'weights.npz', **w)
+    repin()
+    m['clusters']['p3']['coordinate_identity'] = coordinate_identity(m, 'p3')
+    b, contract = load(candidate)
+    x = rng.normal(size=(309, 4)).astype('f2').astype('f4')
+    x.flags.writeable = False
+    full = b.project(x, input_contract=contract)
+    assigned = b.assign(x, input_contract=contract, cluster='p3')
+    calls = []
+    original = torch.nn.functional.linear
+
+    def observe(z, *args, **kwargs):
+        calls.append(len(z))
+        return original(z, *args, **kwargs)
+
+    monkeypatch.setattr(torch.nn.functional, 'linear', observe)
+    for batch in [1, 17, 64, 128, 256]:
+        order = rng.permutation(len(x))
+        parts = [b.project(x[ix], input_contract=contract)
+                 for ix in [order[i:i + batch] for i in range(0, len(x), batch)]]
+        decisions = [b.assign(x[order[i:i + batch]], input_contract=contract, cluster='p3')
+                     for i in range(0, len(x), batch)]
+        for name in full:
+            np.testing.assert_array_equal(np.concatenate([a[name] for a in parts]), full[name][order])
+        for name in assigned:
+            np.testing.assert_array_equal(np.concatenate([a[name] for a in decisions]), assigned[name][order])
+    assert calls and set(calls) == {256}
+    calls.clear()
+    assert all(len(v) == 0 for v in b.project(x[:0], input_contract=contract).values())
+    assert calls == []
+
+
+@pytest.mark.parametrize('case', ['missing', 'value', 'batch', 'old_engine', 'v3_identity'])
+def test_v4_policy_and_identity_rejection(candidate, case):
+    root, m, _, _, repin = as_v3(candidate)
+    old_identity = coordinate_identity(m, 'p3')
+    as_v4(candidate)
+    assert coordinate_identity(m, 'p3') != old_identity
+    if case == 'missing': del m['inference']['projection_padding']
+    elif case == 'value': m['inference']['projection_padding_value'] = 1.0
+    elif case == 'batch': m['inference']['projection_batch'] = 64
+    elif case == 'old_engine': m['inference']['engine'] = 'torch-cpu-fp32-residual-v2'
+    elif case == 'v3_identity': m['clusters']['p3']['coordinate_identity'] = old_identity
+    with pytest.raises(ValueError):
+        Bundle(root, repin(), allow_candidate=True)
