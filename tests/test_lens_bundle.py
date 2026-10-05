@@ -1,0 +1,263 @@
+"""Small synthetic fixtures; no research data, network, GPU or pickle loads."""
+import importlib.metadata
+import json
+import os
+import subprocess
+import sys
+import warnings
+
+import numpy as np
+import pytest
+import torch
+
+from basemap.lens_bundle import Bundle, coordinate_identity, main, sha
+
+
+@pytest.fixture(scope='module', autouse=True)
+def cpu_threads():
+    torch.set_num_threads(4)
+    if torch.get_num_interop_threads() != 1:
+        torch.set_num_interop_threads(1)
+
+
+@pytest.fixture
+def candidate(tmp_path):
+    root = tmp_path / 'bundle'
+    root.mkdir()
+    w = {}
+    for name in ['proj_in', 'down.0', 'up.0', 'blocks.0.0']:
+        w[name + '.weight'] = (np.zeros((4, 4), 'f4') if name.startswith('blocks')
+                               else np.eye(4, dtype='f4'))
+        w[name + '.bias'] = np.zeros(4, 'f4')
+    for dim in [2, 3]:
+        w[f'display{dim}.weight'] = np.eye(4, dtype='f4')[:dim]
+        w[f'display{dim}.bias'] = np.zeros(dim, 'f4')
+    w['retrieval48.weight'] = np.zeros((48, 4), 'f4')
+    w['retrieval48.weight'][:4] = np.eye(4, dtype='f4')
+    w['retrieval48.bias'] = np.zeros(48, 'f4')
+    np.savez(root / 'weights.npz', **w)
+    refs = np.zeros((8, 3), 'f4')
+    refs[:, 0] = [0, 0, 1, 2, 3, 4, 5, 6]
+    clusters = dict(references=refs, fit_positions=np.arange(8, dtype='i8'),
+                    leaf_labels=np.array([1, 0, 0, 1, 2, 2, 2, 2], 'i4'),
+                    leaf_to_parent=np.array([0, 0, 1], 'i4'))
+    np.savez(root / 'clusters.npz', **clusters)
+    m = {
+        'schema': 'lens-bundle-v2', 'status': 'candidate_unpromoted',
+        'runtime': {p: importlib.metadata.version(p) for p in ['numpy', 'scipy', 'torch']},
+        'input': {'dimension': 4, 'dtype': 'float32',
+                  'preprocessing': 'stored-fp16-decoded-fp32-no-renormalization',
+                  'contract_id': 'synthetic-stored-embedding-fixture'},
+        'inference': {'engine': 'torch-cpu-fp32-residual-v2', 'cpu_threads': 4,
+                      'interop_threads': 1, 'autocast': False, 'projection_batch': 256,
+                      'assignment_batch': 128, 'distance': 'scipy-cdist-sqeuclidean-fp64',
+                      'neighbors': 5, 'tie': 'distance-then-fit-position'},
+        'models': {'m': {'architecture': 'residual-bottleneck-v1', 'weights': 'weights.npz',
+                         'hidden': 4, 'neck': 4, 'layers': 2,
+                         'heads': {'display2': 2, 'display3': 3, 'retrieval48': 48},
+                         'source_checkpoint_sha256': 'a' * 64}},
+        'projections': {f'p{d}': {'model': 'm', 'head': f'display{d}', 'dimension': d}
+                        for d in [2, 3]}, 'clusters': {}, 'files': {},
+    }
+    m['projections']['p48'] = {'model': 'm', 'head': 'retrieval48', 'dimension': 48}
+    def repin():
+        for name in ['weights.npz', 'clusters.npz']:
+            m['files'][name] = {'bytes': (root / name).stat().st_size,
+                                'sha256': sha(root / name)}
+        (root / 'manifest.json').write_text(json.dumps(m))
+        return sha(root / 'manifest.json')
+    repin()
+    m['clusters']['p3'] = {
+        'projection': 'p3', 'coordinate_identity': coordinate_identity(m, 'p3'),
+        'source_checkpoint_sha256': 'a' * 64, 'arrays': 'clusters.npz',
+        'policy': 'leaf80-else-parent80-else-unassigned-lexicographic-v2',
+        'thresholds': {'leaf80': {'confidence': .6, 'radius': 2.},
+                       'parent80': {'confidence': .8, 'radius': 9.}},
+    }
+    return root, m, w, clusters, repin
+
+
+def load(candidate):
+    root, m, _, _, repin = candidate
+    return Bundle(root, repin(), allow_candidate=True), m['input']['contract_id']
+
+
+def test_known_projection_and_assignment(candidate):
+    b, contract = load(candidate)
+    x = np.array([[0, 0, 0, 0], [6, 0, 0, 0], [100, 0, 0, 0], [-1, 2, 3, 4]], 'f4')
+    original = x.copy()
+    x.flags.writeable = False
+    out = b.project(x, input_contract=contract)
+    np.testing.assert_array_equal(out['p2'], np.maximum(x[:, :2], 0))
+    np.testing.assert_array_equal(out['p3'], np.maximum(x[:, :3], 0))
+    np.testing.assert_array_equal(out['p48'][:, :4], np.maximum(x, 0))
+    assert np.count_nonzero(out['p48'][:, 4:]) == 0
+    np.testing.assert_array_equal(x, original)
+    result = b.assign(x[:3], input_contract=contract, cluster='p3')
+    # Equal-distance and vote ties use the first original fitted neighbor.
+    assert result['leaf_vote'][0] == 1
+    assert (result['level'][0], result['leaf'][0], result['parent'][0]) == (1, -1, 0)
+    # Radius only breaks confidence ties: high-confidence remote queries survive.
+    assert result['level'][2] == 2 and result['radius_squared'][2] > 8000
+    assert b.project(x[:0], input_contract=contract)['p3'].shape == (0, 3)
+    assert all(len(v) == 0 for v in b.assign(x[:0], input_contract=contract, cluster='p3').values())
+
+
+def test_order_chunks_autocast_and_unassigned(candidate):
+    b, contract = load(candidate)
+    x = np.tile(np.array([[0, 0, 0, 0], [6, 0, 0, 0], [100, 0, 0, 0]], 'f4'), (100, 1))
+    full = b.assign(x, input_contract=contract, cluster='p3')
+    reverse = b.assign(x[::-1], input_contract=contract, cluster='p3')
+    pieces = [b.assign(x[i:i+17], input_contract=contract, cluster='p3') for i in range(0, len(x), 17)]
+    for key in full:
+        np.testing.assert_array_equal(full[key], reverse[key][::-1])
+        np.testing.assert_array_equal(full[key], np.concatenate([a[key] for a in pieces]))
+    for i in range(3):
+        single = b.assign(x[i:i+1], input_contract=contract, cluster='p3')
+        for key in full:
+            np.testing.assert_array_equal(single[key], full[key][i:i+1])
+    with torch.autocast('cpu', dtype=torch.bfloat16):
+        actual = b.project(x, input_contract=contract)
+    for key, value in b.project(x, input_contract=contract).items():
+        np.testing.assert_array_equal(actual[key], value)
+    root, m, _, _, repin = candidate
+    m['clusters']['p3']['thresholds'] = {k: {'confidence': 1., 'radius': 0.} for k in ['leaf80', 'parent80']}
+    rejected = Bundle(root, repin(), allow_candidate=True).assign(x[:1], input_contract=contract, cluster='p3')
+    assert (rejected['level'][0], rejected['leaf'][0], rejected['parent'][0]) == (0, -1, -1)
+
+
+@pytest.mark.parametrize('case', ['contract', 'dtype', 'nonfinite', 'not_fp16', 'rows', 'shape'])
+def test_input_contract(candidate, case):
+    b, contract = load(candidate)
+    x = np.zeros((1, 4), 'f4')
+    if case == 'contract': contract = 'different-encoder'
+    if case == 'dtype': x = x.astype('f8')
+    if case == 'nonfinite': x[0, 0] = np.nan
+    if case == 'not_fp16': x[0, 0] = .123456789
+    if case == 'rows': x = np.zeros((4097, 4), 'f4')
+    if case == 'shape': x = np.zeros((1, 3), 'f4')
+    with pytest.raises(ValueError): b.project(x, input_contract=contract)
+
+
+@pytest.mark.parametrize('case', ['opt_in', 'manifest', 'head', 'batch', 'engine', 'projection',
+                                  'coordinate', 'checkpoint', 'path', 'runtime', 'extra',
+                                  'asset', 'weights', 'object', 'shape', 'symlink'])
+def test_integrity_failures(candidate, case, tmp_path):
+    root, m, w, _, repin = candidate
+    identity = repin()
+    allow = True
+    if case == 'opt_in': allow = False
+    elif case == 'manifest': identity = '0' * 64
+    elif case == 'head': m['models']['m']['heads']['display2'] = 3
+    elif case == 'batch': m['inference']['projection_batch'] = 64
+    elif case == 'engine': m['inference']['engine'] = 'numpy-fp32-residual-v1'
+    elif case == 'projection': m['clusters']['p3']['projection'] = 'p2'
+    elif case == 'coordinate': m['clusters']['p3']['coordinate_identity'] = 'b' * 64
+    elif case == 'checkpoint': m['clusters']['p3']['source_checkpoint_sha256'] = 'b' * 64
+    elif case == 'path': m['models']['m']['weights'] = '../weights.npz'
+    elif case == 'runtime': m['runtime']['torch'] = 'unsupported-version'
+    elif case == 'extra': (root / 'extra').write_text('unexpected')
+    elif case == 'asset':
+        with (root / 'weights.npz').open('ab') as handle: handle.write(b'changed')
+    elif case == 'weights':
+        w['proj_in.bias'] += 1
+        np.savez(root / 'weights.npz', **w)
+    elif case == 'object': np.savez(root / 'weights.npz', payload=np.array([{}], object))
+    elif case == 'shape':
+        w['proj_in.bias'] = np.zeros(3, 'f4')
+        np.savez(root / 'weights.npz', **w)
+    elif case == 'symlink':
+        external = tmp_path / 'external.npz'
+        (root / 'weights.npz').rename(external)
+        (root / 'weights.npz').symlink_to(external)
+    if case not in ['opt_in', 'manifest', 'extra', 'asset']: identity = repin()
+    with pytest.raises(ValueError): Bundle(root, identity, allow_candidate=allow)
+
+
+def test_threads_fail_closed(candidate):
+    b, contract = load(candidate)
+    torch.set_num_threads(1)
+    try:
+        with pytest.raises(ValueError, match='thread policy'):
+            b.project(np.zeros((1, 4), 'f4'), input_contract=contract)
+    finally:
+        torch.set_num_threads(4)
+
+
+def test_cli(candidate, tmp_path, capsys):
+    root, m, _, _, repin = candidate
+    pin = repin()
+    common = ['--bundle', str(root), '--manifest-sha256', pin, '--allow-candidate']
+    assert main(['verify', *common]) == 0
+    assert json.loads(capsys.readouterr().out)['manifest_sha256'] == pin
+    x = tmp_path / 'input.npy'
+    np.save(x, np.zeros((2, 4), 'f4'))
+    output = tmp_path / 'output.npz'
+    args = ['--input', str(x), '--input-contract', m['input']['contract_id'], '--output', str(output)]
+    assert main(['project', *common, *args]) == 0
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt['status'] == 'candidate_unpromoted' and receipt['rows'] == 2
+    with np.load(output, allow_pickle=False) as z: assert z['p48'].shape == (2, 48)
+    before = output.read_bytes()
+    assert main(['project', *common, *args]) == 2
+    assert output.read_bytes() == before
+    args[-1] = str(root / 'result.npz')
+    assert main(['project', *common, *args]) == 2
+    assert not (root / 'result.npz').exists()
+    args[-1] = str(tmp_path / 'assigned.npz')
+    assert main(['assign', *common, *args, '--cluster', 'p3']) == 0
+    with np.load(args[-1], allow_pickle=False) as z: assert z['leaf'].shape == (2,)
+    assert not list(tmp_path.glob('.lens-result-*'))
+
+
+def test_module_cli_and_import(candidate):
+    root, _, _, _, repin = candidate
+    env = {**os.environ, 'CUDA_VISIBLE_DEVICES': '', 'OMP_NUM_THREADS': '4',
+           'OPENBLAS_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4'}
+    base = [sys.executable, '-m', 'basemap.lens_bundle', 'verify', '--bundle', str(root),
+            '--manifest-sha256', repin()]
+    bad = subprocess.run(base, env=env, capture_output=True, text=True, timeout=20)
+    assert bad.returncode == 2 and 'opt-in' in bad.stderr
+    good = subprocess.run(base + ['--allow-candidate'], env=env, capture_output=True, text=True, timeout=20)
+    assert good.returncode == 0 and json.loads(good.stdout)['verified']
+    imported = subprocess.run([sys.executable, '-c',
+                               "import sys; import basemap.lens_bundle; assert 'torch' not in sys.modules"],
+                              env=env, capture_output=True, text=True, timeout=20)
+    assert imported.returncode == 0, imported.stderr
+
+
+def test_readonly_and_mmap_are_warning_free(candidate, tmp_path, monkeypatch):
+    b, contract = load(candidate)
+    x = np.tile(np.array([[0, 1, 2, 3], [6, 0, 0, 0], [100, 0, 0, 0]], 'f4'), (100, 1))
+    expected = b.project(x, input_contract=contract)
+    expected_assignment = b.assign(x, input_contract=contract, cluster='p3')
+    readonly = x.copy()
+    readonly.flags.writeable = False
+    path = tmp_path / 'readonly.npy'
+    np.save(path, x)
+    original_bytes = path.read_bytes()
+    mapped = np.load(path, allow_pickle=False, mmap_mode='r')
+    original_from_numpy = torch.from_numpy
+    wrapped = []
+    def require_writable(array):
+        assert array.flags.writeable and array.flags.c_contiguous
+        wrapped.append(array)
+        return original_from_numpy(array)
+    monkeypatch.setattr(torch, 'from_numpy', require_writable)
+    # The wrapper assertion also catches regression after Torch's one-time warning.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        for rows in [readonly, mapped]:
+            actual = b.project(rows, input_contract=contract)
+            assignment = b.assign(rows, input_contract=contract, cluster='p3')
+            for key in expected:
+                np.testing.assert_array_equal(actual[key], expected[key])
+            for key in expected_assignment:
+                np.testing.assert_array_equal(assignment[key], expected_assignment[key])
+            np.testing.assert_array_equal(rows, x)
+        assert not caught
+    assert all(not np.shares_memory(a, readonly) and not np.shares_memory(a, mapped) for a in wrapped)
+    assert path.read_bytes() == original_bytes
+    wrapped.clear()
+    b.project(x, input_contract=contract)
+    assert all(np.shares_memory(a, x) for a in wrapped), 'Writable contiguous chunks should not be copied'

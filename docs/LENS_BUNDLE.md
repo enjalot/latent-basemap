@@ -1,0 +1,71 @@
+# Candidate lens bundles for stored embeddings
+
+`basemap.lens_bundle` loads an explicitly selected candidate bundle, projects stored embeddings, and assigns frozen geometric cluster labels. It does not choose a winning model, promote a default map, fit clusters, encode images, or provide ANN retrieval.
+
+The qualified research candidate contains independent native 2D and 3D maps plus a joint-source 48D head. Its serving files are a closed `manifest.json` and numeric NPZ assets. Model checkpoints, training state and pickle converters are not part of this runtime. Obtain the manifest SHA-256 through a trusted release channel; hashing an unknown manifest yourself only identifies it, not its provenance. The loader checks the complete asset inventory, hashes, shapes, model/cluster bindings, runtime versions and inference policy.
+
+## Input and numerical contract
+
+Inputs are NumPy `float32` matrices, up to 4,096 rows per request. For the research candidate each row has 1,536 columns and must exactly represent the existing MONET FP16 stored embedding decoded to FP32, without renormalization. The caller must supply the manifest's `input.contract_id`. Dimension alone does not identify the embedding space. The producer's exact image preprocessing and encoder revision remain unpinned, so this API does not accept raw images or arbitrary 1,536-dimensional embeddings.
+
+Projection uses Torch **CPU FP32** `F.linear`, ReLU and residual addition, with autocast disabled and a maximum internal batch of 256 rows. There is no NumPy or GPU projection fallback. The qualified runtime pins NumPy 2.4.4, SciPy 1.17.1 and Torch 2.11.0+cu128. Despite the Torch build suffix, inference here uses CPU tensors exclusively. A different numerical runtime needs separate qualification rather than editing the pins to bypass validation.
+
+Configure four Torch intra-op threads and one inter-op thread before opening a bundle. These settings are process-wide: use a dedicated worker, and set OpenMP/BLAS limits to four before starting Python. Importing this module does not load Torch, change its thread settings or open a bundle. The CLI configures Torch when invoked; the Python API validates the caller's configuration. Read-only contiguous chunks are copied into writable C buffers before Torch wraps them; their numeric values remain bit-identical. Writable contiguous chunks are reused. Read-only arrays and memory-mapped input files remain unchanged, and this adaptation avoids Torch’s read-only-array warning.
+
+```python
+import numpy as np
+import torch
+from basemap.lens_bundle import Bundle
+
+torch.set_num_threads(4)
+torch.set_num_interop_threads(1)  # Once, before starting inter-op work.
+
+bundle = Bundle("/path/to/bundle", "<trusted-manifest-sha256>",
+                allow_candidate=True)
+contract = bundle.manifest["input"]["contract_id"]
+rows = np.load("stored-rows.npy", allow_pickle=False)
+coordinates = bundle.project(rows, input_contract=contract)
+assignments = bundle.assign(rows, input_contract=contract, cluster="native3")
+```
+
+Projection keys and cluster names come from the manifest. The qualified candidate exposes `native2`, `native3` and `joint-source48`. The 2D and 3D outputs are independently trained maps, not camera projections of one coordinate system. The 48D output is a retrieval representation, not a directly readable spatial display.
+
+## Frozen assignments
+
+`assign` projects inputs internally, so callers cannot accidentally attach arbitrary coordinates to another model's cluster artifact. Five fitted reference neighbors vote for a leaf and its parent. Distances use SciPy FP64 squared Euclidean arithmetic in batches of 128; exact distance ties follow original fit position, and vote ties follow the first neighbor.
+
+The policy first tests the leaf, then the parent, otherwise leaving the point unassigned. Confidence above its threshold passes regardless of radius; **radius only breaks confidence ties**. Thus a distant, high-confidence point can be assigned. This is distinct from the separate source-support radius diagnostic in the research study and provides no semantic, novelty or universal coverage guarantee. Thresholds and fitted reference coordinates are never recalibrated by this runtime.
+
+Assignment output fields are `leaf_vote`, `parent_vote`, `leaf_confidence`, `parent_confidence`, `radius_squared`, `level`, `leaf` and `parent`. Levels are 2 for a leaf, 1 for parent fallback and 0 for unassigned. Missing leaf or parent labels are −1. Input order is preserved. Outputs remain conditional on the declared numerical and batching policy.
+
+## CLI
+
+Run from an environment with the pinned dependencies. Set `OMP_NUM_THREADS=4`, `OPENBLAS_NUM_THREADS=4` and `MKL_NUM_THREADS=4` before launching. Each command needs explicit candidate opt-in:
+
+```bash
+python -m basemap.lens_bundle verify \
+  --bundle /path/to/bundle --manifest-sha256 '<trusted-sha256>' --allow-candidate
+
+python -m basemap.lens_bundle project \
+  --bundle /path/to/bundle --manifest-sha256 '<trusted-sha256>' --allow-candidate \
+  --input stored-rows.npy --input-contract '<manifest-contract-id>' \
+  --output projected.npz
+
+python -m basemap.lens_bundle assign \
+  --bundle /path/to/bundle --manifest-sha256 '<trusted-sha256>' --allow-candidate \
+  --input stored-rows.npy --input-contract '<manifest-contract-id>' \
+  --cluster native3 --output assigned.npz
+```
+
+The input is a numeric NPY. Outputs are numeric NPZs accompanied by a JSON stdout receipt containing candidate status, manifest digest, input contract and row count. Existing output paths are never replaced, and outputs cannot be placed inside the closed bundle directory. A complete archive is published atomically on the local filesystem. Validation failures return a nonzero exit code.
+
+## Qualification and remaining limits
+
+The Torch v2 research runtime passed the original 256-row exposed replay across full, reverse, 128-row, 17-row and selected singleton requests. Its independent reference used the original training model and cluster assignment implementation. Coordinate tolerances were absolute 1e-4 + relative 1e-5; radius-squared tolerances were absolute 1e-8 + relative 5e-5; all assignment IDs, votes, confidences and decisions matched exactly. The earlier NumPy v1 failed the radius bound and remains a separate failed contract; v2 did not widen tolerances, replace replay rows, alter weights or refit thresholds.
+
+Qualification result SHA-256: `068d61607cef65dcc43784f381d8b6087e7aefbc06674edc0eea6a0b66993f4d`.
+Qualified bundle manifest SHA-256: `8f3aa2b4520a9f5e5766d33b6c2500e97cc0cd2b3853d2d8967827ec48cd2ccf`.
+
+This is numerical compatibility on a fixed development panel, not fresh quality confirmation or model promotion. The repository package preserves the qualified assignment AST and numerical projection operations, with one explicit input-buffer adaptation for read-only chunks; focused synthetic tests cover runtime contracts, geometric assignment edge cases, integrity failures and CLI behavior. Research weights, coordinates and query identities are not included in this change.
+
+The packaged repository runtime also passed a real 256-row replay against the qualified v2 bundle: read-only arrays and read-only memory maps across all five request variants. Coordinates and assignment fields matched exactly within each variant; the original cross-variant tolerances and exact decisions also passed, with no warnings or input changes. The final receipt SHA-256 is `bf67c9b517f5c49543f1d6cfca30115ec268b8cb9f3d179a2a9223f262130bcf`. An earlier harness attempt completed the comparisons but failed while writing timing metadata because it held a stale imported state variable; the corrected harness preserved all numerical operations and checks.
