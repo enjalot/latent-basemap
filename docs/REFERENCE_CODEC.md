@@ -31,7 +31,7 @@ The generic codec can serialize explicitly identified reference batches of width
 
 At192 dimensions the code payload is384 bytes per reference, compared with768 FP32 bytes. IDs, headers, manifests, model/PCA/partition files and any future index are additional. Decoding needs768 transient bytes per reference. Width96 generic batches use192 retained/384 decoded coordinate bytes. Encoding and validation cost time; smaller storage does not imply lower latency.
 
-Canonical integration replay passed on the already exposed 256-row fixture, repeated to seven fixed request sizes in two fresh CPU processes. All 14 coordinate/assignment/codec certificates exactly matched both original qualified-process certificates; the original manifests and encoded identities were preserved. Historical CPU-query/CPU-reference retrieval quality is pending a separate matched rescore. GPU64-query/GPU256-reference results cannot be inherited from coefficient equality, a query-only comparison or a small reference sample. No fresh quality, semantic grouping, human utility or new default is claimed.
+Canonical integration replay passed on the already exposed 256-row fixture, repeated to seven fixed request sizes in two fresh CPU processes. All 14 coordinate/assignment/codec certificates exactly matched both original qualified-process certificates; the original manifests and encoded identities were preserved. A separate matched historical retrieval screen also passed: the complete CPU-produced query and reference coordinates yielded the same B250 score as the saved GPU-context comparator for every one of 2,048 queries against one million references. This establishes metric parity in these tested contexts; coefficient equality alone would not establish it. No fresh CPU quality, semantic grouping, human utility or new default is claimed.
 
 The isolated distribution `basemap-optional-reference-codec` includes only `basemap.composite_lens` and `basemap.reference_codec`; the `basemap` namespace remains a namespace. The JSON code pins are included as package data. It does not package the repository's experiments or other basemap modules. Existing bundle runtime version checks still apply after installation.
 
@@ -42,4 +42,18 @@ The root-controlled replay used request sizes 1/17/64/255/256/257/4096 under CPU
 - [Actual canonical replay result](evidence/reference-codec/integration-replay-result.json), SHA256 `11ca0578620a1d344dc5753eb030a02f1f193becd783410adb1e2b25f458e1af`.
 - [Independent JSON certificate audit](evidence/reference-codec/integration-replay-audit.json), SHA256 `71b0a7bc1f26555b8dc2e07073e8ad1c1ff94147478d2f3147950b2f8debce4a`.
 
-The two JSON files are exact copies of the completed receipts. Their embedded research paths identify original provenance, not portable loader dependencies. This qualification supports this bounded CPU API/codec context only. Historical CPU retrieval quality remains pending its separate matched screen; no GPU quality equivalence, search latency, index performance or default promotion is established.
+The two JSON files are exact copies of the completed receipts. Their embedded research paths identify original provenance, not portable loader dependencies. This qualification supports this bounded CPU API/codec context only.
+
+## Matched historical retrieval screen
+
+The canonical CPU wrapper produced all 2,048 FP32 queries and the full one-million-row FP16 reference bank before GPU search began. Source-macro B250—the fraction of source top-15 neighbors recovered within 250 mapped candidates, averaged equally across sources—was **0.981474434**, identical per query to the saved GPU-context PCA192 FP16 result. The fixed residual96 FP32 comparator scored **0.946281540**. Both use 384 coordinate bytes per reference; the difference was **0.035192894**, with a family-adjusted 95% bootstrap interval of **[0.029212507, 0.041571904]**.
+
+These are two prospectively fixed comparisons with 10,000 paired, within-source draws. This historical panel has uneven source counts, including one singleton source; the intervals describe query uncertainty conditional on the fixed models, support and reference pool. Queries stay FP32, and decoded references are not renormalized. Search used the qualified exhaustive GPU evaluator, so this result does not measure CPU search latency or an approximate index. Equal B250 scores do not establish arbitrary CPU/GPU coordinate equality.
+
+The first analysis process saved its bootstrap draws and then failed its miscellaneous-file subcap. A separately reviewed CPU-only finisher reproduced those draws exactly and completed before the unchanged original program deadline. The failed stage and its clock remain preserved. The independent saved-array audit reconstructs retained boundary/source-credit arithmetic and all bootstrap draws; exhaustive source distances and unretained projections remain producer-certified.
+
+- [Independent saved-array audit](evidence/reference-codec/context-saved-audit.json), SHA256 `bab663853e243cd7b2e9ec1d3e0f7e31afa0d9340d5866511d7feb12d41c18d4`.
+- [Root completion acceptance](evidence/reference-codec/context-root-acceptance.json), SHA256 `8d0e9cd0dd3292c9bf9c1c59e9ee08d204aee92825273bbeb5011c372a6ee70b`.
+- [Independent JSON and claim review](evidence/reference-codec/context-claims-review.json), SHA256 `c7d6c59ea55085bd7a05fe794b5d1ff555fc4353968524844e79f73e20806629`.
+
+These exact aggregate receipts add evidence for the existing optional wrapper. They do not change its runtime, defaults or installation contract.

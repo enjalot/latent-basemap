@@ -1,0 +1,172 @@
+{
+  "PASS": true,
+  "scope": "Independent completed JSON identity, aggregate and lifecycle review; no scientific arrays/models/source/GPU",
+  "acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-root-acceptance-v1.json",
+    "sha256": "8d0e9cd0dd3292c9bf9c1c59e9ee08d204aee92825273bbeb5011c372a6ee70b"
+  },
+  "audit": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-handoff-v2-finisher-audit/review.json",
+    "sha256": "bab663853e243cd7b2e9ec1d3e0f7e31afa0d9340d5866511d7feb12d41c18d4"
+  },
+  "audit_inputs": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-handoff-v2-finisher/inputs.json",
+    "sha256": "4660ba329fbbe46ddb0bef992f56f877f45d71dc726bd144806fbdbd4a3c5262"
+  },
+  "producer_finisher": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/reference-codec-context-screen-v1/analysis-finisher-v1/result.json",
+    "sha256": "a8080af23e6ea703a6a8bdd542c752921955f4aecfc36f4e44768f9ca376ac8c"
+  },
+  "original_failed_analysis_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/reference-codec-context-screen-v1/analysis/terminal.json",
+    "sha256": "38ff73d468de5f364dbf842bbd3cce93d68e3366ded8240f86c03f154dc5567a"
+  },
+  "root_finisher_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/reference-codec-context-finisher-root-exit-v1.json",
+    "sha256": "5c7a785bc8ea4aa8cd01a10f6407de274e6d2cf5e09a582da56ee194df8e3c6a"
+  },
+  "statistics": {
+    "source_names": [
+      "cc12m",
+      "commoncatalog-cc-by",
+      "coyo",
+      "diffusion-aesthetic-4k",
+      "laion",
+      "megalith10m",
+      "synthetic-flux-klein",
+      "synthetic-flux-schnell",
+      "synthetic-z-image"
+    ],
+    "source_counts": {
+      "cc12m": 134,
+      "commoncatalog-cc-by": 205,
+      "coyo": 366,
+      "diffusion-aesthetic-4k": 1,
+      "laion": 908,
+      "megalith10m": 138,
+      "synthetic-flux-klein": 65,
+      "synthetic-flux-schnell": 92,
+      "synthetic-z-image": 139
+    },
+    "absolute": {
+      "CPU_codec_PCA192": 0.9814744335882052,
+      "GPU_codec_PCA192": 0.9814744335882052,
+      "residual96_s644": 0.9462815396212965
+    },
+    "per_source": {
+      "cc12m": {
+        "CPU_codec_PCA192": 0.9776119402985076,
+        "GPU_codec_PCA192": 0.9776119402985076,
+        "residual96_s644": 0.9243781094527359
+      },
+      "commoncatalog-cc-by": {
+        "CPU_codec_PCA192": 0.9687804878048779,
+        "GPU_codec_PCA192": 0.9687804878048779,
+        "residual96_s644": 0.9160975609756099
+      },
+      "coyo": {
+        "CPU_codec_PCA192": 0.9918032786885246,
+        "GPU_codec_PCA192": 0.9918032786885246,
+        "residual96_s644": 0.9579234972677603
+      },
+      "diffusion-aesthetic-4k": {
+        "CPU_codec_PCA192": 1.0,
+        "GPU_codec_PCA192": 1.0,
+        "residual96_s644": 1.0
+      },
+      "laion": {
+        "CPU_codec_PCA192": 0.9784875183553593,
+        "GPU_codec_PCA192": 0.9784875183553593,
+        "residual96_s644": 0.9381791483113056
+      },
+      "megalith10m": {
+        "CPU_codec_PCA192": 0.9734299516908214,
+        "GPU_codec_PCA192": 0.9734299516908214,
+        "residual96_s644": 0.9314009661835747
+      },
+      "synthetic-flux-klein": {
+        "CPU_codec_PCA192": 0.9712820512820513,
+        "GPU_codec_PCA192": 0.9712820512820513,
+        "residual96_s644": 0.9343589743589744
+      },
+      "synthetic-flux-schnell": {
+        "CPU_codec_PCA192": 0.9905797101449274,
+        "GPU_codec_PCA192": 0.9905797101449274,
+        "residual96_s644": 0.9731884057971014
+      },
+      "synthetic-z-image": {
+        "CPU_codec_PCA192": 0.9812949640287768,
+        "GPU_codec_PCA192": 0.9812949640287768,
+        "residual96_s644": 0.9410071942446044
+      }
+    },
+    "query_weighted_means": [
+      0.9800130208333333,
+      0.9800130208333333,
+      0.9398111979166647
+    ],
+    "family_size": 2,
+    "draws": 10000,
+    "seed": 2026100650,
+    "tails": [
+      0.0125,
+      0.9875
+    ],
+    "draw_sha256": "5436ff93fc860ab13f51b3d04556fed19a21fbc2c062236ec9d5a2dc9c6756a3",
+    "contrasts": [
+      {
+        "name": "CPU_codec_PCA192 - saved_GPU_codec_PCA192",
+        "estimate": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "per_query": {
+          "less": 0,
+          "equal": 2048,
+          "greater": 0
+        },
+        "maximum_absolute_difference": 0.0
+      },
+      {
+        "name": "CPU_codec_PCA192 - fixed_residual96_s644_FP32",
+        "estimate": 0.03519289396690872,
+        "interval": [
+          0.029212506514779645,
+          0.04157190447940108
+        ],
+        "per_query": {
+          "less": 10,
+          "equal": 1606,
+          "greater": 432
+        },
+        "maximum_absolute_difference": 0.9333333333333333
+      }
+    ]
+  },
+  "checks": [
+    "root actual CLI/PID acceptance and audit/supervisor grant chains",
+    "all bound metadata JSON hashes",
+    "original failed analysis and sequence remain failed",
+    "distinct finisher exact retained-draw/whole-clock/amendment lineage",
+    "all statistical fields match producer after explicit placement-only adapter",
+    "all9 source absolute means independently recombined",
+    "all2048 equal CPU-vs-GPU B250 counts and zero max difference certified by saved audit",
+    "family2 positive CPU-codec minus residual comparison and query counts",
+    "fast source/strict mapped-gap retained membership replay scope",
+    "retained storage and cumulative CPU/whole deadlines"
+  ],
+  "count": 10,
+  "program_elapsed_until_finisher_seconds": 1113.746045589447,
+  "failed_analysis_seconds": 1.0505237579345703,
+  "finisher_seconds": 0.9633855819702148,
+  "retained_program_bytes": 13701364,
+  "limitations": [
+    "Historical2048/1M development panel, unequal9sources including singleton diffusion; not fresh confirmation.",
+    "Per-query B250 equality for this fixed pipeline/universe is supported; coordinate bytes, neighbor identities, arbitrary CPU/GPU contexts and new data equivalence are not established.",
+    "CPU canonical public codec projects all requested queries/reference banks before CUDA initialization; GPU performs exhaustive distance/ranking, so this is not CPU-only retrieval or serving latency.",
+    "Independent array audit reconstructs saved memberships/band credit/bootstrap; raw projections/banks and exhaustive scans remain producer-certified.",
+    "No default promotion, ANN or human-benefit claim."
+  ],
+  "epoch": 1791306431.4282336
+}
