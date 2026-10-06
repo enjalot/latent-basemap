@@ -1,0 +1,149 @@
+{
+  "PASS": true,
+  "status": "ACTUAL_CANONICAL_REPLAY_JSON_CERTIFICATES_VERIFIED",
+  "executor_freeze_sha256": "d506426caa47235d39d0d11a100369683e9fa1bd13054163ec4823ac35edccd8",
+  "executor_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-reference-codec-integration-replay-v1/freeze.json",
+    "sha256": "d506426caa47235d39d0d11a100369683e9fa1bd13054163ec4823ac35edccd8"
+  },
+  "code_sha256": {
+    "ancestry.py": "f1263db85635462c964c17f1b8090c658eb46174974f24bfaf9df71f18051ec7",
+    "controller.py": "3f35bdf5e67df165d2437c2db7af806e3e3f33d62cc115909cd01acff36c91e6",
+    "qualification_candidate.py": "37809486821499b6722010e08475cfe1688df5613583c2452193cd821051cf20",
+    "replay.py": "54f0b7668c5ce0c2d39f6f3755376819005d1db6fea8a3c5874fd88505c1f5d4",
+    "run_common.py": "aeabe7140aa2499e6b7d6bb85f5fc01cb9c98ccecdf956ce3d7ce076580b7bf9",
+    "validate_admission.py": "812bbf0da07cff308ad11a58336387c96d889ac092c578a7559d61e1847390fa",
+    "validate_ancestry.py": "2275a4b82230d4540a4e2d7794943063dedb0850557f7f0067757a37563e5a81",
+    "validate_controller.py": "5c1955d8327db70822ebabb69c1b419ac8cac3a7a102ff2487207ed9b8e4eb28",
+    "worker.py": "3efd55c3b47e2e695e4884db7e0338a5c3c2d3be7ff99e875fd66800ef79863b"
+  },
+  "preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-reference-codec-integration-replay-independent-review-v1/review.json",
+    "sha256": "e0629530f800861a0b86562beef09c3ea77e0f152264ce14cf277636dbdfa34b"
+  },
+  "integration_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-reference-codec-integration-v1/freeze.json",
+    "sha256": "381503ba20f3eca3b5db979e3aab5ce6eb9ecb71376f5f8a441e741f8eb84262"
+  },
+  "prior_actual_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-reference-codec-actual-json-review-v1/review.json",
+    "sha256": "3afb5bbf8c57a0cc44552cccf5fac3c00cf4b9295c94b8fad14f49bd10b3b249"
+  },
+  "result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-reference-codec-integration-qualification-v1/result.json",
+    "sha256": "11ca0578620a1d344dc5753eb030a02f1f193becd783410adb1e2b25f458e1af"
+  },
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-reference-codec-integration-qualification-v1/terminal.json",
+    "sha256": "99b5da4f14ac7e953f162f4b0735ad1b04d51f1c5884b2be92f7ce9108a5bb05"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-reference-codec-integration-qualification-v1/clock.json",
+    "sha256": "410a6c3035486950de9ddfe159669f8deab98d5dbbaa924be239836ce3a46eea"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-reference-codec-integration-replay-grant-v1.json",
+    "sha256": "96846fb7c5a43380f5da7e75279e65216b0e9a85c04fb1fd95d32d87cdbf9a08"
+  },
+  "census": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-reference-codec-integration-replay-census-v1.json",
+    "sha256": "9fc12dd3800782640bc1f0973018b0f7c7f99dc7e434dbe1b466a69428b8e7f2"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-reference-codec-integration-replay-root-observation-v1.json",
+    "sha256": "3df5a91fa8ebd8d96a20bce880bdd05747029cd97a1b6386ca26bb265fbab0ed"
+  },
+  "canonical_apply": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-reference-codec-canonical-apply-v1.json",
+    "sha256": "692d915116d7f15fcb8b395e38a7af9d16e86794b9568f2f54d619aefce9693e"
+  },
+  "candidate_import_root": "/home/enjalot/code/latent-basemap",
+  "candidate_files": {
+    "basemap/composite_lens/__init__.py": "861f023461d517f2a62bef5d94a8c1f314c4bdae35d704d722bbf1d51de1f2df",
+    "basemap/composite_lens/assignment.py": "b38faa5883dadb8cad658b5c5d1f77e5e810a3a241d8cf92cb4c61222ddd9c4a",
+    "basemap/composite_lens/composite.py": "da6ccb966d39691908b8e3fb1a828841715edaee66b067cc44abf7cfb08802d3",
+    "basemap/reference_codec/__init__.py": "8a25f88702c8469a6f15983bd0ddfafff61bb9256497fce7b8c7d172d97c292f",
+    "basemap/reference_codec/codec_lens.py": "eda6a23773eda5004f0720e398ea1d960990527260eb7c388fc04537cb587962",
+    "basemap/reference_codec/reference_codec.py": "fd54580a6c5bdc1aa5a0da15c33ec0899962ffa4a9953854f7b113fc53fc53d6",
+    "basemap/reference_codec/runtime-pins.json": "ddd6ec698ea2f5aa35a851b96d580a17b3cf9b17d2a95f22684bf075740e2043"
+  },
+  "repeats": [
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-reference-codec-integration-qualification-v1/repeat-0.json",
+      "sha256": "e28f79aacb7f5499a505bd4f5a8aa0231304bfa802f4442c725be01f86dcdd67"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-reference-codec-integration-qualification-v1/repeat-1.json",
+      "sha256": "3f6eb1b62670abe77ca160d50e994c4278d6fd20b5763a034b6d011e99620c54"
+    }
+  ],
+  "old_repeats": [
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-reference-codec-qualification-v1/repeat-0.json",
+      "sha256": "25b30cd209b377bb5a99d9cccb04a10118d221861d55c9dc212b35f5e4546ca2"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-reference-codec-qualification-v1/repeat-1.json",
+      "sha256": "7752030a2f778a26cc6d67dadaa0af3ddbd0676c7ff04b5e4bd09bc269c28c9a"
+    }
+  ],
+  "bundle_manifest": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/composite-split-integration-v1/bundle1/manifest.json",
+    "sha256": "89f36c1ac96059b16617712615c3103647b4486bfa7520cdbee918c510651649"
+  },
+  "fixture_identity": [
+    "5a11c673a018bab89c48f19731350c9f22910f4c41ef5916f928e569be96f60f",
+    "0c90a34bf858b339638b272e41bac3641c0cdeb709a2ab56fb9ab3e4ff0da4c2"
+  ],
+  "coordinate_identities": {
+    "display2": "7c36578ab93d75ce516a7e722191d07f3357276ce90cc2648282cf38dc6b5e38",
+    "display3": "8051cb6f8b6d58ded6fd80114757831f55e4b49f6ec5bd1b539235cd9198f9b4",
+    "cluster96_unit": "85dfd6f132d2dda6978e71f5ff4684055d5fab5db448ce00f4a7076e18255b9d",
+    "retrieval192_unit": "0eca4d4c6cbc337e38b4250fba51afd987e43b9053cc5d0947bd94390e29a5e9"
+  },
+  "counts": [
+    1,
+    17,
+    64,
+    255,
+    256,
+    257,
+    4096
+  ],
+  "processes": 2,
+  "cases": 14,
+  "all_old_receipts_exact": true,
+  "wall_seconds": 7.31165075302124,
+  "peak_tree_RSS_bytes": 736645120,
+  "retained_bytes": 48193,
+  "PID_absence_checked": [
+    610321,
+    610375,
+    610320
+  ],
+  "checks": [
+    "Final executor inventory",
+    "Independent preparation review",
+    "Released exact operation/resources/plan",
+    "Grant/clock/result/terminal links",
+    "Current reservation/census arithmetic",
+    "Observed clock enclosure and memory",
+    "Two worker exits and root-observed/controller PID absence",
+    "Canonical seven-file runtime and apply identity",
+    "Exact old input/bundle/certificate ancestry",
+    "All14 cases exact against both ancestors, same-process output/assignment/codec identities and fresh repeats",
+    "Six independent certificate mutation negatives",
+    "Flat retained inventory and2MiB cap"
+  ],
+  "negative_cases": 6,
+  "audit_seconds": 0.002153445966541767,
+  "limitations": [
+    "JSON and code identity/certificate audit only; no fixture/model/coordinate payload decoded and no independent numerical model replay.",
+    "Parity is limited to declared exposed256 repeated fixture, CPU padded256 BLAS1/Torch4 and the seven request sizes.",
+    "No GPU-coordinate equivalence, historical CPU retrieval quality, fresh confirmation, search latency, ANN/index quality or default promotion follows."
+  ],
+  "audit_code": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-reference-codec-integration-actual-json-review-v1/check.py",
+    "sha256": "836a6776af3e5df453e4ea43cb620f9aeecd699d666b995aba23906e6fd25100"
+  }
+}

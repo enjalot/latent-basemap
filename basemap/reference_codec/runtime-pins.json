@@ -1,0 +1,14 @@
+{
+  "unchanged_runtime_files": {
+    "composite.py": {
+      "sha256": "da6ccb966d39691908b8e3fb1a828841715edaee66b067cc44abf7cfb08802d3"
+    },
+    "assignment.py": {
+      "sha256": "b38faa5883dadb8cad658b5c5d1f77e5e810a3a241d8cf92cb4c61222ddd9c4a"
+    },
+    "__init__.py": {
+      "sha256": "861f023461d517f2a62bef5d94a8c1f314c4bdae35d704d722bbf1d51de1f2df"
+    }
+  },
+  "canonical_runtime_edited": false
+}
