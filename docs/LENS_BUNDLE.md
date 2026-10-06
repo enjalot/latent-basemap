@@ -165,3 +165,35 @@ IDs identify this frozen geometric partition; they are not semantic category
 names. Preserve unassigned rows and the coordinate identity when joining results.
 The adapter neither installs an ANN index nor connects these coordinates to the
 existing MiniLM browser viewer.
+
+## Optional shared model candidate
+
+The October 6 shared model export uses the existing v4 runtime. One joint96
+trunk produces `joint96-display2`, `joint96-display3`, and `joint96-unit`.
+The display heads are separate learned outputs; they are not prefixes of the
+normalized retrieval vector. Only `joint96-unit` has a cluster binding.
+
+On GSV, the bundle is at
+`/data2/latent-basemap-research/embedding-lens-20261005/shared-multiview-candidate-v1/bundle`.
+Its trusted manifest SHA-256 is
+`6e9cbcb90db0e4fe6b6563115caac4c6016fa3ce85b93e6a2eab0eb5901eed34`.
+Use the adapter commands above with that bundle and digest, and
+`--cluster joint96-unit`. The input contract is unchanged. Output keys include
+`projection__joint96-display2`, `projection__joint96-display3`, and
+`projection__joint96-unit`.
+
+The bundle occupies 61,457,234 bytes, compared with 175,224,930 bytes for the
+existing native2/native3/joint96 candidate. These bundles offer different
+display heads and cluster bindings: the shared export does not replace native
+maps or carry their clusters. Its retrieval outputs, frozen partition and
+thresholds are unchanged, with a new explicitly qualified coordinate identity.
+The runtime evaluates the shared trunk once per padded batch within `project`;
+`assign` still calls `project` again.
+
+All twelve exposed replay contexts passed exact coordinate, radius and
+assignment checks. Independent verification also passed. The producer result
+SHA-256 is `e7f890d96d24f60c125978fd31b491cc32766990ba4b050683e72b39705d57db`;
+the independent review SHA-256 is
+`89831b27b54145d02d2f914b5852e03de05fcaf91cdc76a77fce9c9e4627e5d1`.
+This qualifies numerical packaging, not fresh quality or model promotion.
+Candidate opt-in is still required; confirmation endpoints remain fixed.
