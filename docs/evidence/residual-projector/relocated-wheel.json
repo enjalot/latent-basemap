@@ -1,0 +1,14 @@
+{
+  "PASS": true,
+  "checks": 11,
+  "wheel": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-bounded-residual-projector-integration-v1/wheels/basemap_optional_reference_codec-0.1.0-py3-none-any.whl",
+    "sha256": "0ed5a3f7fa72dd0961009b1306ea5b5e489b0e473b38173c08fb6e1b9a14dc57",
+    "bytes": 21792
+  },
+  "relocated_public_API_checks": 60,
+  "old_seven_files_exact": true,
+  "no_numeric_assets_packaged": true,
+  "no_actual_assets": true,
+  "seconds": 1.530323009006679
+}

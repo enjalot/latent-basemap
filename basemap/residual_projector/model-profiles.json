@@ -1,0 +1,14 @@
+{
+  "residual96_seed2026100644": {
+    "width": 96,
+    "model_seed": 2026100644,
+    "residual_sha256": "d1d5bcde475205bb98b0dc08b34e1fe986ed076af9bab51f7ace51816dd9c35f",
+    "PCA_sha256": "5e8f3bf73ac7fbb6d7c099346750335e3960a11c5c6a4a5ff556d77a86831ef1"
+  },
+  "residual192_seed2026100653": {
+    "width": 192,
+    "model_seed": 2026100653,
+    "residual_sha256": "89b2e017b662e3bc071538d613394f0dfaf22d0f09c14d3eb6dacb29d10065cc",
+    "PCA_sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+  }
+}

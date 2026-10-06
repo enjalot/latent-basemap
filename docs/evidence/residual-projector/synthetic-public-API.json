@@ -1,0 +1,34 @@
+{
+  "PASS": true,
+  "checks": 60,
+  "imported_root": "/tmp/relocated-residual-wheel-xnj8fle2/basemap/residual_projector",
+  "exact_original_CPU256_oracle": true,
+  "synthetic_private_asset_allowlist_only": true,
+  "all_original_seven_files_unchanged": true,
+  "no_actual_model_source_fixture_reads": true,
+  "no_CUDA": true,
+  "certificates": {
+    "96": {
+      "0": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "1": "8192f4904e715a6e5ee1885159034531d9bfe9fe820bace46c0abf0a001a2ed1",
+      "17": "95c5b5b43c2a4a51c4bb8853606c61de13d9430f636fbb68adfb59e348631cec",
+      "64": "8e5fb1fedf36c954542cb535d3de3da0edce866289f14676d26f34f0799a07a1",
+      "255": "764c75c3506626546f7fb89ff7c3a6820f7566969e927cba18016225df246537",
+      "256": "3842a7e3bd8f132d46f272c0c5b171b6de231882b5a5e7390f0991885fcb3a2c",
+      "257": "45010c1bb1987526cae6af14bf1b260dad303642b612ec5e314166ea56518137",
+      "4096": "669a0c216be138ecde23fce4649ff05cf006a4e2dc423187fcb9d200e3e0b7af"
+    },
+    "192": {
+      "0": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "1": "ef80f19c4c5956b47d133bf72066c945418ba7d57dfd58b47620ef703087a8a2",
+      "17": "eea4346ccac4267e3a5a14aadc7165cb3b3450ae52b3ae08d2eded95708a42e2",
+      "64": "d48bb297c48c15ed42bf9dbda4c31ed6f3ff99524f36e80e14661929f1b6bac6",
+      "255": "97405c9d490727665584a9e2d165cb359e0d861bf5e94da514f0e046fd2a50ef",
+      "256": "d0cbdb88f48c4dafbe5115cae62a2d08ee8f567517aab2dd60acfec5b85c978d",
+      "257": "4d58be0b1160ca94e1707d74da132d8a7e7085a18061622cdb71de03fa76d8f2",
+      "4096": "ed0417a83564ebe3b17102ebbe5973b7a1ed076906d91633639d355f5942b0f7"
+    }
+  },
+  "seconds": 0.6261678230948746,
+  "peak_RSS_bytes": 730943488
+}

@@ -10,7 +10,9 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "torch", "scipy", "threadpoolctl"]
 
 [tool.setuptools]
-packages = ["basemap.composite_lens", "basemap.reference_codec"]
+packages = ["basemap.composite_lens", "basemap.reference_codec", "basemap.residual_projector"]
 
 [tool.setuptools.package-data]
 "basemap.reference_codec" = ["runtime-pins.json"]
+
+"basemap.residual_projector" = ["runtime-pins.json", "model-profiles.json"]
