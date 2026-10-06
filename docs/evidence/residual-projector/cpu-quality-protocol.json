@@ -1,0 +1,187 @@
+{
+  "scientific_intent": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-scientific-intent-v1.json",
+    "sha256": "b56768b8b6eebc84276edc67f9c850f90c911fc21180223ebbd4096638bf1004"
+  },
+  "integrated_commit": "fb2f826cfacac85424cae0e9b0accfd7a1528051",
+  "integration": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-projector-integration-commit-v1.json",
+    "sha256": "14c47ccb6dc8d2a5590553be2010d53f40a7ed2638e6f6987e26b32094735873"
+  },
+  "CPU_qualification": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-projector-actual-json-review-v1/review.json",
+    "sha256": "623be78ac3a1baefa56a4119eff4e78b1f2533b52d90daaf65c8f2c47e6f7de2"
+  },
+  "canonical_code": {
+    "basemap/residual_projector/projector.py": "52378ede4cf78dedb75040ebca38f1ac5745ccf6ea7e4a4b6c97bd4c6d96f927",
+    "basemap/residual_projector/reference_codec.py": "e23165d6701906efc49211c596e461da0da95852d29249d17e06590a180bf5bc",
+    "basemap/residual_projector/model-profiles.json": "c06ce9ade75696a33e6ac69f53914335d886ba70297bded9e196f333e5d67627",
+    "basemap/residual_projector/runtime-pins.json": "23d9ab926d2c6e922a62f54109dbcbfe8e59afa9146e3d4618b81540dfdebbcf",
+    "basemap/residual_projector/__init__.py": "6934b0c8ba5d13d25b50011d018dd5a3439574f484cbcac85504555002ca0a0c",
+    "basemap/reference_codec/codec_lens.py": "eda6a23773eda5004f0720e398ea1d960990527260eb7c388fc04537cb587962",
+    "basemap/reference_codec/reference_codec.py": "fd54580a6c5bdc1aa5a0da15c33ec0899962ffa4a9953854f7b113fc53fc53d6",
+    "basemap/reference_codec/runtime-pins.json": "ddd6ec698ea2f5aa35a851b96d580a17b3cf9b17d2a95f22684bf075740e2043",
+    "basemap/reference_codec/__init__.py": "8a25f88702c8469a6f15983bd0ddfafff61bb9256497fce7b8c7d172d97c292f",
+    "basemap/composite_lens/composite.py": "da6ccb966d39691908b8e3fb1a828841715edaee66b067cc44abf7cfb08802d3",
+    "basemap/composite_lens/__init__.py": "861f023461d517f2a62bef5d94a8c1f314c4bdae35d704d722bbf1d51de1f2df",
+    "basemap/composite_lens/assignment.py": "b38faa5883dadb8cad658b5c5d1f77e5e810a3a241d8cf92cb4c61222ddd9c4a"
+  },
+  "bundles": {
+    "96": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/bundles/96/manifest.json",
+      "sha256": "68bbb64f5764e55f9b82a96d4b4080fec00564301ccaae3d8ab3d29b3f189f49"
+    },
+    "192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/bundles/192/manifest.json",
+      "sha256": "780b6935560fe43a616865ef9521c4b19b5c119c008c03cca6b4e7d0d7bfd8b2"
+    }
+  },
+  "GPU_acceptances": {
+    "96": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/residual96-fp16-saved-audit-root-acceptance-v1.json",
+      "sha256": "715fb2d23dfc4c1b9d1547e0294db7f8568ef0301b966ecd0146d61a0758798c"
+    },
+    "192": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca192-saved-audit-root-acceptance-v1.json",
+      "sha256": "89ab2ff67147bc24fc6d7a70e29136938cefb1748429359eb8b882b2a24ba32e"
+    }
+  },
+  "query_rows": 2048,
+  "reference_rows": 1000000,
+  "widths": [
+    96,
+    192
+  ],
+  "prefix_rows": 65536,
+  "reference_slab": 32768,
+  "CPU_public_call": 4096,
+  "CPU_padding": 256,
+  "GPU_search_query_batch": 256,
+  "bootstrap": {
+    "seed": 2026102656,
+    "draws": 10000,
+    "family": 2,
+    "tails": [
+      0.0125,
+      0.9875
+    ],
+    "value_columns": [
+      "CPU96_FP16",
+      "GPU96_FP16",
+      "CPU192_FP16",
+      "GPU192_FP16"
+    ],
+    "contrasts": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  },
+  "source_work": {
+    "max_calls": 80000,
+    "max_pairs": 40000000,
+    "per_query_per_endpoint_pairs": 131072,
+    "max_seconds": 1800,
+    "record_byte_cap": 96,
+    "journal_bytes": 16777216,
+    "query_key": "width_slot*2048+query_index",
+    "scope": "All qualification repetitions and full pass; no partial-source credit or skipped work on exhaustion"
+  },
+  "status": "ROOT_FROZEN_BEFORE_CPU_QUALITY_EXECUTION",
+  "resources": {
+    "whole_seconds": 3600,
+    "host_bytes": 8589934592,
+    "GPU_bytes": 32212254720,
+    "output_bytes": 54525952
+  },
+  "stage_caps": {
+    "qualify": 600,
+    "full": 2400,
+    "analysis": 180,
+    "saved-audit": 120,
+    "transition": 300
+  },
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1",
+  "storage_components": {
+    "numeric": 25165824,
+    "journal": 16777216,
+    "producer_metadata_logs": 2097152,
+    "cache": 8388608,
+    "saved_audit": 2097152
+  },
+  "storage_proof": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-screen-v1/storage-proposal.json",
+    "sha256": "788abf70b80cfad5ff3db4a4a39a4f2899119ce94a64d03d19d1e4e74c12de6e"
+  },
+  "source_truth": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/density-saved-audit-inputs-v2-audit/review.json",
+    "sha256": "4de6f162f6a0fb2c3636f54faa48af7c983848cdf4c3c65bafb3d585407b24bb"
+  },
+  "execution_authorized": false,
+  "allocation_required_after_current_programs_closed": true,
+  "clock_contract": "One3600second program clock before qualification; all attempts/gaps/transition/audit charged; stage caps and campaign deadline independently enforced; no automatic retry",
+  "context_order": "Both2048 FP32 query matrices and both complete1M FP16 banks through integrated public CPU256 API before any CUDA initialization; no public API call after CUDA",
+  "precision_policy": "FP32 queries; NumPyFP16 references decoded toFP32, no renormalization",
+  "primary_scope": "Historical development2048/1M completeCPU-context minus samewidth auditedGPU-context; both fixed widths regardless of effect direction",
+  "qualification": {
+    "fresh_processes": 2,
+    "queries": 2048,
+    "references": 65536,
+    "oracle_queries": 8,
+    "CPU_GPU_ordered_FP64_distance_equality": true,
+    "all_top251_band_prefix_hashes_exact": true,
+    "both_head_source_fractional_synthetic_fixture": true,
+    "query_bank_identity_repeated": true,
+    "retained_cast_reference_rows": 257,
+    "full_process_prefix_replay_before_extension": true,
+    "checkpoint_resume_claim": false
+  },
+  "cost_contract": {
+    "factor": 2,
+    "fixed_full_reserve_seconds": 120,
+    "full_cap_seconds": 2400,
+    "analysis_reserve_seconds": 180,
+    "audit_reserve_seconds": 120,
+    "transition_reserve_seconds": 300,
+    "prefix_reference_calls": 16,
+    "full_reference_calls": 245,
+    "prefix_GPU_slabs": 2,
+    "full_GPU_slabs": 31,
+    "include": [
+      "Actual source/metadata read and model/public constructor guards",
+      "Both full2048 publicquery projections and fullreference calls includinghashes/packetvalidation",
+      "NumPy cast/decode, IDs, bank identity, CPU phase completed beforeCUDA",
+      "Both widths orderedFP64 scan, complete boundary pass, every transfer/extraction",
+      "Full-process repeated prefix scan/band plus remaining scan and complete band",
+      "All priced source-slow calls/pairs/fsync based on fixed actual truth slow mask; hard cap never licenses skipped work",
+      "Exact final writer/fsync/hash, qualification witness, analysis pilot/full10K and audit allowance"
+    ],
+    "no_width_ratio_assumption": true,
+    "no_bank_persistence": true,
+    "remaining_clock_gate_each_stage": true
+  },
+  "saved_audit": {
+    "independent_arithmetic": true,
+    "both_B250": true,
+    "all10000_family2_draws": true,
+    "source_and_retained_top251_consistency": true,
+    "cast_bytes": true,
+    "stage_clock_code_PID_closure": true,
+    "producer_only": [
+      "Unretained fullbank projection/code bytes",
+      "Exhaustive reference scan/completeness",
+      "Original1536D source truth/arithmetic and off-retained source/mapped boundary masses"
+    ]
+  },
+  "frozen_epoch": 1791317441.5765703,
+  "proposal_binding": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-screen-v1/root-protocol-proposal.json",
+    "sha256": "6b68e8eb1e23aee3fa9efce619a65f321fda3c7953c7dab1e0472bcb55d849d2"
+  },
+  "allocation_status": "NOT_ALLOCATED_NO_EXECUTION_GRANT"
+}

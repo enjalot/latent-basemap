@@ -1,6 +1,6 @@
 # Optional bounded residual retrieval
 
-`basemap.residual_projector` provides an experimental retrieval-only projector for two fixed numeric exports: residual96 seed2026100644 and residual192 seed2026100653. Its coordinate policy is CPU padded256. Existing GPU results do not establish quality in this CPU context. Actual CPU qualification passed against the original frozen arithmetic in two fresh processes. A complete query/reference quality comparison in this CPU context remains pending; this package introduces no default.
+`basemap.residual_projector` provides an experimental retrieval-only projector for two fixed numeric exports: residual96 seed2026100644 and residual192 seed2026100653. Its coordinate policy is CPU padded256. Actual CPU qualification passed against the original frozen arithmetic in two fresh processes. A separate historical quality comparison now matches the same-width GPU FP16-reference B250 contribution for every tested query; this package introduces no default. GPU evidence alone would not establish that CPU-context result.
 
 ```python
 import torch
@@ -38,3 +38,13 @@ The [actual qualification](evidence/residual-projector/CPU-qualification-result.
 The portable constructor and codec also passed60 synthetic public API checks and11 relocated-wheel checks. These check identity rejection, invalid inputs, thread policy, zero residuals and codec separation. They do not measure retrieval quality or latency.
 
 On this research machine, the qualified bundles are `/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/bundles/96` and the sibling `192` directory. Their numeric files are hardlinks to the fixed existing exports. Read the trusted manifest hashes from the [bundle receipt](evidence/residual-projector/qualified-bundles.json); installing this package does not fetch or create model assets.
+
+## Historical CPU retrieval quality
+
+A fixed 2,048-query/1M-reference screen evaluated both public CPU projectors. Residual96 seed 2026100644 reached **94.628% source-macro B250**; residual192 seed 2026100653 reached **98.496%**. Each matched the saved same-width GPU FP16-reference comparator for all 2,048 query contributions. Both prespecified CPU-minus-GPU contrasts, all 10,000 shared paired within-source draws, and their family-of-two intervals were zero. The fixed bootstrap seed was 2026102656 with tails 0.0125/0.9875.
+
+This is metric parity on the historical uneven nine-source panel, including a singleton source. It does not establish coordinate or neighbor-ID equality, fresh CPU quality, training-seed generalization, ANN performance or request latency. Both complete CPU reference-code banks and query coordinates were produced before CUDA initialization; the separate exhaustive-distance evaluator then used the GPU. Query coordinates stayed FP32; references were encoded to FP16 and decoded to FP32 without renormalization.
+
+The saved audit independently replayed retained boundary credit and all paired draws. Exhaustive projection/search and unretained original-source classifications remain producer-certified within the stated saved-evidence limits. The first audit timed out; a reviewed membership-check optimization completed under a separate 120-second allowance drawn from the original transition reserve, preserving the 3,600-second whole deadline and combined 2 MiB audit cap. The failure remains retained. None of these results promotes a default or changes the API.
+
+See the exact [root acceptance](evidence/residual-projector/cpu-quality-root-acceptance.json), [saved audit](evidence/residual-projector/cpu-quality-audit.json), [protocol](evidence/residual-projector/cpu-quality-protocol.json), [results](evidence/residual-projector/cpu-quality-result.json), [preserved timeout](evidence/residual-projector/cpu-quality-failed-audit.json) and [engineering amendment](evidence/residual-projector/cpu-quality-audit-amendment.json).

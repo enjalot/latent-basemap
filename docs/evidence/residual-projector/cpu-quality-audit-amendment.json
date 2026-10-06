@@ -1,0 +1,59 @@
+{
+  "status": "ROOT_AUTHORIZED_PROSPECTIVE_AUDIT_ENGINEERING_FINISHER_NO_EXECUTION_GRANT",
+  "epoch": 1791328418.6536586,
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-prospective-protocol-v1.json",
+    "sha256": "ae8b81f9a0be1a01cc62c2855fed74594372df34c927ebe2f06e79615246230d"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-screen-v1/freeze.json",
+    "sha256": "a16ea347ec25147a799e7f96ff1333dab8c950a244e8e837af1e0967373dcb36"
+  },
+  "failed_auditor_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-saved-audit-v2-strict-source-slots/freeze.json",
+    "sha256": "c218de166215052c3d1a5708d1b803ae5c0d3bd41952a62ff8acddc4451c6ab2"
+  },
+  "failed_attempt": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-saved-audit-root-failure-v1.json",
+    "sha256": "bf2f7d299ff6c4d29d11b3a32e12926144303deadffbeff4d6c498652bc5cff9"
+  },
+  "original_program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/program-clock.json",
+    "sha256": "0b6ca7e4d0c09297df4dc23ff5648d11423bf21f4ad47bdbfd0f5e4424f647a1"
+  },
+  "original_program_deadline_epoch": 1791331409.2056918,
+  "original_audit_clock_unchanged": true,
+  "original_audit_failure_retained": true,
+  "new_engineering_audit_cap_seconds": 120,
+  "reallocation": {
+    "original_saved_audit_seconds": 120,
+    "original_transition_seconds": 300,
+    "preserved_original_saved_audit_seconds": 120,
+    "new_engineering_audit_seconds_from_transition": 120,
+    "remaining_transition_seconds": 180,
+    "whole_seconds_unchanged": 3600
+  },
+  "combined_all_attempt_audit_retained_cap_bytes": 2097152,
+  "audit_host_cap_bytes": 2147483648,
+  "CPU_affinity": [
+    8,
+    9,
+    10,
+    11
+  ],
+  "scope": [
+    "Replace redundant per-query full-reference np.isin scan by equivalent sorted-prefix membership bound after exact searchsorted identity checks",
+    "Keep every numerical credit/boundary/FP16/bootstrap operation and saved-control identity unchanged",
+    "Add exact failed-attempt lineage, shared original+successor output bound and distinct finisher clock/output",
+    "Repeat complete saved-array audit under one separately reviewed final frozen successor; no producer training/scoring rerun"
+  ],
+  "requirements": [
+    "Full-sized1M sorted synthetic equivalence including holes/invalid IDs/prefix boundary negatives",
+    "Independent exact-code review and actual full consumer fixtures",
+    "Root bound current census and original deadline before execution",
+    "Preserve all old clocks/receipts; new audit draws from existing transition allowance, not an extension"
+  ],
+  "actual_execution_authorized": false,
+  "actual_GPU_work_authorized": false,
+  "scientific_result_not_accepted_yet": true
+}

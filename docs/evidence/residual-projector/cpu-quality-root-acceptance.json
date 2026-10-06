@@ -1,0 +1,205 @@
+{
+  "status": "ROOT_ACCEPTED_SAVED_AUDIT",
+  "PASS": true,
+  "epoch": 1791328882.1737535,
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-prospective-protocol-v1.json",
+    "sha256": "ae8b81f9a0be1a01cc62c2855fed74594372df34c927ebe2f06e79615246230d"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-screen-v1/freeze.json",
+    "sha256": "a16ea347ec25147a799e7f96ff1333dab8c950a244e8e837af1e0967373dcb36"
+  },
+  "review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/saved-audit/recovery-v3/review.json",
+    "sha256": "e2cbe71599d60e49f725ba19a89fe06c9016582fc2704d208573551f64623141"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-saved-audit-recovery-root-observation-v3.json",
+    "sha256": "f2445fb0da1d780dd5cf3d1a54ca03de8143e7829d1c3223f84cc3d03f4ab641"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/program-clock.json",
+    "sha256": "0b6ca7e4d0c09297df4dc23ff5648d11423bf21f4ad47bdbfd0f5e4424f647a1"
+  },
+  "audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-saved-audit-v3-prefix-membership/freeze.json",
+    "sha256": "3061f962d1f952b43c7a2c613957d084d25d1ff3f0c36cf2352be411ebd366b5"
+  },
+  "independent_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-membership-independent-review-v3/review.json",
+    "sha256": "6172a182201d3d6f0516a42e6fec58c41e2f7fda4abb54fdf23380f64e495461"
+  },
+  "preserved_audit_failure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-saved-audit-root-failure-v1.json",
+    "sha256": "bf2f7d299ff6c4d29d11b3a32e12926144303deadffbeff4d6c498652bc5cff9"
+  },
+  "engineering_amendment": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-audit-engineering-amendment-v1.json",
+    "sha256": "761ccf2fdc7289beb947692c385c87ff3911ab946b764807ee3130a4360afcd0"
+  },
+  "scope": "Historical2048 development queries / fixed1M references; nine uneven source groups with a singleton. Public CPU256 projection with FP32 queries and FP16 reference storage versus saved fixed GPU64Q/256R controls; GPU exhaustive distance scoring.",
+  "statistics": {
+    "estimator": "Equal-source mean; historical uneven nine-source development panel",
+    "source_names": [
+      "cc12m",
+      "commoncatalog-cc-by",
+      "coyo",
+      "diffusion-aesthetic-4k",
+      "laion",
+      "megalith10m",
+      "synthetic-flux-klein",
+      "synthetic-flux-schnell",
+      "synthetic-z-image"
+    ],
+    "source_counts": {
+      "cc12m": 134,
+      "commoncatalog-cc-by": 205,
+      "coyo": 366,
+      "diffusion-aesthetic-4k": 1,
+      "laion": 908,
+      "megalith10m": 138,
+      "synthetic-flux-klein": 65,
+      "synthetic-flux-schnell": 92,
+      "synthetic-z-image": 139
+    },
+    "absolute": {
+      "CPU96_FP16": 0.9462815396212965,
+      "GPU96_FP16": 0.9462815396212965,
+      "CPU192_FP16": 0.9849612291846923,
+      "GPU192_FP16": 0.9849612291846923
+    },
+    "per_source": {
+      "cc12m": {
+        "CPU96_FP16": 0.9243781094527359,
+        "GPU96_FP16": 0.9243781094527359,
+        "CPU192_FP16": 0.9815920398009952,
+        "GPU192_FP16": 0.9815920398009952
+      },
+      "commoncatalog-cc-by": {
+        "CPU96_FP16": 0.9160975609756099,
+        "GPU96_FP16": 0.9160975609756099,
+        "CPU192_FP16": 0.9730081300813008,
+        "GPU192_FP16": 0.9730081300813008
+      },
+      "coyo": {
+        "CPU96_FP16": 0.9579234972677603,
+        "GPU96_FP16": 0.9579234972677603,
+        "CPU192_FP16": 0.994535519125683,
+        "GPU192_FP16": 0.994535519125683
+      },
+      "diffusion-aesthetic-4k": {
+        "CPU96_FP16": 1.0,
+        "GPU96_FP16": 1.0,
+        "CPU192_FP16": 1.0,
+        "GPU192_FP16": 1.0
+      },
+      "laion": {
+        "CPU96_FP16": 0.9381791483113056,
+        "GPU96_FP16": 0.9381791483113056,
+        "CPU192_FP16": 0.9833333333333326,
+        "GPU192_FP16": 0.9833333333333326
+      },
+      "megalith10m": {
+        "CPU96_FP16": 0.9314009661835747,
+        "GPU96_FP16": 0.9314009661835747,
+        "CPU192_FP16": 0.9758454106280194,
+        "GPU192_FP16": 0.9758454106280194
+      },
+      "synthetic-flux-klein": {
+        "CPU96_FP16": 0.9343589743589744,
+        "GPU96_FP16": 0.9343589743589744,
+        "CPU192_FP16": 0.9784615384615385,
+        "GPU192_FP16": 0.9784615384615385
+      },
+      "synthetic-flux-schnell": {
+        "CPU96_FP16": 0.9731884057971014,
+        "GPU96_FP16": 0.9731884057971014,
+        "CPU192_FP16": 0.991304347826087,
+        "GPU192_FP16": 0.991304347826087
+      },
+      "synthetic-z-image": {
+        "CPU96_FP16": 0.9410071942446044,
+        "GPU96_FP16": 0.9410071942446044,
+        "CPU192_FP16": 0.9865707434052757,
+        "GPU192_FP16": 0.9865707434052757
+      }
+    },
+    "query_weighted_means": [
+      0.9398111979166647,
+      0.9398111979166647,
+      0.9841145833333333,
+      0.9841145833333333
+    ],
+    "family_size": 2,
+    "draws": 10000,
+    "seed": 2026102656,
+    "tails": [
+      0.0125,
+      0.9875
+    ],
+    "draw_sha256": "50675afc3fcc8873a6ea88a45dc902de4ea01dac6614536cfde6fed1d4a68274",
+    "contrasts": [
+      {
+        "name": "CPU96_FP16 minus GPU96_FP16",
+        "estimate": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "per_query": {
+          "less": 0,
+          "equal": 2048,
+          "greater": 0,
+          "maximum_absolute_difference": 0.0
+        }
+      },
+      {
+        "name": "CPU192_FP16 minus GPU192_FP16",
+        "estimate": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "per_query": {
+          "less": 0,
+          "equal": 2048,
+          "greater": 0,
+          "maximum_absolute_difference": 0.0
+        }
+      }
+    ]
+  },
+  "limitations": [
+    "Original1536D source truth and complete1M CPU public projections remain bound producer certificates; no source/model payload is read by this auditor.",
+    "Retained ordered top251 and cutoff counts are independently checked; off-retained complete boundary masses and exhaustive search are certified with retained consistency bounds.",
+    "CPU-before-CUDA ordering, source-work timings and private bank hashes are producer certificates; scalar journal accounting is independently replayed.",
+    "Per-query B250 equality is not coordinate equality, fresh-panel CPU quality, ANN quality, full request latency or model-seed uncertainty."
+  ],
+  "source_work": {
+    "calls": 0,
+    "pairs": 0,
+    "seconds": 0.0,
+    "bytes": 0,
+    "sha256": null
+  },
+  "retained_unique_bytes": 25740509,
+  "retained_files": 62,
+  "all_writes_closed": true,
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1"
+  ],
+  "PIDs_absent": [
+    1342410,
+    1342411,
+    1342917,
+    1344326,
+    1344327,
+    1349203,
+    1349243,
+    1364188,
+    1364190
+  ],
+  "all_observed_PIDs_absent": true,
+  "no_automatic_retry": true
+}
