@@ -33,7 +33,7 @@ def test_preserves_ids_order_and_exact_public_outputs(candidate, ids):
     assert receipt['projections']['p96']['dimension'] == 96
     assert receipt['projections']['p96']['postprojection']['mode'] == 'unit'
     assert receipt['clusters']['p3']['coordinate_identity'] == coordinate_identity(b.manifest, 'p3')
-    assert receipt['projection_calls'] == 2 and not x.flags.writeable
+    assert receipt['projection_calls'] == 1 and not x.flags.writeable
     b.manifest['clusters']['p3']['thresholds']['leaf80']['radius'] = 999
     assert receipt['clusters']['p3']['thresholds']['leaf80']['radius'] == 2
 

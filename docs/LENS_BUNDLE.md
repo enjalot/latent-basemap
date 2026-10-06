@@ -24,9 +24,18 @@ bundle = Bundle("/path/to/bundle", "<trusted-manifest-sha256>",
                 allow_candidate=True)
 contract = bundle.manifest["input"]["contract_id"]
 rows = np.load("stored-rows.npy", allow_pickle=False)
-coordinates = bundle.project(rows, input_contract=contract)
-assignments = bundle.assign(rows, input_contract=contract, cluster="native3")
+coordinates, assignments = bundle.project_and_assign(
+    rows, input_contract=contract, cluster="native3",
+)
 ```
+
+`project_and_assign` returns all declared projections and the selected frozen
+assignments from one `project()` invocation. It accepts raw rows, the input
+contract and a cluster name; there is no public parameter for supplying external
+coordinates. Existing `project()` and `assign()` methods remain available.
+Calling those two methods separately still projects twice. One invocation can
+evaluate multiple models and padded batches; it does not mean one matrix
+multiplication. No latency benefit is claimed without a paired measurement.
 
 Projection keys and cluster names come from the manifest. The current v4 candidate exposes `native2`, `native3` and `joint96-unit`. The older v2 candidate used `joint-source48`; names and identities must be read from the selected manifest. The 2D and 3D outputs are independently trained maps, not camera projections of one coordinate system. The 96D output is a retrieval representation, not a directly readable spatial display.
 
@@ -110,15 +119,28 @@ Current v4 manifest SHA-256:
 `638ea4c2203882858922bde0684c7815af1bf237b17f791ba698d069368469c8`.
 Actual replay result SHA-256:
 `6b23272fb90c9ca93371a9f0221d08290d8d34a061d5161b3c0bab08100a2d3d`.
-Qualified `basemap/lens_bundle.py` SHA-256:
+Original v4 `basemap/lens_bundle.py` SHA-256:
 `7465b0eb2478865aed1c4ca6dca2e6445155617648c7c262c98dcb85ae1865cc`.
-These identify this candidate and its numerical evidence, not permission to
-substitute another bundle or infer fresh-confirmation status.
+These identify this candidate and its original numerical evidence, not permission
+to substitute another bundle or infer fresh-confirmation status.
+
+The additive combined API was then qualified on both existing v4 bundles across
+all four available clusters and twelve read-only/memory-mapped request contexts
+per cluster (48 checks). All coordinate and assignment dtypes, shapes and bytes
+matched the old `project()` followed by `assign()` calls, with one projection
+invocation per combined call. Input bytes and bundle contracts were unchanged.
+This checks numerical compatibility on the existing exposed 256-row fixture; it
+does not establish a latency improvement, quality equivalence between models or
+new model promotion. Historical double-projection timings remain separate.
+
+Combined API runtime SHA-256: `df35d293485d8fdb48b0a138d817632340aa854e9fa90186e25b97d9f742f383`.
+Actual combined API qualification SHA-256: `190bf5a67cca779e5ef450277f13bb4b59c79877bf9449bdf55f78456fc6bc3e`.
+Its terminal receipt SHA-256: `96107c22446f01ddb8706f3e10a340e60416a6c1ec9bba513a3de1fc803e6fb1`.
 
 ## Row IDs and portable receipts
 
 The additive `basemap.stored_lens` adapter calls the public `Bundle` methods and
-leaves the qualified runtime file unchanged. Use it when coordinates need to stay
+preserves their qualified numerical behavior. Use it when coordinates need to stay
 associated with application row IDs:
 
 ```bash
@@ -135,8 +157,10 @@ python -m basemap.stored_lens transform \
 `row-ids.npy` is a one-dimensional integer or fixed-width string array matching
 input order. Repeated IDs are preserved; the adapter performs no lookup, sorting
 or deduplication. The 4,096-row input limit still applies. Omit `--cluster` to
-request coordinates alone. With a cluster, the existing `assign` API projects
-again, so this adapter makes no single-pass performance claim.
+request coordinates alone. With a cluster, the adapter uses `project_and_assign`
+and records `projection_calls: 1`. All row IDs, projection/cluster identities and
+assignment fields are preserved. This call-count reduction is not a measured
+latency claim.
 
 The NPZ contains `row_ids`, `projection__<name>` arrays, optional
 `assignment__<field>` arrays, and `receipt_json` as UTF-8 bytes in a `uint8` array.
@@ -188,7 +212,8 @@ display heads and cluster bindings: the shared export does not replace native
 maps or carry their clusters. Its retrieval outputs, frozen partition and
 thresholds are unchanged, with a new explicitly qualified coordinate identity.
 The runtime evaluates the shared trunk once per padded batch within `project`;
-`assign` still calls `project` again.
+`assign` still calls `project` internally; use `project_and_assign` when both
+coordinates and assignments are needed from one invocation.
 
 All twelve exposed replay contexts passed exact coordinate, radius and
 assignment checks. Independent verification also passed. The producer result

@@ -196,6 +196,21 @@ class Bundle:
     def assign(self, x, *, input_contract, cluster):
         c, a = self.clusters[cluster]
         z = self.project(x, input_contract=input_contract)[c['projection']]
+        return self._assign_projected(z, c, a)
+
+    def project_and_assign(self, x, *, input_contract, cluster):
+        """Return all coordinates and frozen assignments from one projection.
+
+        Accepts the same raw stored-embedding rows as project()/assign(); callers
+        cannot supply replacement coordinates through this public API.
+        """
+        c, a = self.clusters[cluster]
+        coordinates = self.project(x, input_contract=input_contract)
+        assignments = self._assign_projected(coordinates[c['projection']], c, a)
+        return coordinates, assignments
+
+    def _assign_projected(self, z, c, a):
+        """Internal assignment kernel; z comes from this bundle's project()."""
         n = len(z)
         out = {k: np.empty(n, dtype=t) for k, t in [('leaf_vote', 'i4'), ('parent_vote', 'i4'), ('leaf_confidence', 'f8'), ('parent_confidence', 'f8'), ('radius_squared', 'f8'), ('level', 'i1'), ('leaf', 'i4'), ('parent', 'i4')]}
         for start in range(0, n, 128):

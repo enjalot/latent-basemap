@@ -42,7 +42,7 @@ def transform_rows(bundle, rows, row_ids, *, input_contract, manifest_sha256,
     """Preserve caller order/IDs and return coordinates, optional assignments, receipt.
 
     Uses public Bundle methods without modifying their arithmetic. With a cluster,
-    assign() projects a second time; this adapter makes no single-pass cost claim.
+    project_and_assign() returns both outputs from one projection.
     IDs are labels, not lookup keys: repeated IDs are preserved, never deduplicated.
     """
     require(isinstance(row_ids, np.ndarray) and row_ids.ndim == 1
@@ -52,14 +52,17 @@ def transform_rows(bundle, rows, row_ids, *, input_contract, manifest_sha256,
     require(row_ids.nbytes <= 8 * 1024**2, 'Row ID array exceeds 8 MiB')
     receipt = describe(bundle, manifest_sha256)
     require(cluster is None or cluster in bundle.clusters, 'Choose a declared cluster')
-    coordinates = bundle.project(rows, input_contract=input_contract)
+    if cluster is None:
+        coordinates = bundle.project(rows, input_contract=input_contract)
+    else:
+        coordinates, assignments = bundle.project_and_assign(
+            rows, input_contract=input_contract, cluster=cluster)
     arrays = {'row_ids': row_ids.copy()}
     arrays.update({f'projection__{key}': value for key, value in coordinates.items()})
     if cluster is not None:
-        assignments = bundle.assign(rows, input_contract=input_contract, cluster=cluster)
         arrays.update({f'assignment__{key}': value for key, value in assignments.items()})
     receipt.update(action='transform', rows=len(rows), selected_cluster=cluster,
-                   projection_calls=1 + int(cluster is not None),
+                   projection_calls=1,
                    row_ids={'dtype': row_ids.dtype.str, 'shape': list(row_ids.shape),
                             'sha256_c_order_bytes': hashlib.sha256(row_ids.tobytes(order='C')).hexdigest()},
                    output_arrays={k: {'dtype': v.dtype.str, 'shape': list(v.shape)}
@@ -69,7 +72,7 @@ def transform_rows(bundle, rows, row_ids, *, input_contract, manifest_sha256,
 
 
 def main(argv=None):
-    """Additive CLI; the qualified basemap.lens_bundle file remains unchanged."""
+    """CLI for the explicit candidate bundle and stored-row adapter."""
     import argparse
     import os
     import sys

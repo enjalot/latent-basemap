@@ -428,3 +428,38 @@ def test_v4_policy_and_identity_rejection(candidate, case):
     elif case == 'v3_identity': m['clusters']['p3']['coordinate_identity'] = old_identity
     with pytest.raises(ValueError):
         Bundle(root, repin(), allow_candidate=True)
+
+
+@pytest.mark.parametrize('rows', [0, 17, 129, 257])
+@pytest.mark.parametrize('schema', [2, 4])
+def test_project_and_assign_one_projection(candidate, rows, schema):
+    if schema == 4:
+        as_v3(candidate)
+        _, m, _, _, _ = candidate
+        m['schema'] = 'lens-bundle-v4'
+        m['inference'].update(engine='torch-cpu-fp32-residual-fixed256-v4',
+            projection_padding='zero-fill-FP32-leading-real-rows-truncate-before-postprojection',
+            projection_padding_value=0.0)
+        m['clusters']['p3']['coordinate_identity'] = coordinate_identity(m, 'p3')
+    root, m, _, _, repin = candidate
+    h = repin()
+    class CountedBundle(Bundle):
+        calls = 0
+        def project(self, *args, **kwargs):
+            self.calls += 1
+            return super().project(*args, **kwargs)
+    b = CountedBundle(root, h, allow_candidate=True)
+    c = m['input']['contract_id']
+    x = np.resize(np.array([[0, 0, 0, 0], [6, 0, 0, 0], [100, 0, 0, 0]], 'f4'), (rows, 4))
+    x.flags.writeable = False
+    coordinates, assignments = b.project_and_assign(x, input_contract=c, cluster='p3')
+    assert b.calls == 1
+    for actual, expected in [(coordinates, b.project(x, input_contract=c)),
+                             (assignments, b.assign(x, input_contract=c, cluster='p3'))]:
+        assert actual.keys() == expected.keys()
+        for key in actual:
+            assert actual[key].dtype == expected[key].dtype
+            assert actual[key].shape == expected[key].shape
+            assert actual[key].tobytes() == expected[key].tobytes()
+    with pytest.raises(TypeError):
+        b.project_and_assign(x, input_contract=c, cluster='p3', coordinates=coordinates)
