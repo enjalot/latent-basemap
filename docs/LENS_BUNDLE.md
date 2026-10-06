@@ -222,3 +222,10 @@ the independent review SHA-256 is
 `89831b27b54145d02d2f914b5852e03de05fcaf91cdc76a77fce9c9e4627e5d1`.
 This qualifies numerical packaging, not fresh quality or model promotion.
 Candidate opt-in is still required; confirmation endpoints remain fixed.
+
+## Optional split composition
+
+The separate [composite lens API](COMPOSITE_LENS.md) explicitly combines a small
+network's displays and own normalized96D grouping with PCA192 retrieval.
+It has its own closed schema, runtime policies and qualification. It is not a
+replacement `Bundle`, a `stored_lens` default, or an ANN implementation.
