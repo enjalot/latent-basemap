@@ -45,13 +45,30 @@ Separate synthetic checks cover zero, unclipped and clipped corrections; old-cod
 
 ## Historical CPU retrieval quality
 
-The public CPU projector reached **98.546% source-macro B250** on the fixed 2,048-query/1M-reference panel. Every query contribution matched the saved affine GPU comparator. The prespecified CPU-minus-GPU contrast, its 10,000 paired within-source bootstrap draws and its interval were all zero (one contrast, seed 2026102661, tails 0.025/0.975).
+The public CPU projector reached **98.546% source-macro B250** on the fixed 2,048-query/1M-reference panel. B250 measures the fraction of source-space top-15 neighbor credit captured in the projected top 250, with boundary ties handled explicitly and source groups weighted equally. Every query contribution matched the saved affine GPU comparator. The prespecified CPU-minus-GPU contrast, its 10,000 paired within-source bootstrap draws and its interval were all zero (one contrast, seed 2026102661, tails 0.025/0.975).
 
 This is metric parity on an already-exposed panel with nine uneven source groups, including a singleton. It does not establish coordinate or neighbor-ID equality, fresh CPU quality, training-seed generalization, ANN quality or request latency. The complete CPU reference bank and query coordinates were produced before CUDA initialization; a separate GPU evaluator performed exhaustive distance scoring. Queries remained FP32, and FP16 references were decoded to FP32 without renormalization.
 
 The independent saved audit replayed retained ordered neighbors, boundary credit and all bootstrap draws. Complete projection/search and original source truth remain bound producer certificates. All 2,048 scored rows had strict mapped cutoff gaps and fast source certificates, allowing exact replay of their retained boundary credit. Qualification, projection/scoring, analysis and audit durations describe experiment stages, not serving latency.
 
 See the [root acceptance](evidence/affine-projector/cpu-quality-root-acceptance.json), [saved audit](evidence/affine-projector/cpu-quality-audit.json), [protocol](evidence/affine-projector/cpu-quality-protocol.json) and [results](evidence/affine-projector/cpu-quality-result.json). The separate GPU [mechanism comparison](RESIDUAL_PROJECTOR.md#historical-affine-correction-control) compares affine, PCA and MLP quality on this historical panel.
+
+## Complete CPU projection timing
+
+Two fresh CPU processes compared the qualified affine192 and MLP192 public `project_queries` calls on fixed prefixes of 256 stored embeddings. Each context had two warmups and 20 measured calls, with alternating endpoint order. Both APIs return 192 FP32 coordinates and internally pad to 256 rows. Timers include public validation, normalization, projection and a contiguous output copy.
+
+| Process | Request rows | Affine median / p95 (ms) | MLP median / p95 (ms) |
+| --- | ---: | ---: | ---: |
+| 0 | 1 | 1.020 / 1.265 | 1.261 / 2.837 |
+| 1 | 1 | 1.021 / 1.141 | 1.260 / 1.519 |
+| 0 | 64 | 1.295 / 1.455 | 1.537 / 5.108 |
+| 1 | 64 | 1.294 / 2.055 | 1.539 / 4.202 |
+| 0 | 256 | 2.140 / 3.148 | 2.396 / 5.060 |
+| 1 | 256 | 2.153 / 4.110 | 2.389 / 4.935 |
+
+These are descriptive observations on this machine, with four Torch threads and one BLAS thread. Repeated calls are not independent performance samples; OS and library caches were uncontrolled. Module/runtime setup, input-file reading and model construction are reported separately. The measurements exclude embedding generation, per-request source fetch, indexing/search, network and browser work. They do not establish latency dominance or end-to-end serving performance. PCA was excluded because its current public wrapper also computes display and grouping outputs.
+
+The saved audit checked all 264 warmup/measured records, endpoint order, repeated output digests and per-process statistics, including linear p95 quantiles and aggregate throughput. See the [acceptance](evidence/affine-projector/cpu-timing-root-acceptance.json), [audit](evidence/affine-projector/cpu-timing-audit.json), [fixed protocol](evidence/affine-projector/cpu-timing-protocol.json) and raw records for [process 0](evidence/affine-projector/cpu-timing-repeat-0.json) and [process 1](evidence/affine-projector/cpu-timing-repeat-1.json).
 
 ## Fresh transfer remains unresolved
 

@@ -1,0 +1,229 @@
+{
+  "status": "ROOT_FIXED_PROSPECTIVE_TWO_ARM_CPU_TIMING_PROTOCOL",
+  "execution_authorized": false,
+  "protocol": null,
+  "allocation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/resource-supplement-v36.json",
+    "sha256": "fce6d716b2ae94e95510a96225fe294233fcad567803997548921246dbd40a3b"
+  },
+  "allocation_key": "optional_affine_MLP192_CPU_timing",
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/shared192-cpu-projection-timing-v1",
+  "canonical_root": "/home/enjalot/code/latent-basemap",
+  "canonical_code": {
+    "basemap/residual_projector/projector.py": "52378ede4cf78dedb75040ebca38f1ac5745ccf6ea7e4a4b6c97bd4c6d96f927",
+    "basemap/residual_projector/reference_codec.py": "e23165d6701906efc49211c596e461da0da95852d29249d17e06590a180bf5bc",
+    "basemap/residual_projector/model-profiles.json": "c06ce9ade75696a33e6ac69f53914335d886ba70297bded9e196f333e5d67627",
+    "basemap/residual_projector/runtime-pins.json": "23d9ab926d2c6e922a62f54109dbcbfe8e59afa9146e3d4618b81540dfdebbcf",
+    "basemap/residual_projector/__init__.py": "6934b0c8ba5d13d25b50011d018dd5a3439574f484cbcac85504555002ca0a0c",
+    "basemap/reference_codec/codec_lens.py": "eda6a23773eda5004f0720e398ea1d960990527260eb7c388fc04537cb587962",
+    "basemap/reference_codec/reference_codec.py": "fd54580a6c5bdc1aa5a0da15c33ec0899962ffa4a9953854f7b113fc53fc53d6",
+    "basemap/reference_codec/runtime-pins.json": "ddd6ec698ea2f5aa35a851b96d580a17b3cf9b17d2a95f22684bf075740e2043",
+    "basemap/reference_codec/__init__.py": "8a25f88702c8469a6f15983bd0ddfafff61bb9256497fce7b8c7d172d97c292f",
+    "basemap/composite_lens/composite.py": "da6ccb966d39691908b8e3fb1a828841715edaee66b067cc44abf7cfb08802d3",
+    "basemap/composite_lens/__init__.py": "861f023461d517f2a62bef5d94a8c1f314c4bdae35d704d722bbf1d51de1f2df",
+    "basemap/composite_lens/assignment.py": "b38faa5883dadb8cad658b5c5d1f77e5e810a3a241d8cf92cb4c61222ddd9c4a",
+    "basemap/affine_projector/__init__.py": "dd9df029e229c1431020cc98905842b4ed7666d51a8ba4b018f05b375d0df550",
+    "basemap/affine_projector/model-profiles.json": "b4ebc348229d4b972676b4a77f23795a81ed6598512ca0cd6455038bdc6ea5d6",
+    "basemap/affine_projector/projector.py": "d0f22af1595e051b476db98f6f58fee3e0d5b0585a4635389d5c366063c286b3",
+    "basemap/affine_projector/reference_codec.py": "6ab309fd6cb7cf9216f862906baf08d80ee96f41a8e78926dd341d33311d989e",
+    "basemap/affine_projector/runtime-pins.json": "3d205f5e1250f75a181855b0d0fa29963035cc0bd7db165c4e6f584a50d23ac0"
+  },
+  "inputs": {
+    "raw256": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/normalized-cluster-development-v2/export/raw256-replay.npz",
+      "sha256": "bc42c1284486b044ca6eeb20913ca986508de83147de56ac99bf290bad6b6075",
+      "bytes": 1673998,
+      "member": "raw_FP32",
+      "dtype": "float32",
+      "shape": [
+        256,
+        1536
+      ],
+      "array_sha256": "502ff6bd736f3c112cd6a2c8f4ae757a05e351f4dbc18c38b2c698c1fda4bd02"
+    },
+    "row_ids256": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/normalized-cluster-development-v2/export/raw256-replay.npz",
+      "sha256": "bc42c1284486b044ca6eeb20913ca986508de83147de56ac99bf290bad6b6075",
+      "bytes": 1673998,
+      "member": "query_ids",
+      "dtype": "int64",
+      "shape": [
+        256
+      ],
+      "array_sha256": "c2a8b38a6ee38eb52c49259572d5a61db482b26cf49c6ebb55c1e540e938e280"
+    }
+  },
+  "input_qualification_grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-release-v1/grant.json",
+    "sha256": "c59571980e3678fb56c7f12b8d43d4cbb5f9e8265efe0373a5eb3efff58bb528"
+  },
+  "endpoints": {
+    "affine192": {
+      "bundle": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/bundles/192/manifest.json",
+        "sha256": "125abc5490e1a418f785c387d01f361b83f42fe81fc39b60e1a0b9b431f83bf6"
+      },
+      "qualification": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-acceptance-v1.json",
+        "sha256": "08e3eab2211d65deb098d43cb5cda5ba673985facce1bad9afdd4cdb89f4bd81"
+      },
+      "module": "basemap.affine_projector",
+      "class_name": "BoundedAffineProjector"
+    },
+    "MLP192": {
+      "bundle": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/bundles/192/manifest.json",
+        "sha256": "780b6935560fe43a616865ef9521c4b19b5c119c008c03cca6b4e7d0d7bfd8b2"
+      },
+      "qualification": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-projector-actual-json-review-v1/review.json",
+        "sha256": "623be78ac3a1baefa56a4119eff4e78b1f2533b52d90daaf65c8f2c47e6f7de2"
+      },
+      "module": "basemap.residual_projector",
+      "class_name": "BoundedResidualProjector"
+    }
+  },
+  "runtime": {
+    "numpy": "2.4.4",
+    "torch": "2.11.0+cu128",
+    "scipy": "1.17.1",
+    "torch_threads": 4,
+    "interop_threads": 1,
+    "BLAS_threads": 1,
+    "device": "cpu",
+    "autocast": false,
+    "matmul_precision": "highest",
+    "padding": 256
+  },
+  "resources": {
+    "whole_seconds": 300,
+    "host_bytes": 2147483648,
+    "output_bytes": 1048576,
+    "CPUs": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "GPU": false,
+    "audit_CPUs": [
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  "stage_caps": {
+    "run": 180,
+    "audit": 60,
+    "transition": 60
+  },
+  "requests": {
+    "sizes": [
+      1,
+      64,
+      256
+    ],
+    "warmup_rounds": 2,
+    "measured_rounds": 20,
+    "fresh_workers": 2,
+    "total_requests": 264,
+    "endpoint_order": "index (round+repeat+offset) modulo2; sizes1,64,256 eachround"
+  },
+  "scope": {
+    "endpoint_comparison": "Same192FP32 output complete project_queries APIs",
+    "PCA_excluded": "No accepted standalone public PCA API; composite has extra output work",
+    "quality_claim": false,
+    "end_to_end_claim": false,
+    "default_promotion": false
+  },
+  "controller_python": "/data/latent-basemap/cuml-env/bin/python",
+  "worker_python": "/home/enjalot/code/latent-basemap/.venv/bin/python",
+  "authority": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/authority.json",
+    "sha256": "24369adae216c47c60984e98fcd418a19d9878da0a1b04b78b5408aad12732fa"
+  },
+  "storage": {
+    "two_worker_results_bytes": 196608,
+    "two_worker_logs_bytes": 131072,
+    "audit_result_and_log_bytes": 131072,
+    "clocks_grants_monitor_and_failures_bytes": 327680,
+    "remaining_headroom_bytes": 262144
+  },
+  "request_timing": {
+    "timer": "time.perf_counter_ns",
+    "includes": [
+      "public_API_internal_validation",
+      "source_normalization",
+      "CPU_padded256_projection",
+      "unit_normalization",
+      "explicit_contiguous_FP32_output_copy"
+    ],
+    "separately_measured": [
+      "post_timer_shape_finite_and_hash_validation",
+      "model_construction",
+      "input_archive_read_and_hash",
+      "module_import_and_runtime_setup"
+    ],
+    "all_overhead_charged_to_original_program": true,
+    "retained_each_warmup_and_measured_request": true,
+    "output_shape": [
+      null,
+      192
+    ],
+    "output_dtype": "float32"
+  },
+  "audit": {
+    "saved_only": true,
+    "seconds": 60,
+    "host_bytes": 2147483648,
+    "independently_recompute": [
+      "request_order_counts",
+      "same_context_repeat_digests",
+      "all_latency_distributions",
+      "complete_phase_clock_and_PID_chain"
+    ],
+    "producer_certified": [
+      "actual_projection",
+      "timer_instrumentation",
+      "unretained_coordinate_byte_identity"
+    ]
+  },
+  "updated_utc": "2026-10-07T03:30:44.804176+00:00",
+  "proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-shared192-cpu-projection-timing-v1/protocol-proposal.json",
+    "sha256": "3e869afd2a5315f47ac9ef741a2323939516d8068345bec06afe05454e82d058"
+  },
+  "allocation_peer": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/remaining-program-allocation-independent-review-v36/review.json",
+    "sha256": "4d37ccbfada3f1c35d2ec96d870db6ac600e78d97dd5aa8d7923d01d0ef89168"
+  },
+  "question": "What complete CPU projection cost accompanies the two qualified192D correction APIs for fixed request sizes?",
+  "reporting": {
+    "descriptive_only": true,
+    "per_fresh_worker": true,
+    "statistics": [
+      "median_ms",
+      "p95_ms_linear_quantile",
+      "min_ms",
+      "max_ms",
+      "aggregate_rows_per_second"
+    ],
+    "retain_all_samples": true,
+    "randomized_independent_performance_claim": false,
+    "latency_dominance_inference": false,
+    "setup_cost_separate": true,
+    "OS_cache_uncontrolled": true
+  },
+  "no_automatic_retry": true,
+  "quality_acceptances": {
+    "affine192": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-quality-saved-audit-root-acceptance-v1.json",
+      "sha256": "72ee353055c4615cb23cde5713f56a54a9aa952eb39df233a06c31cf5185e423"
+    },
+    "MLP192": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-saved-audit-root-acceptance-v1.json",
+      "sha256": "7795811fafdaa7fbcea3cee3a9a05077c502c58c7d51db633b528f41b81ce4bb"
+    }
+  }
+}

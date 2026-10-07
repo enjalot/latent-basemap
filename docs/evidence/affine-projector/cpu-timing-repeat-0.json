@@ -1,0 +1,1276 @@
+{
+  "PASS": true,
+  "repeat": 0,
+  "records": [
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 0,
+      "phase": "warmup",
+      "complete_API_seconds": 0.00256271,
+      "post_timer_validation_seconds": 5.761e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 0,
+      "phase": "warmup",
+      "complete_API_seconds": 0.001424957,
+      "post_timer_validation_seconds": 5.23e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 0,
+      "phase": "warmup",
+      "complete_API_seconds": 0.001351538,
+      "post_timer_validation_seconds": 2.3414e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 0,
+      "phase": "warmup",
+      "complete_API_seconds": 0.001570653,
+      "post_timer_validation_seconds": 2.3214e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 0,
+      "phase": "warmup",
+      "complete_API_seconds": 0.002594701,
+      "post_timer_validation_seconds": 8.0873e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 0,
+      "phase": "warmup",
+      "complete_API_seconds": 0.00246717,
+      "post_timer_validation_seconds": 8.2676e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 1,
+      "phase": "warmup",
+      "complete_API_seconds": 0.001264513,
+      "post_timer_validation_seconds": 4.438e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 1,
+      "phase": "warmup",
+      "complete_API_seconds": 0.00101988,
+      "post_timer_validation_seconds": 4.288e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 1,
+      "phase": "warmup",
+      "complete_API_seconds": 0.001538452,
+      "post_timer_validation_seconds": 2.3314e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 1,
+      "phase": "warmup",
+      "complete_API_seconds": 0.00128922,
+      "post_timer_validation_seconds": 2.2963e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 1,
+      "phase": "warmup",
+      "complete_API_seconds": 0.002381878,
+      "post_timer_validation_seconds": 8.0933e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 1,
+      "phase": "warmup",
+      "complete_API_seconds": 0.004481652,
+      "post_timer_validation_seconds": 8.0583e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 2,
+      "phase": "measured",
+      "complete_API_seconds": 0.001028346,
+      "post_timer_validation_seconds": 4.258e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 2,
+      "phase": "measured",
+      "complete_API_seconds": 0.002758972,
+      "post_timer_validation_seconds": 5.711e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 2,
+      "phase": "measured",
+      "complete_API_seconds": 0.001288098,
+      "post_timer_validation_seconds": 2.3084e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 2,
+      "phase": "measured",
+      "complete_API_seconds": 0.001528653,
+      "post_timer_validation_seconds": 2.3044e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 2,
+      "phase": "measured",
+      "complete_API_seconds": 0.002133318,
+      "post_timer_validation_seconds": 8.0292e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 2,
+      "phase": "measured",
+      "complete_API_seconds": 0.002358795,
+      "post_timer_validation_seconds": 8.0252e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 3,
+      "phase": "measured",
+      "complete_API_seconds": 0.001256709,
+      "post_timer_validation_seconds": 4.078e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 3,
+      "phase": "measured",
+      "complete_API_seconds": 0.001018989,
+      "post_timer_validation_seconds": 3.937e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 3,
+      "phase": "measured",
+      "complete_API_seconds": 0.001538802,
+      "post_timer_validation_seconds": 2.3595e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 3,
+      "phase": "measured",
+      "complete_API_seconds": 0.001287677,
+      "post_timer_validation_seconds": 2.2723e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 3,
+      "phase": "measured",
+      "complete_API_seconds": 0.002386126,
+      "post_timer_validation_seconds": 8.0763e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 3,
+      "phase": "measured",
+      "complete_API_seconds": 0.002115975,
+      "post_timer_validation_seconds": 8.0693e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 4,
+      "phase": "measured",
+      "complete_API_seconds": 0.001010172,
+      "post_timer_validation_seconds": 4.048e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 4,
+      "phase": "measured",
+      "complete_API_seconds": 0.004317382,
+      "post_timer_validation_seconds": 4.118e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 4,
+      "phase": "measured",
+      "complete_API_seconds": 0.001300933,
+      "post_timer_validation_seconds": 2.3194e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 4,
+      "phase": "measured",
+      "complete_API_seconds": 0.002728054,
+      "post_timer_validation_seconds": 2.3163e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 4,
+      "phase": "measured",
+      "complete_API_seconds": 0.00215581,
+      "post_timer_validation_seconds": 8.0813e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 4,
+      "phase": "measured",
+      "complete_API_seconds": 0.002378211,
+      "post_timer_validation_seconds": 8.0722e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 5,
+      "phase": "measured",
+      "complete_API_seconds": 0.001260034,
+      "post_timer_validation_seconds": 4.519e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 5,
+      "phase": "measured",
+      "complete_API_seconds": 0.001029549,
+      "post_timer_validation_seconds": 4.158e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 5,
+      "phase": "measured",
+      "complete_API_seconds": 0.00152718,
+      "post_timer_validation_seconds": 2.3525e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 5,
+      "phase": "measured",
+      "complete_API_seconds": 0.001301132,
+      "post_timer_validation_seconds": 2.5578e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 5,
+      "phase": "measured",
+      "complete_API_seconds": 0.002410763,
+      "post_timer_validation_seconds": 8.0623e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 5,
+      "phase": "measured",
+      "complete_API_seconds": 0.002121254,
+      "post_timer_validation_seconds": 8.0623e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 6,
+      "phase": "measured",
+      "complete_API_seconds": 0.001026743,
+      "post_timer_validation_seconds": 4.188e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 6,
+      "phase": "measured",
+      "complete_API_seconds": 0.001248833,
+      "post_timer_validation_seconds": 4.178e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 6,
+      "phase": "measured",
+      "complete_API_seconds": 0.001295291,
+      "post_timer_validation_seconds": 2.3615e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 6,
+      "phase": "measured",
+      "complete_API_seconds": 0.005074294,
+      "post_timer_validation_seconds": 2.3445e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 6,
+      "phase": "measured",
+      "complete_API_seconds": 0.002204071,
+      "post_timer_validation_seconds": 8.1043e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 6,
+      "phase": "measured",
+      "complete_API_seconds": 0.0026364,
+      "post_timer_validation_seconds": 8.0783e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 7,
+      "phase": "measured",
+      "complete_API_seconds": 0.001254815,
+      "post_timer_validation_seconds": 4.138e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 7,
+      "phase": "measured",
+      "complete_API_seconds": 0.001021012,
+      "post_timer_validation_seconds": 3.967e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 7,
+      "phase": "measured",
+      "complete_API_seconds": 0.00152732,
+      "post_timer_validation_seconds": 2.2983e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 7,
+      "phase": "measured",
+      "complete_API_seconds": 0.001303668,
+      "post_timer_validation_seconds": 2.5458e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 7,
+      "phase": "measured",
+      "complete_API_seconds": 0.002350529,
+      "post_timer_validation_seconds": 8.0662e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 7,
+      "phase": "measured",
+      "complete_API_seconds": 0.002137966,
+      "post_timer_validation_seconds": 8.0622e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 8,
+      "phase": "measured",
+      "complete_API_seconds": 0.001012106,
+      "post_timer_validation_seconds": 3.947e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 8,
+      "phase": "measured",
+      "complete_API_seconds": 0.001335568,
+      "post_timer_validation_seconds": 4.118e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 8,
+      "phase": "measured",
+      "complete_API_seconds": 0.001291464,
+      "post_timer_validation_seconds": 2.3254e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 8,
+      "phase": "measured",
+      "complete_API_seconds": 0.001529906,
+      "post_timer_validation_seconds": 2.2803e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 8,
+      "phase": "measured",
+      "complete_API_seconds": 0.002145722,
+      "post_timer_validation_seconds": 8.1044e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 8,
+      "phase": "measured",
+      "complete_API_seconds": 0.005044447,
+      "post_timer_validation_seconds": 8.1083e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 9,
+      "phase": "measured",
+      "complete_API_seconds": 0.001270966,
+      "post_timer_validation_seconds": 4.348e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 9,
+      "phase": "measured",
+      "complete_API_seconds": 0.001022736,
+      "post_timer_validation_seconds": 4.047e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 9,
+      "phase": "measured",
+      "complete_API_seconds": 0.002207147,
+      "post_timer_validation_seconds": 2.3204e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 9,
+      "phase": "measured",
+      "complete_API_seconds": 0.001299961,
+      "post_timer_validation_seconds": 2.2753e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 9,
+      "phase": "measured",
+      "complete_API_seconds": 0.002397718,
+      "post_timer_validation_seconds": 8.0733e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 9,
+      "phase": "measured",
+      "complete_API_seconds": 0.002139529,
+      "post_timer_validation_seconds": 8.1033e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 10,
+      "phase": "measured",
+      "complete_API_seconds": 0.001016694,
+      "post_timer_validation_seconds": 4.078e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 10,
+      "phase": "measured",
+      "complete_API_seconds": 0.001249545,
+      "post_timer_validation_seconds": 4.067e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 10,
+      "phase": "measured",
+      "complete_API_seconds": 0.001288799,
+      "post_timer_validation_seconds": 2.3073e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 10,
+      "phase": "measured",
+      "complete_API_seconds": 0.001524927,
+      "post_timer_validation_seconds": 2.2864e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 10,
+      "phase": "measured",
+      "complete_API_seconds": 0.002144458,
+      "post_timer_validation_seconds": 8.0913e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 10,
+      "phase": "measured",
+      "complete_API_seconds": 0.002360788,
+      "post_timer_validation_seconds": 8.1314e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 11,
+      "phase": "measured",
+      "complete_API_seconds": 0.001263702,
+      "post_timer_validation_seconds": 4.088e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 11,
+      "phase": "measured",
+      "complete_API_seconds": 0.001023547,
+      "post_timer_validation_seconds": 4.368e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 11,
+      "phase": "measured",
+      "complete_API_seconds": 0.005740495,
+      "post_timer_validation_seconds": 2.3775e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 11,
+      "phase": "measured",
+      "complete_API_seconds": 0.001303297,
+      "post_timer_validation_seconds": 2.2933e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 11,
+      "phase": "measured",
+      "complete_API_seconds": 0.002393681,
+      "post_timer_validation_seconds": 8.0583e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 11,
+      "phase": "measured",
+      "complete_API_seconds": 0.002965132,
+      "post_timer_validation_seconds": 8.1174e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 12,
+      "phase": "measured",
+      "complete_API_seconds": 0.001018718,
+      "post_timer_validation_seconds": 4.349e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 12,
+      "phase": "measured",
+      "complete_API_seconds": 0.001261517,
+      "post_timer_validation_seconds": 4.178e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 12,
+      "phase": "measured",
+      "complete_API_seconds": 0.001289431,
+      "post_timer_validation_seconds": 2.3254e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 12,
+      "phase": "measured",
+      "complete_API_seconds": 0.001534223,
+      "post_timer_validation_seconds": 2.2883e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 12,
+      "phase": "measured",
+      "complete_API_seconds": 0.002117006,
+      "post_timer_validation_seconds": 8.0913e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 12,
+      "phase": "measured",
+      "complete_API_seconds": 0.002403449,
+      "post_timer_validation_seconds": 8.0372e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 13,
+      "phase": "measured",
+      "complete_API_seconds": 0.001259284,
+      "post_timer_validation_seconds": 4.238e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 13,
+      "phase": "measured",
+      "complete_API_seconds": 0.001013939,
+      "post_timer_validation_seconds": 4.108e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 13,
+      "phase": "measured",
+      "complete_API_seconds": 0.004319365,
+      "post_timer_validation_seconds": 2.3474e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 13,
+      "phase": "measured",
+      "complete_API_seconds": 0.001296564,
+      "post_timer_validation_seconds": 2.2843e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 13,
+      "phase": "measured",
+      "complete_API_seconds": 0.003791376,
+      "post_timer_validation_seconds": 8.0733e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 13,
+      "phase": "measured",
+      "complete_API_seconds": 0.002116015,
+      "post_timer_validation_seconds": 8.0452e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 14,
+      "phase": "measured",
+      "complete_API_seconds": 0.001018127,
+      "post_timer_validation_seconds": 4.278e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 14,
+      "phase": "measured",
+      "complete_API_seconds": 0.001261167,
+      "post_timer_validation_seconds": 4.178e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 14,
+      "phase": "measured",
+      "complete_API_seconds": 0.001295252,
+      "post_timer_validation_seconds": 2.3174e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 14,
+      "phase": "measured",
+      "complete_API_seconds": 0.001525547,
+      "post_timer_validation_seconds": 2.2853e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 14,
+      "phase": "measured",
+      "complete_API_seconds": 0.00213475,
+      "post_timer_validation_seconds": 8.0953e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 14,
+      "phase": "measured",
+      "complete_API_seconds": 0.002409209,
+      "post_timer_validation_seconds": 8.0683e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 15,
+      "phase": "measured",
+      "complete_API_seconds": 0.001256158,
+      "post_timer_validation_seconds": 4.148e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 15,
+      "phase": "measured",
+      "complete_API_seconds": 0.001018087,
+      "post_timer_validation_seconds": 4.037e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 15,
+      "phase": "measured",
+      "complete_API_seconds": 0.001521129,
+      "post_timer_validation_seconds": 2.3103e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 15,
+      "phase": "measured",
+      "complete_API_seconds": 0.0014055,
+      "post_timer_validation_seconds": 2.3114e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 15,
+      "phase": "measured",
+      "complete_API_seconds": 0.005353643,
+      "post_timer_validation_seconds": 8.0673e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 15,
+      "phase": "measured",
+      "complete_API_seconds": 0.003481599,
+      "post_timer_validation_seconds": 8.0552e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 16,
+      "phase": "measured",
+      "complete_API_seconds": 0.001017596,
+      "post_timer_validation_seconds": 4.027e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 16,
+      "phase": "measured",
+      "complete_API_seconds": 0.00125215,
+      "post_timer_validation_seconds": 6.332e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 16,
+      "phase": "measured",
+      "complete_API_seconds": 0.001295542,
+      "post_timer_validation_seconds": 2.3234e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 16,
+      "phase": "measured",
+      "complete_API_seconds": 0.00154283,
+      "post_timer_validation_seconds": 2.3114e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 16,
+      "phase": "measured",
+      "complete_API_seconds": 0.002130442,
+      "post_timer_validation_seconds": 8.1024e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 16,
+      "phase": "measured",
+      "complete_API_seconds": 0.002385766,
+      "post_timer_validation_seconds": 8.3307e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 17,
+      "phase": "measured",
+      "complete_API_seconds": 0.001261668,
+      "post_timer_validation_seconds": 4.038e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 17,
+      "phase": "measured",
+      "complete_API_seconds": 0.001026012,
+      "post_timer_validation_seconds": 4.348e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 17,
+      "phase": "measured",
+      "complete_API_seconds": 0.001551897,
+      "post_timer_validation_seconds": 2.3425e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 17,
+      "phase": "measured",
+      "complete_API_seconds": 0.001292105,
+      "post_timer_validation_seconds": 2.2863e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 17,
+      "phase": "measured",
+      "complete_API_seconds": 0.002418968,
+      "post_timer_validation_seconds": 8.0702e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 17,
+      "phase": "measured",
+      "complete_API_seconds": 0.002135943,
+      "post_timer_validation_seconds": 8.0722e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 18,
+      "phase": "measured",
+      "complete_API_seconds": 0.004024607,
+      "post_timer_validation_seconds": 4.308e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 18,
+      "phase": "measured",
+      "complete_API_seconds": 0.001273881,
+      "post_timer_validation_seconds": 4.238e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 18,
+      "phase": "measured",
+      "complete_API_seconds": 0.002393571,
+      "post_timer_validation_seconds": 2.3244e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 18,
+      "phase": "measured",
+      "complete_API_seconds": 0.001535767,
+      "post_timer_validation_seconds": 2.3455e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 18,
+      "phase": "measured",
+      "complete_API_seconds": 0.002160319,
+      "post_timer_validation_seconds": 8.1244e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 18,
+      "phase": "measured",
+      "complete_API_seconds": 0.00242514,
+      "post_timer_validation_seconds": 8.0782e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 19,
+      "phase": "measured",
+      "complete_API_seconds": 0.001253793,
+      "post_timer_validation_seconds": 4.378e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 19,
+      "phase": "measured",
+      "complete_API_seconds": 0.001119409,
+      "post_timer_validation_seconds": 4.318e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 19,
+      "phase": "measured",
+      "complete_API_seconds": 0.001536428,
+      "post_timer_validation_seconds": 2.3234e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 19,
+      "phase": "measured",
+      "complete_API_seconds": 0.001287356,
+      "post_timer_validation_seconds": 2.3014e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 19,
+      "phase": "measured",
+      "complete_API_seconds": 0.002357502,
+      "post_timer_validation_seconds": 8.0732e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 19,
+      "phase": "measured",
+      "complete_API_seconds": 0.002140982,
+      "post_timer_validation_seconds": 8.466e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 20,
+      "phase": "measured",
+      "complete_API_seconds": 0.00101996,
+      "post_timer_validation_seconds": 4.008e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 20,
+      "phase": "measured",
+      "complete_API_seconds": 0.001250807,
+      "post_timer_validation_seconds": 4.108e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 20,
+      "phase": "measured",
+      "complete_API_seconds": 0.001287837,
+      "post_timer_validation_seconds": 2.3144e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 20,
+      "phase": "measured",
+      "complete_API_seconds": 0.003992146,
+      "post_timer_validation_seconds": 2.2843e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 20,
+      "phase": "measured",
+      "complete_API_seconds": 0.003130605,
+      "post_timer_validation_seconds": 8.1334e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 20,
+      "phase": "measured",
+      "complete_API_seconds": 0.002360788,
+      "post_timer_validation_seconds": 8.2386e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 1,
+      "round": 21,
+      "phase": "measured",
+      "complete_API_seconds": 0.0012629,
+      "post_timer_validation_seconds": 4.388e-06,
+      "output_sha256": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 1,
+      "round": 21,
+      "phase": "measured",
+      "complete_API_seconds": 0.00101995,
+      "post_timer_validation_seconds": 4.048e-06,
+      "output_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 64,
+      "round": 21,
+      "phase": "measured",
+      "complete_API_seconds": 0.001537199,
+      "post_timer_validation_seconds": 2.3595e-05,
+      "output_sha256": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 64,
+      "round": 21,
+      "phase": "measured",
+      "complete_API_seconds": 0.001291555,
+      "post_timer_validation_seconds": 2.2943e-05,
+      "output_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e"
+    },
+    {
+      "endpoint": "MLP192",
+      "rows": 256,
+      "round": 21,
+      "phase": "measured",
+      "complete_API_seconds": 0.002382399,
+      "post_timer_validation_seconds": 8.1364e-05,
+      "output_sha256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+    },
+    {
+      "endpoint": "affine192",
+      "rows": 256,
+      "round": 21,
+      "phase": "measured",
+      "complete_API_seconds": 0.002180708,
+      "post_timer_validation_seconds": 8.0663e-05,
+      "output_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26"
+    }
+  ],
+  "output_identities": {
+    "affine192/1": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8",
+    "MLP192/1": "fc89fb1fffac0a74a689da5eb683ebd5ee49b81381c12fad4e847bb8b0fedae3",
+    "affine192/64": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e",
+    "MLP192/64": "f20847557c0b9d59c9ec7e260e12ed8653170fa855ad9766cb12314393890e0a",
+    "affine192/256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26",
+    "MLP192/256": "799c22a8ba19ac1c4b8d80cc31a20e3237b8fa6d4e72c74bc9f87755fe55a740"
+  },
+  "input_sha256": "502ff6bd736f3c112cd6a2c8f4ae757a05e351f4dbc18c38b2c698c1fda4bd02",
+  "loop_seconds": 0.2727692970074713,
+  "request_scope": "Public project_queries including internal validation/normalization/padded256 computation and explicit contiguous FP32 output copy; subsequent hash/finite checks are separately timed, all costs remain inside worker/program wall.",
+  "module_runtime_setup_seconds": 0.5317106922157109,
+  "input_read_hash_seconds": 0.0031727650202810764,
+  "construction_seconds": {
+    "affine192": 0.010122397914528847,
+    "MLP192": 0.007982668001204729
+  },
+  "runtime": {
+    "numpy": "2.4.4",
+    "torch": "2.11.0+cu128",
+    "scipy": "1.17.1",
+    "torch_threads": 4,
+    "interop_threads": 1,
+    "BLAS_threads": 1,
+    "device": "cpu",
+    "autocast": false,
+    "matmul_precision": "highest",
+    "padding": 256
+  },
+  "runtime_pools": [
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 4,
+      "prefix": "libgomp",
+      "filepath": "/home/enjalot/code/latent-basemap/.venv/lib/python3.12/site-packages/torch/lib/libgomp.so.1",
+      "version": null
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/enjalot/code/latent-basemap/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so",
+      "version": "0.3.31.188.0",
+      "threading_layer": "pthreads",
+      "architecture": "SkylakeX"
+    }
+  ],
+  "coordinate_identities": {
+    "affine192": "30d1654677c7f0491d657200d16bd0bbc4b1d728660a24b8e2a24736189e7a20",
+    "MLP192": "8b7ac257c54552d79ea107ced6f51c635033e7bcaa49cb76a93a3a4e528d7513"
+  },
+  "pid": 1700300,
+  "parent_pid": 1700299,
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/shared192-cpu-projection-timing-v1/run-clock.json",
+    "sha256": "3270569324eaaa35aabc92e7fd7b51c02b7b56f230f62c0458a4ab3abc23bd04"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/shared192-cpu-projection-timing-v1/program-clock.json",
+    "sha256": "19aa16ec240ec94254f64f84b2a73291a210fa84ef4ea73ca552271b0ca5d139"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine-MLP192-CPU-timing-releases-v1/run/grant.json",
+    "sha256": "7447a3fd03eb2647fa28468a7f7b7d7cc65e4df473787096b3a412d0fb3fe063"
+  },
+  "code_sha256": {
+    "audit.py": "a04e2ed52a54f5fc7dfd2c2cc0e4639e220994c311cbecff171923de88f3f66f",
+    "audit_worker.py": "dcbcb818b6e888b2f491bb41c2c514bc22e148915bf59804a9caed61b5de33b7",
+    "campaign_guard.py": "f41ecef4170a2e782bc3d7b4033f00b99f0f3ca6eeaea637238c581b8cbf0618",
+    "common.py": "d5221df6e1ba627bd0a667acdcf674711c74fcfb8d4d82848ab6ad4eb26ad719",
+    "controller.py": "e7223d1e41370f334aefe0f74de9b86f14678e28ac638fcf29c77fe4d495f218",
+    "measure.py": "ffdd1494391f2c9574df31dacb22c74d5fa74b2fec6609e258bc031c105d49fc",
+    "observe.py": "c7ae1768416bbab2c70a3422a60c6f94fe459162eafa6b034cdbd931230fda2d",
+    "prepare.py": "35b14ce5fb0015bf0191d117edc13c2b0ce28be15894ad28dc96710671afe62d",
+    "process_guard.py": "97d33fd675a3c8ad4616315bf65622b2ac79c863fc9ae0441835daa8b90cb924",
+    "validate_lifecycle.py": "a407f8408b8c1bab74a00267628f339995e3cd8c5b11a6cb1c474fdf516d7072",
+    "validate_source.py": "c729efef866401b997d8d59f231f0b583751ba691fe79a55ccdaa818b7f70f48",
+    "worker.py": "38fac3537af450cc1829c29fd9b92df4856c8ae1f22515c9d287594fdd318834"
+  },
+  "worker_elapsed_seconds": 0.8294068267568946
+}
