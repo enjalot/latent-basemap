@@ -40,3 +40,5 @@ A later [retrieval-to-clustering study](RETRIEVAL_CLUSTERING.md) compares the 50
 The later [native 3D reciprocal-neighbor experiment](NATIVE3_RECIPROCITY.md) did not resolve a gain in its fresh-cohort primary score and does not replace this composition's display weights or cluster bindings.
 
 The later [full-corpus ANN comparison](SAME_PANEL_ANN.md) closed incomplete. Exhaustive retrieval quality and qualified projection arithmetic therefore remain separate from an unestablished full-corpus index-serving advantage.
+
+The [PCA384 retrieval study](PCA384_RETRIEVAL.md) also stopped during evaluator qualification, before scoring. It supplies no higher-dimensional retrieval result or replacement for this composition's PCA192 branch.
