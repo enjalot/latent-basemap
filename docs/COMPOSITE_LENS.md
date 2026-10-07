@@ -36,3 +36,5 @@ Moving the qualified research implementation changes its bound runtime hash. Rep
 The optional [reference codec](REFERENCE_CODEC.md) encodes only PCA192 reference coordinates; display2, display3, learned96 grouping and their existing identities remain unchanged. Its documentation separates stored coordinate bytes from decoded memory, model assets and any future index, and links the exact CPU integration qualification evidence.
 
 A later [retrieval-to-clustering study](RETRIEVAL_CLUSTERING.md) compares the 50K-fit PCA192 basis with fixed affine192 and MLP192 corrections. Neither prespecified clustering contrast resolves a gain on its exposed development panel. The study does not replace this composition's learned96 partition or its qualification.
+
+The later [native 3D reciprocal-neighbor experiment](NATIVE3_RECIPROCITY.md) did not resolve a gain in its fresh-cohort primary score and does not replace this composition's display weights or cluster bindings.
