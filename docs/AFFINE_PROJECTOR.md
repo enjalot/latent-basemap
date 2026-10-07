@@ -1,6 +1,6 @@
 # Optional bounded affine retrieval
 
-`basemap.affine_projector.BoundedAffineProjector` projects stored 1536D embeddings into 192D retrieval coordinates using the fixed affine192 seed2026100657 model. Its CPU implementation passed exact comparisons with the original affine inference code in two fresh processes. This is an optional package with explicit model and coordinate identities; no default changes.
+`basemap.affine_projector.BoundedAffineProjector` projects stored 1536D embeddings into 192D retrieval coordinates using the fixed affine192 seed2026100657 model. Its CPU implementation passed exact comparisons with the original affine inference code in two fresh processes. A separate historical quality screen matched the saved GPU neighborhood score for all 2,048 tested queries. This is an optional package with explicit model and coordinate identities; no default changes.
 
 The correction uses one affine layer, a relative radial bound of 0.05 and final unit normalization. The complete mapping is nonlinear. Its reference codec stores 192 FP16 coordinates, or 384 coordinate bytes per row.
 
@@ -43,4 +43,16 @@ The [actual qualification](evidence/affine-projector/CPU-qualification-result.js
 
 Separate synthetic checks cover zero, unclipped and clipped corrections; old-codec separation; malformed inputs; and opt-in, identity and thread-policy rejection. Synthetic profiles were substituted only inside those tests.
 
-The historical GPU affine experiment reached 98.546% source-macro B250 on its 2048-query/1M-reference panel, as recorded in the [mechanism comparison](RESIDUAL_PROJECTOR.md#historical-affine-correction-control). That historical GPU result and this CPU implementation qualification are different evidence. CPU retrieval quality, fresh affine transfer, ANN performance and serving latency remain unmeasured here. The qualification proves exact implementation behavior on its exposed support rows, not those broader claims.
+## Historical CPU retrieval quality
+
+The public CPU projector reached **98.546% source-macro B250** on the fixed 2,048-query/1M-reference panel. Every query contribution matched the saved affine GPU comparator. The prespecified CPU-minus-GPU contrast, its 10,000 paired within-source bootstrap draws and its interval were all zero (one contrast, seed 2026102661, tails 0.025/0.975).
+
+This is metric parity on an already-exposed panel with nine uneven source groups, including a singleton. It does not establish coordinate or neighbor-ID equality, fresh CPU quality, training-seed generalization, ANN quality or request latency. The complete CPU reference bank and query coordinates were produced before CUDA initialization; a separate GPU evaluator performed exhaustive distance scoring. Queries remained FP32, and FP16 references were decoded to FP32 without renormalization.
+
+The independent saved audit replayed retained ordered neighbors, boundary credit and all bootstrap draws. Complete projection/search and original source truth remain bound producer certificates. All 2,048 scored rows had strict mapped cutoff gaps and fast source certificates, allowing exact replay of their retained boundary credit. Qualification, projection/scoring, analysis and audit durations describe experiment stages, not serving latency.
+
+See the [root acceptance](evidence/affine-projector/cpu-quality-root-acceptance.json), [saved audit](evidence/affine-projector/cpu-quality-audit.json), [protocol](evidence/affine-projector/cpu-quality-protocol.json) and [results](evidence/affine-projector/cpu-quality-result.json). The separate GPU [mechanism comparison](RESIDUAL_PROJECTOR.md#historical-affine-correction-control) compares affine, PCA and MLP quality on this historical panel.
+
+## Fresh transfer remains unresolved
+
+A planned 512-query full-corpus affine comparison stopped during engineering, before new queries were selected. Its first attempt exceeded a generated-kernel-cache allowance. A bounded recovery under the same clock then failed the mapped-stage cost gate: a necessary forecast lower bound of 12,487.586 seconds exceeded the fixed 10,800-second limit. This was a cost admission failure, not a measured quality loss or full-stage runtime. No fresh affine result is accepted. Both attempts and their limitations are retained in the [failure acceptance](evidence/affine-projector/fresh512-failure-root-acceptance.json) and [independent cost review](evidence/affine-projector/fresh512-cost-review.json).

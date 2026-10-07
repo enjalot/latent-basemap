@@ -1,0 +1,29 @@
+{
+  "PASS": true,
+  "status": "ROOT_ACCEPTED_INCOMPLETE_FRESH512_FAILURE",
+  "epoch": 1791342196.8572826,
+  "resource_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-fresh512-resource-closure-v1.json",
+    "sha256": "d40e76e72da09d75276dee00fa9e7181e253989da8b20dbc1a8e08d5f33482b9"
+  },
+  "independent_cost_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-fresh512-recovery-cost-independent-review-v1/review.json",
+    "sha256": "6b437df8ff828284a921263b573368fc711cce60c99dc99664f0b1ddb3b6652b"
+  },
+  "corrected_scalar_term_map": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-fresh512-recovery-cost-diagnosis-v1/review-v2-term-map.json",
+    "sha256": "cf83caa36a4389f39f7a5ea67e0c3d30e92e941ebecc55c9f0cf7b47332edd0b"
+  },
+  "scientific_result_accepted": false,
+  "no_fresh_queries_selected": true,
+  "no_further_execution": true,
+  "original_deadlines_unchanged": true,
+  "mapped_necessary_lower_bound_seconds": 12487.585916377277,
+  "mapped_cap_seconds": 10800,
+  "limitations": [
+    "Final forecast and restore result were not saved; retained necessary components independently suffice for failure.",
+    "Source lowerbound below cap does not establish source admission.",
+    "Original firstattempt lacked workerPID/peak/terminal history; preserved unchanged.",
+    "No fresh quality or model-comparison conclusion."
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "status": "ROOT_ACCEPTED_SAVED_AUDIT",
+  "PASS": true,
+  "epoch": 1791343516.30242,
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-quality-prospective-protocol-v1.json",
+    "sha256": "121731e5a3ac26b20f849fa497b718008881467265d1a164b60603513cf0d3d0"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-cpu-quality-screen-v1/freeze.json",
+    "sha256": "36f8c4355206797a8ba4304846a85407ea23888b707d25ae877ce0532a2ad326"
+  },
+  "review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-cpu-quality-screen-v1/saved-audit/review.json",
+    "sha256": "4c0fbfe311180b2d9d4622769b0386797c4dba79216414e9842851ae7a5dbb80"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-quality-saved-audit-root-observation-v1.json",
+    "sha256": "b47db03b29bf34b46211468b75c4eceb12ebab32f54ab0170e3fade2247f5a96"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-cpu-quality-screen-v1/program-clock.json",
+    "sha256": "8ce43baae9c9350a877b3b6fded4fb62d423b4dffdf70fd00931d2cea8f4d9f5"
+  },
+  "audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-cpu-quality-saved-audit-v1/freeze.json",
+    "sha256": "bf7c46831b4a5d7ab8ab2fed5059894ce5658fbaae2bcc4a8a5aee397f916233"
+  },
+  "independent_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-cpu-quality-audit-independent-review-v1/review.json",
+    "sha256": "3b753b1399b4b594ed453b2414fd45c0430f0ff1249042db5082a55cb643b16a"
+  },
+  "scope": "Public affine192 CPU256 projection; FP32 queries, FP16 references decoded to FP32 without renormalization; exact GPU scoring against historical1M references and saved affine192 GPU64Q/256R control.",
+  "statistics": {
+    "estimator": "Equal-source mean; historical uneven nine-source development panel",
+    "source_names": [
+      "cc12m",
+      "commoncatalog-cc-by",
+      "coyo",
+      "diffusion-aesthetic-4k",
+      "laion",
+      "megalith10m",
+      "synthetic-flux-klein",
+      "synthetic-flux-schnell",
+      "synthetic-z-image"
+    ],
+    "source_counts": {
+      "cc12m": 134,
+      "commoncatalog-cc-by": 205,
+      "coyo": 366,
+      "diffusion-aesthetic-4k": 1,
+      "laion": 908,
+      "megalith10m": 138,
+      "synthetic-flux-klein": 65,
+      "synthetic-flux-schnell": 92,
+      "synthetic-z-image": 139
+    },
+    "absolute": {
+      "affine192_CPU256_FP16": 0.9854622954896305,
+      "affine192_saved_GPU_FP16": 0.9854622954896305
+    },
+    "per_source": {
+      "cc12m": {
+        "affine192_CPU256_FP16": 0.9835820895522389,
+        "affine192_saved_GPU_FP16": 0.9835820895522389
+      },
+      "commoncatalog-cc-by": {
+        "affine192_CPU256_FP16": 0.9733333333333335,
+        "affine192_saved_GPU_FP16": 0.9733333333333335
+      },
+      "coyo": {
+        "affine192_CPU256_FP16": 0.9947176684881602,
+        "affine192_saved_GPU_FP16": 0.9947176684881602
+      },
+      "diffusion-aesthetic-4k": {
+        "affine192_CPU256_FP16": 1.0,
+        "affine192_saved_GPU_FP16": 1.0
+      },
+      "laion": {
+        "affine192_CPU256_FP16": 0.9837738619676939,
+        "affine192_saved_GPU_FP16": 0.9837738619676939
+      },
+      "megalith10m": {
+        "affine192_CPU256_FP16": 0.9758454106280194,
+        "affine192_saved_GPU_FP16": 0.9758454106280194
+      },
+      "synthetic-flux-klein": {
+        "affine192_CPU256_FP16": 0.9805128205128205,
+        "affine192_saved_GPU_FP16": 0.9805128205128205
+      },
+      "synthetic-flux-schnell": {
+        "affine192_CPU256_FP16": 0.991304347826087,
+        "affine192_saved_GPU_FP16": 0.991304347826087
+      },
+      "synthetic-z-image": {
+        "affine192_CPU256_FP16": 0.9860911270983214,
+        "affine192_saved_GPU_FP16": 0.9860911270983214
+      }
+    },
+    "query_weighted_means": [
+      0.9845377604166666,
+      0.9845377604166666
+    ],
+    "family_size": 1,
+    "draws": 10000,
+    "seed": 2026102661,
+    "tails": [
+      0.025,
+      0.975
+    ],
+    "draw_sha256": "f50a214938e9fedc7fd9f0ca494f8aa791c596f6485bbfa6ee7a5fd3e3ef6e86",
+    "contrasts": [
+      {
+        "name": "affine192_CPU256_FP16 minus affine192_saved_GPU_FP16",
+        "estimate": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "per_query": {
+          "less": 0,
+          "equal": 2048,
+          "greater": 0,
+          "maximum_absolute_difference": 0.0
+        }
+      }
+    ]
+  },
+  "limitations": [
+    "Historical2048 development queries / fixed1M references; nine uneven source groups including a singleton. No fresh affine192 confirmation.",
+    "Original1536D source truth and complete1M CPU public projections remain bound producer certificates; the saved auditor does not rerun source/model projection.",
+    "The auditor independently replays retained ordered top251, cutoff capacities, fractional B250 and all10000 within-source draws. All2048 rows have strict mapped gaps and fast source certificates; exhaustive search remains producer-certified.",
+    "Per-query B250 equality does not establish coordinate equality, new-domain transfer, ANN quality, complete-request latency, or model-seed uncertainty."
+  ],
+  "source_work": {
+    "calls": 0,
+    "pairs": 0,
+    "seconds": 0.0,
+    "bytes": 0,
+    "sha256": null
+  },
+  "retained_unique_bytes": 14704312,
+  "retained_files": 43,
+  "all_writes_closed": true,
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-cpu-quality-screen-v1"
+  ],
+  "PIDs_absent": [
+    1668383,
+    1668384,
+    1668597,
+    1671047,
+    1671048,
+    1679083,
+    1679085,
+    1680060,
+    1680061
+  ],
+  "all_observed_PIDs_absent": true,
+  "no_automatic_retry": true
+}
