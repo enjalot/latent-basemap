@@ -32,3 +32,5 @@ The CPU-only producer took 98.840 seconds and the independent audit 34.317 secon
 The existing [CompositeLens](COMPOSITE_LENS.md) continues to use its qualified learned96 grouping partition. This result adds documentation and evidence; it supplies no new clustering API or default promotion. A reusable lens should evaluate neighborhood recovery, grouping agreement, stability and coverage separately before choosing a representation for each task.
 
 Exact evidence: [fixed protocol](evidence/retrieval-clustering/protocol.json), [results](evidence/retrieval-clustering/result.json), [independent saved audit](evidence/retrieval-clustering/audit.json) and [root acceptance](evidence/retrieval-clustering/root-acceptance.json).
+
+A subsequent [384D-versus-192D PCA comparison](PCA384_CLUSTERING.md) improves C on this same exposed panel, while lowering raw-leaf stability in all three fixed resamples. That dimension comparison has its own one-contrast protocol and remains separate from the correction study above.

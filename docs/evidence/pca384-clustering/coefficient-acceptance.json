@@ -1,0 +1,167 @@
+{
+  "CLI_exit_code": 0,
+  "PASS": true,
+  "PIDs_absent": [
+    2112466,
+    2112467
+  ],
+  "all_writes_closed": true,
+  "auxiliary_lane_reacquired_released": true,
+  "clustering_quality_accepted": false,
+  "coefficient_decision": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-nested-coefficient-prospective-decision-v1.json",
+    "sha256": "48932f9fb4ed1b137d8a5cf1b28c993099907341409b5ae4de1ef4942939970a"
+  },
+  "coefficients": {
+    "PASS": true,
+    "PSD_min_eigenvalue": 6.22879102637235e-10,
+    "cross_block_max_abs": 3.907099195826075e-09,
+    "eigenvalue_scale": 0.014312649436784048,
+    "exact_old_mean_and192_prefix": true,
+    "gram_operator_norm": 3.6157416136264716e-08,
+    "max_eigen_residual_scaled": 2.5016854075184992e-08,
+    "model_sha256": {
+      "basis": "6335ddcc126a63862e65ebb2d5033e4835fa4409d09a773d3afc0b7fd9555391",
+      "mean": "87e0e9bd30f25157d03a8da829ea4a578177d0d1a5ec5197a53b9fa559b00a02"
+    },
+    "no_fallback_or_coefficient_repair": true,
+    "original192_coordinate_path_not_inferred_from384": true,
+    "relative_captured_variance192": 1.1525460571738603e-10,
+    "relative_captured_variance384": 9.937027795704951e-11,
+    "subspace_residual_scaled": 4.25429775432481e-09
+  },
+  "completion_chunk": "04f1ef",
+  "consumed_artifacts": {
+    "covariance": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/joint-width-ladder-v1/teacher/source-covariance.f64.npy",
+      "sha256": "1f3d3d8ed8c893e498408f42dbfaac7d5e21890f0d9ae58bdd283700ffd0f553"
+    },
+    "fits": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/joint-width-ladder-v1/teacher/fits.npz",
+      "sha256": "624e3611816d4e9af862f5f6c79d9aa39cb188eca52f10251117f38321a6c023"
+    },
+    "model": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/model/pca384.npz",
+      "sha256": "63539d2fcab9ec64cef09b34c67dc13c106b034a0768a94aba66d7df63b8c123"
+    },
+    "old_weights": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+      "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+    }
+  },
+  "failed_retrieval_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-acceptance-v1.json",
+    "sha256": "67cea0dee714eaaa0430c961bb1879e88f0d47e0c8f91cd93fe8198a5ce5a2af"
+  },
+  "freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-coefficient-only-audit-v1/freeze.json",
+    "sha256": "d67ce0d71829a7d21eacb3914e1042c788d38ca3afa7d7f958701bf6f3979d70"
+  },
+  "geometry_only": true,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-grant-v1.json",
+    "sha256": "8455d33378b0d818287769d3b653cc7e2a5dd49e57017cdbe73d6cb6652d9cc8"
+  },
+  "independent_eigenspectrum": {
+    "BLAS_libraries": [
+      {
+        "architecture": "SkylakeX",
+        "filepath": "/home/enjalot/code/latent-basemap/.venv/lib/python3.12/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so",
+        "internal_api": "openblas",
+        "num_threads": 4,
+        "prefix": "libscipy_openblas",
+        "threading_layer": "pthreads",
+        "user_api": "blas",
+        "version": "0.3.31.188.0"
+      },
+      {
+        "architecture": "SkylakeX",
+        "filepath": "/home/enjalot/code/latent-basemap/.venv/lib/python3.12/site-packages/scipy.libs/libscipy_openblas-6cdc3b4a.so",
+        "internal_api": "openblas",
+        "num_threads": 4,
+        "prefix": "libscipy_openblas",
+        "threading_layer": "pthreads",
+        "user_api": "blas",
+        "version": "0.3.30"
+      }
+    ],
+    "PASS": true,
+    "calls": 1,
+    "check_finite": false,
+    "covariance_sha256": "fdff98a6d6bbc20deaa33f79cf9bd10f35dfe5b6dfce394ad811ad98a71e0784",
+    "descending": true,
+    "independent_exact_finite_and_symmetry_precheck": true,
+    "maximum_BLAS_threads": 4,
+    "no_repair_or_fallback": true,
+    "numpy_version": "2.4.4",
+    "raw_before_clipping": true,
+    "raw_eigenvalue_sha256": "a93c3c0f30d8001a10cbed6f827ff77dad3241c831d36b75032c9a28adf620e0",
+    "scipy_version": "1.17.1",
+    "solver": "scipy.linalg.eigvalsh"
+  },
+  "independent_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-coefficient-only-independent-review-v1/review.json",
+    "sha256": "0ab44beee6171f7e6275c09a76559197374f86cd7871ec0dcd8b6d9defbfece6"
+  },
+  "model": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/model/pca384.npz",
+    "sha256": "63539d2fcab9ec64cef09b34c67dc13c106b034a0768a94aba66d7df63b8c123"
+  },
+  "no_clock_renewal": true,
+  "no_refit_or_repair": true,
+  "observed_epoch": 1791363539.0835164,
+  "original_inputs": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-executor-v2/inputs-manifest.json",
+    "sha256": "c7ad9d26b20c8ac081f17dfce08428c0fd67e76fb491dedc003316757a2b52f6"
+  },
+  "output_census": {
+    "files": {
+      "clock.json": 2300,
+      "supervisor/terminal.json": 3211,
+      "worker.log": 0,
+      "worker/review.json": 16746,
+      "worker/terminal.json": 2758
+    },
+    "terminal_bytes": 5969,
+    "total_bytes": 25015
+  },
+  "phase_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/clock.json",
+    "sha256": "bf0e368dd405aead9ce33d1beb47837425c2860e507693132aeb0b372d8edce0"
+  },
+  "plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-coefficient-only-audit-v1/plan.json",
+    "sha256": "a02c2ec8ca7396b30d04c1f81ed52e5f8b72702dbcadba6f484aa2bc6c858835"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/program-clock.json",
+    "sha256": "b7641fd6fd79a7e011cdbf66c1d55f0290c7dd158e684b8ff5796396410be163"
+  },
+  "projection_context_accepted": false,
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-prospective-protocol-v1.json",
+    "sha256": "30b17c34b005cc2b632d326d9a2833550e2ee5964a916224fb70da0949669722"
+  },
+  "qualified_model": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/model/pca384.npz",
+    "sha256": "63539d2fcab9ec64cef09b34c67dc13c106b034a0768a94aba66d7df63b8c123"
+  },
+  "retained_unique_bytes": 25015,
+  "retrieval_result_accepted": false,
+  "review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/worker/review.json",
+    "sha256": "63c1dc2889fa8fb3817e806cca1ae37c88767ac5b548c4b8a36cb69ac32c733c"
+  },
+  "scope": "Retained same-covariance leading384 coefficient geometry only. No accepted GPU/CPU projection context, retrieval metric, fresh-data quality, clustering gain or deployment claim. This cannot revive the closed retrieval attempt.",
+  "session_id": null,
+  "status": "ROOT_ACCEPTED_PCA384_RETAINED_COEFFICIENT_GEOMETRY_ONLY",
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/supervisor/terminal.json",
+    "sha256": "23f3f1d6a098cef4e726cec738e50b81a77775b6ab3d41b2da6848ce0ba60cac"
+  },
+  "wall_seconds": 22.019896507263184,
+  "worker_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/worker/terminal.json",
+    "sha256": "e3e12844d9a7989ee1b3ab61bc48161025b75db1400befd9b17c142401905599"
+  }
+}

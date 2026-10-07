@@ -1,0 +1,276 @@
+{
+  "allocation_key": "pca384_clustering_development36MiB",
+  "audit": {
+    "CPU": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "GPU_bytes": 0,
+    "host_bytes": 8589934592,
+    "limits": "Original source-to-coordinate execution and graph/Leiden/Ward discovery remain explicitly producer-certified unless replayed by concrete approved auditor. No retrieval, ANN, fullcorpus index, newcollection transfer, semantic labeling, human navigation or deployment promotion claim.",
+    "output_bytes": 2097152,
+    "scope": "Independent accepted role/query/control joins; old192 coordinate/control/threshold/vote identity; new384 saved-coordinate calibration/incoming assignment; complete source30 boundaries and both label agreements/chance; all10000 family1 nonlinear draws; coverage/raw/policy stability, costs/lifecycle/output identity.",
+    "wall_seconds": 480
+  },
+  "candidate": "Private NumPyFP32 normalize/repeatfirst256/center/full384GEMM/FP32unit, fixed qualified model; noCPU/GPU equality claim.",
+  "classification": "EXPOSED_DEVELOPMENT_COMPARISON_NOT_FRESH_CONFIRMATION",
+  "clock_contract": "One root-created3600 whole clock, one3000 producer deadline shared by both fresh workers; no renewal/retry, absolute13:30:37.398795",
+  "coefficient_decision": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-nested-coefficient-prospective-decision-v1.json",
+    "sha256": "48932f9fb4ed1b137d8a5cf1b28c993099907341409b5ae4de1ef4942939970a"
+  },
+  "coefficient_qualification": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-root-acceptance-v1.json",
+    "sha256": "8af380c002d7d82ea2bb4ae4448ada8f6e846636429fb51865dc5f5bdbd0de8a"
+  },
+  "coefficient_qualification_protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-prospective-protocol-v1.json",
+    "sha256": "30b17c34b005cc2b632d326d9a2833550e2ee5964a916224fb70da0949669722"
+  },
+  "component_caps": {
+    "audit": 2097152,
+    "cache": 2097152,
+    "coordinates": 27262976,
+    "metadata": 3145728,
+    "partitions": 524288,
+    "roles": 524288,
+    "scores": 2097152
+  },
+  "cost_gate": {
+    "assignment": "Eight times complete128-query prefix incoming distance+vote+policy cost scaled2304/128.",
+    "bookkeeping": "Measured enclosing unassigned pilot/restore/control work included, score/cleanup120s plus final audit480s and transition120s.",
+    "clock": "Root creates one program clock exclusively before initial grant: exact first_grant_path plus plan/protocol; grant binds program-clockSHA. start at original root epoch; whole_deadline=min(start+3600,1791379837.398795); producer_deadline=min(start+3000,whole_deadline-600). Both workers and admission gaps share deadlines; no reset, retry or discarded slow measurement.",
+    "family": "One measured full10000-draw nonlinear two-arm family; all primary draw work retained in budget.",
+    "fit": "Four times complete observed384 full10000 discovery and5000 calibration cost; fixed resamples8000, no cheaper historical timing substitute.",
+    "safety_factor": 2,
+    "setup": "Two times maximum observed complete fresh-worker setup; setup encloses spawn/import/admission/rawload/both projections/complete old192 coordinate+fourcalibration+fourvote+source30+A/E/C replay. Second worker records its actual restore before remaining3fits admission.",
+    "source": "Complete both-label64-query source distance/boundary/A/E/count consumer scaled2304/64, including all ties.",
+    "total": "Ftotal=2*sum(all measured terms)+120+480+120; require Ftotal<=3600 and Ftotal-600<=3000. Remaining forecast conservatively subtracts only one reused pilot fit, retains both setups/otherwork; now+remaining<=whole deadline and now+remaining-600<=shared producer deadline.",
+    "writers": "Actual full coordinate writer/read/hash plus4partition writers/read/hash and sequential complete scores/draws disk probes with fsync/readvalidation/hash/ownedretirement, no overlapping probe/final."
+  },
+  "descriptive": [
+    "coverage",
+    "raw and policy-aware stability",
+    "all8 source means",
+    "model/coordinate/partition/experimental costs"
+  ],
+  "direction": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-conditional-direction-v1.json",
+    "sha256": "c9a4c5652d97bb6764efa6e5e449e64f4ea99e8410dc35eca27081ca77c96499"
+  },
+  "execution_authorized": false,
+  "existing_clustering_protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-development-prospective-protocol-v1.json",
+    "sha256": "36d2655e1518525c2bfa1ce79db7e5ae1bbb84b8d6fe01cc2a0645e87e03ef8f"
+  },
+  "existing_clustering_root_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-root-acceptance-v1.json",
+    "sha256": "7b061b34e7124ce35345471945fd0a232db0830bba114ce5de0398ccb31040a5"
+  },
+  "failed_retrieval_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-acceptance-v1.json",
+    "sha256": "67cea0dee714eaaa0430c961bb1879e88f0d47e0c8f91cd93fe8198a5ce5a2af"
+  },
+  "failure_policy": "All failures and partial files retained; no automatic retry, clock renewal, coefficient repair, endpoint/partition/seed selection, metric switch or cap relaxation after actual failure. Preserve old controls byte-exact; do not refit them to pass.",
+  "fit": {
+    "calibration": "same k5 incoming votes; 80% leaf/parent and50% leaf diagnostic thresholds; fixed confidence/radius ordering",
+    "calibration_rows": 5000,
+    "graph": "same exact L2 k30 fit graph and FP64 boundary tie policy",
+    "new_PCA_fit": false,
+    "new_model_training": false,
+    "new_partition_fits": 4,
+    "old_partition_refits": 0,
+    "partition": "same fit-only Leiden resolution sweep/2 geometric brackets, targeteffective64, seeds3840..3843, canonicalleafIDs, unweighted Ward16 parents",
+    "pilot": "Complete new384 full10000 discovery+5000 calibration is reused exactly once; never duplicate discovery after inspecting results",
+    "primary_partition": "full10000 fit only; three resample partitions serve descriptive stability, never winner selection",
+    "resamples": "same three fixed sorted80% fit subsets from existing roles",
+    "rows": 10000
+  },
+  "initial_independent_specification_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-independent-review-v1/specification-review.json",
+    "sha256": "24ca234426c584e73ddc150be808b0518bce1b7f91dd50a4370f1f3dfc30d74f"
+  },
+  "names": [
+    "pca384_cpu_fp32",
+    "pca192_cpu_fp32"
+  ],
+  "old_clustering_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-root-acceptance-v1.json",
+    "sha256": "7b061b34e7124ce35345471945fd0a232db0830bba114ce5de0398ccb31040a5"
+  },
+  "old_control": "Exact original public CPU192 route with same runtime/padding; all17304 coordinate bytes, fourcalibrationthresholds/raw+policyqueryvotes and complete source30/A/E/C must reproduce before any newfit.",
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1",
+  "owned_probes": [
+    {
+      "kind": "scores",
+      "path": "scores/owned-scores-cost-probe.npz"
+    },
+    {
+      "kind": "draws",
+      "path": "scores/owned-draws-cost-probe.npz"
+    }
+  ],
+  "panel_query_binding": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-clustering-confirmation-v1/query-reserve.npz",
+    "sha256": "3d1853ac9dd26bd4799e3dae987a64375b545542e67c02be56ae81458446674a"
+  },
+  "panel_seal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-clustering-confirmation-v1/seal.json",
+    "sha256": "a9c6bdebb3fb898f963f0abddcd3eb2a07516a75c3069c5f742dc7185b45e6b3"
+  },
+  "partitions": {
+    "new_count": 4,
+    "old_bound_count": 4,
+    "pilot_full_reused_once": true,
+    "recipe_unchanged": true,
+    "seeds": [
+      3840,
+      3841,
+      3842,
+      3843
+    ]
+  },
+  "population": "Same accepted8x288 exposed panel,10Kfit,5Kcalibration,three fixed80percent fit resamples",
+  "primary": {
+    "all_queries_including_rejected": true,
+    "contrast": "PCA384_minus_PCA192_C",
+    "draws": 10000,
+    "family_size": 1,
+    "invalid_draws_retained": true,
+    "nonlinear_C_recomputed_each_draw": true,
+    "seed": 202610076384,
+    "tails": [
+      0.025,
+      0.975
+    ]
+  },
+  "probe_contract": "One at a time, complete actual disk writer/readvalidation/fsync/hash; validated inode/hash unlink+directoryfsync; failurepartial retained andabort, nofinalscoreuntilbothretired.",
+  "projection_contract": {
+    "CPU_GPU_parity_claim": false,
+    "batch": 256,
+    "candidate_body": "Normalize original FP16-decoded FP32 stored rows with NumPy FP32 norm and max1e-30; partial chunks repeat first row to256; subtract retained FP32 mean; multiply full1536x384 FP32 basis; retain firstn; one NumPy FP32 unit normalization with max1e-30. No FP16 reference codec or additional normalization.",
+    "candidate_dimension": 384,
+    "control_dimension": 192,
+    "coordinate_payload_bytes_per_row": {
+      "PCA192_FP32": 768,
+      "PCA384_FP32": 1536
+    },
+    "deployment_qualification_claim": false,
+    "device": "CPU",
+    "dtype": "FP32",
+    "new384_repetition": "Each of two fresh workers projects complete role rows with same fixed packet grouping; second exact-replays retained384 coordinates and all old192 controls before remaining discovery.",
+    "old_control": "Original public ReferenceCodecLens route, unchanged canonical code/runtime/manifest, all17304 fit/calibration/query coordinates byte-exact to accepted same50K-fit PCA192 artifacts.",
+    "runtime": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "MKL_NUM_THREADS": 4,
+      "NUMEXPR_NUM_THREADS": 4,
+      "OMP_NUM_THREADS": 4,
+      "OPENBLAS_NUM_THREADS": 1,
+      "Torch_float32_matmul_precision": "highest",
+      "Torch_interop_threads": 1,
+      "Torch_threads": 4
+    }
+  },
+  "proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-development-preparation-v1/protocol-schema-proposal.json",
+    "sha256": "73b8912d9617e07f56b1ca29c0155719f33dc43b3b7f6e5967f289247f5a39e0"
+  },
+  "qualified_model": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/model/pca384.npz",
+    "sha256": "63539d2fcab9ec64cef09b34c67dc13c106b034a0768a94aba66d7df63b8c123"
+  },
+  "read_scope": "Source/metadata/synthetic preparation only until complete frozen producer/auditor, independent reviews, resource allocation/census and explicit root grant. Coefficient qualification is accepted, not CPU projection or clustering quality.",
+  "reference_recipe_sources": [
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/normalized-cluster192-development-v1/clustering.py",
+      "sha256": "6e81eb161f2a5dbd9e5a75baa5ecfcbee1b237d8752441474960417cd86e6f44"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/normalized-cluster192-development-v1/frozen_core.py",
+      "sha256": "72898329869b6bbd02cf5c38ad55ff6520ccfb12ffd992ecd3b943e0e90ebbf5"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/fresh-clustering-confirmation-v1/source_math.py",
+      "sha256": "0b838072ce24bc8c6a67f092d549e5a08cd1112f614d0457340edadc5757bdde"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/fresh-clustering-confirmation-v1/evaluation.py",
+      "sha256": "83ac32540760abf1aebff3754bb810b33d6ed41a87ec053d84d383782170f475"
+    }
+  ],
+  "release_requirements": [
+    "Exact standalone geometry acceptance8af380c0 and retained model63539d2f stay bound and unchanged.",
+    "Complete actual writer/atomic partial/probe/cache/terminal coexistence proofs <=36MiB and matching source inventories.",
+    "Concrete source/runtime/metadata/numerical/fresh-worker fixtures and independent producer+auditor reviews, including exact old-control path and full boundary ties.",
+    "Current global allocation/census, original campaign time, CPU8\u201311 exclusive lane and host/disk floors; root alone launches actual stages.",
+    "Actual complete pilot/cost/restart gates pass before remaining fitting/scoring; source-only or synthetic evidence is not measured scientific runtime."
+  ],
+  "required_qualified_model": "Exact retained model bound by NEW standalone root coefficient acceptance; failed PCA384 engineering is not qualification.",
+  "resources": {
+    "CPUs": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "GPU_bytes": 0,
+    "absolute_deadline_epoch": 1791379837.398795,
+    "audit_seconds": 480,
+    "host_bytes": 8589934592,
+    "latest_program_start_epoch": 1791376237.398795,
+    "minimum_data2_free_bytes": 4294967296,
+    "minimum_host_available_bytes": 17179869184,
+    "output_bytes": 37748736,
+    "run_seconds": 3000,
+    "transition_seconds": 120,
+    "whole_seconds": 3600
+  },
+  "roles": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/cluster-transfer-v2/prepared-ids.npz",
+    "sha256": "497cd4d4f2b6ff9c06ce462d416509c791f750893c1bbf15aacd8392f7c12379"
+  },
+  "root_freeze_epoch": 1791363687.738428,
+  "scientific_payload_authority": false,
+  "scientific_payload_reads_or_hashes_authorized": false,
+  "scoring": {
+    "assignment_batch": 128,
+    "bootstrap_seed": 202610076384,
+    "contrast": "pca384_cpu_fp32 minus pca192_cpu_fp32",
+    "draws": 10000,
+    "equal_source_weight": true,
+    "family_size": 1,
+    "invalid_draws_retained": true,
+    "invalid_primary_draw_means_incomplete_interval": true,
+    "names": [
+      "pca384_cpu_fp32",
+      "pca192_cpu_fp32"
+    ],
+    "paired_within_source": true,
+    "primary": "C=(source_macro_A-source_macro_E)/(1-source_macro_E), full-fit raw leaf votes for every query including policy rejections",
+    "quantile_method": "linear",
+    "queries": 2304,
+    "queries_per_source": 288,
+    "recompute_nonlinear_C_each_draw": true,
+    "source_batch": 64,
+    "source_reference": "Same fixed normalized original-source fit rows; complete ordered FP64 source30 distances and all fractional boundary membership recomputed for both full-fit label routes. Stored top31 alone is insufficient across wider ties.",
+    "source_reference_rows": 10000,
+    "sources": 8,
+    "tails": [
+      0.025,
+      0.975
+    ],
+    "uncertainty": "Query uncertainty conditional on exposed panel/source distributions, fixed coefficient models, supports and partitions. No new-support/seed uncertainty, equivalence margin or semantic/human-usefulness inference."
+  },
+  "second_worker": "Fresh input/model/public192/private384 projection, byte-exact384 storedcoordinate replay, completeold192controlreplay and actualsetup/restoration admission before remaining3newfits.",
+  "status": "ROOT_FROZEN_PROSPECTIVE_PCA384_CLUSTERING_DEVELOPMENT_PROTOCOL_NOT_EXECUTION_GRANT",
+  "worker_phases": [
+    "prepare",
+    "continue"
+  ],
+  "writer_proof": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-development-preparation-v1/writer-proof-v1.json",
+    "sha256": "7ce1fe76077f3be399730f133611eb64fd34fcce0949caed23761eb5b5fa90c7"
+  }
+}

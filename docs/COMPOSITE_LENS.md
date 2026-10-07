@@ -42,3 +42,5 @@ The later [native 3D reciprocal-neighbor experiment](NATIVE3_RECIPROCITY.md) did
 The later [full-corpus ANN comparison](SAME_PANEL_ANN.md) closed incomplete. Exhaustive retrieval quality and qualified projection arithmetic therefore remain separate from an unestablished full-corpus index-serving advantage.
 
 The [PCA384 retrieval study](PCA384_RETRIEVAL.md) also stopped during evaluator qualification, before scoring. It supplies no higher-dimensional retrieval result or replacement for this composition's PCA192 branch.
+
+The [PCA384 clustering comparison](PCA384_CLUSTERING.md) improves all-query source-neighbor agreement over PCA192 on an exposed panel, with lower resample stability. It does not replace this composition's qualified grouping partition.

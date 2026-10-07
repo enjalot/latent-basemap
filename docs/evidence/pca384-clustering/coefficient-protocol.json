@@ -1,0 +1,91 @@
+{
+  "acceptance_scope": "Retained same-covariance leading384 coefficient geometry only. No accepted GPU/CPU projection context, retrieval metric, fresh-data quality, clustering gain or deployment claim. This cannot revive the closed retrieval attempt.",
+  "allocation_key": "pca384_coefficient_only256KiB",
+  "clock_rule": "One phase begins at root release; deadline=min(root release+480, original parent program deadline1791372749.0244887). Dispatch, imports, failure, cleanup and root observation consume this allowance. No retrieval clock renewal.",
+  "coefficient_decision": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-nested-coefficient-prospective-decision-v1.json",
+    "sha256": "48932f9fb4ed1b137d8a5cf1b28c993099907341409b5ae4de1ef4942939970a"
+  },
+  "downstream_direction": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-conditional-direction-v1.json",
+    "sha256": "c9a4c5652d97bb6764efa6e5e449e64f4ea99e8410dc35eca27081ca77c96499"
+  },
+  "epoch": 1791362446.2300813,
+  "execution_authorized": false,
+  "failed_retrieval_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-acceptance-v1.json",
+    "sha256": "67cea0dee714eaaa0430c961bb1879e88f0d47e0c8f91cd93fe8198a5ce5a2af"
+  },
+  "input_rule": "Only bound retained full modelNPZ, original accepted old weightsNPZ, teacher fitsNPZ and immutable covarianceNPY. Validate exact closed member schemas and bounded sizes before decoding. No query/contribution/bitmap/raw source/corpus payload read or hash.",
+  "numerical_rule": "Reuse exact frozen independent math_checks.py coefficient gates5a314584 and spectrum.py8e4c357; one scipy.linalg.eigvalsh(C,check_finite=False) under4BLASthreads after exact symmetry/finite shape; raw descending eigenvalues. Validate exact old mean and192prefix against original accepted weights and teacherfit. No newmodel, coefficient mutation, eigh, repeated solver, tolerance changes, sign/rotation/orthogonality repair or alternative basis.",
+  "operation": "PCA384-retained-coefficient-only-audit",
+  "original_inputs": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-executor-v2/inputs-manifest.json",
+    "sha256": "c7ad9d26b20c8ac081f17dfce08428c0fd67e76fb491dedc003316757a2b52f6"
+  },
+  "original_payloads": {
+    "covariance": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/joint-width-ladder-v1/teacher/source-covariance.f64.npy",
+      "sha256": "1f3d3d8ed8c893e498408f42dbfaac7d5e21890f0d9ae58bdd283700ffd0f553"
+    },
+    "fits": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/joint-width-ladder-v1/teacher/fits.npz",
+      "sha256": "624e3611816d4e9af862f5f6c79d9aa39cb188eca52f10251117f38321a6c023"
+    },
+    "old_weights": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+      "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+    }
+  },
+  "output_policy": "All log/clock/review/terminal/partial bytes within256KiB; diagnostics bounded by actual JSON encoded size. Failures retained and final, no automatic retry or cap relaxation.",
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1",
+  "parent_deadline_epoch": 1791372749.0244887,
+  "parent_protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-exposed512-prospective-protocol-v1.json",
+    "sha256": "b4288e958efe7177b45f68b4a96f5eaf2f4af762fafd6c237a25831bdc627d29"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/program-clock.json",
+    "sha256": "b7641fd6fd79a7e011cdbf66c1d55f0290c7dd158e684b8ff5796396410be163"
+  },
+  "required_evidence": [
+    "Complete numeric gates and current NumPy/SciPy/BLAS runtime identity.",
+    "Exact payload identities/headers/rehashes after validation; model remains in closed failed retrieval root and is never copied.",
+    "Frozen concrete source, synthetic numerical/writer/lifecycle proofs, independent review, current allocation/census and explicit root grant before any payload access.",
+    "External CLI0 and all observed PIDs absent, exclusive auxiliary lane released, output cap/floor and parent deadline satisfied."
+  ],
+  "resources": {
+    "CPU": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "GPU_bytes": 0,
+    "host_bytes": 2147483648,
+    "minimum_data2_free_bytes": 4294967296,
+    "minimum_host_available_bytes": 17179869184,
+    "output_bytes": 262144,
+    "wall_seconds": 480
+  },
+  "retained_model": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/model/pca384.npz",
+    "sha256": "63539d2fcab9ec64cef09b34c67dc13c106b034a0768a94aba66d7df63b8c123"
+  },
+  "scientific_payload_reads_or_hashes_authorized": false,
+  "source_lineage": {
+    "archive_reader": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-saved-audit-v1/archives.py",
+      "sha256": "d17e8960db124b4fabe97edb250ab1694645ace81f1671c5aee4557e96f279a6"
+    },
+    "math": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-saved-audit-v1/math_checks.py",
+      "sha256": "5a3145845cbb0974631007586fc1d613f8707b05001816c149197e26dd4cf59d"
+    },
+    "spectrum": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-saved-audit-v1/spectrum.py",
+      "sha256": "8e4c3570559e424f73cb29a8a71a7e6d164dbd938fd1026a9dacf3c5d65a7e08"
+    }
+  },
+  "status": "ROOT_FROZEN_PROSPECTIVE_COEFFICIENT_ONLY_AUDIT_NOT_EXECUTION_GRANT"
+}
