@@ -1,0 +1,254 @@
+{
+  "status": "ROOT_FROZEN_BEFORE_AFFINE192_EXECUTION",
+  "root_intent": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-mechanism-scientific-intent-v1.json",
+    "sha256": "3d79429cdc783765588034462d3b8b3628af55821582bffd67a9b3dd0b6b7543"
+  },
+  "parent_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca192-bounded-residual-v1/plan.json",
+    "sha256": "d3af9efa5344e73427a6f20dd6dd59ccda684ba4479fc4fa0e1e4303d4f2758b"
+  },
+  "parent_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca192-bounded-residual-v1/freeze.json",
+    "sha256": "57321d559ab30c3713425635ab8233519685d46dcbafc052460a8df3253f6afd"
+  },
+  "parent_saved_audit": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca192-saved-audit-handoff-v2-source-stat-audit/review.json",
+    "sha256": "3914adb77d24723dc7c1efad795078b9cba4fa7ae3026946cd2c98c6845adef3"
+  },
+  "parent_root_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca192-saved-audit-root-acceptance-v1.json",
+    "sha256": "89ab2ff67147bc24fc6d7a70e29136938cefb1748429359eb8b882b2a24ba32e"
+  },
+  "scope": "Historical2048 queries / fixed audited1M references only. No current fresh-panel outcomes or endpoint changes.",
+  "architecture": {
+    "branch": "zero_initialized_Linear1536_to192",
+    "parameters": 295104,
+    "model_seed": 2026100657,
+    "ambient_CPU_seed": 2026100657,
+    "radial_bound": 0.05,
+    "final_unit_normalization": "unchanged parent training Torch FP32; qualified serving NumPy FP32"
+  },
+  "training": {
+    "successful_updates": 15000,
+    "maximum_attempts": 30000,
+    "sampler_seed": 2026101653,
+    "optimizer": {
+      "name": "AdamW",
+      "learning_rate": 0.0003,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "epsilon": 1e-08,
+      "weight_decay": 0.01,
+      "clip_norm": 1.0,
+      "AMP": false,
+      "FP32": true
+    },
+    "temperature": 0.05,
+    "support": {
+      "training_segments": [
+        {
+          "rows": 500000,
+          "receipt": {
+            "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/cache-prefix/result.json",
+            "sha256": "0a30fb536a72185d886d89f2969fb9fbdd09d2238f3335f73183747175cdc3c6"
+          },
+          "vectors": {
+            "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/cache-prefix/vectors.i8.npy",
+            "sha256": "11c42ece749c7e7b0414347ec63bacecbc02ec87435bebfea1511cdd7dd32a57"
+          },
+          "scales": {
+            "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/cache-prefix/scales.f16.npy",
+            "sha256": "1172bac8e503f767f6b21752bbeb7e3267d88bf9ee1c9b7dca829c4cc908799b"
+          }
+        },
+        {
+          "rows": 1500000,
+          "receipt": {
+            "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/cache-extra/result.json",
+            "sha256": "383ae9310cc74365f9c0bf5ab03a6e2ad4aa1f88f95094bc31ceff46c1a5d5b1"
+          },
+          "vectors": {
+            "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/cache-extra/vectors.i8.npy",
+            "sha256": "77d397075d669b872fd685a46034249d0de95152b9b5dd3cbeddf9af81e37271"
+          },
+          "scales": {
+            "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/cache-extra/scales.f16.npy",
+            "sha256": "f4c8e7e1974c14aa24a4cae7f2fc1bd3f02689ad0dc77e18b26879de95dfb080"
+          }
+        }
+      ],
+      "training_ids": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/metadata/all-ids.npy",
+        "sha256": "18f2f52bae82cbe2939d5bd1fdc9e4e6ac6bbac4bc21bdb13c95717386aded55"
+      },
+      "training_graph": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/graph-2000000/neighbors.npy",
+        "sha256": "83820074ae59906e26f9a4001612a3069c74c4ed315e57f6dbb58f7e5ba70597"
+      },
+      "training_metadata": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/metadata/result.json",
+        "sha256": "a8019488c0e47985c56bdb7d76afa6260291d10e5c122e33bf95b85849b0bab6"
+      },
+      "graph_receipt": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/nested-uniform-capacity-v3/graph-2000000/result.json",
+        "sha256": "175b305e270fa4b896cd79f1332a9ee53c7e5b196b18bd45e998bd40dc7fc4f4"
+      },
+      "PCA": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+        "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+      },
+      "PCA_export": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/unit-result.json",
+        "sha256": "7f175e4abed514ba8cde65374f481f30a17d525e9f27929802222944732412c3"
+      }
+    },
+    "candidate_policy": {
+      "anchors": 128,
+      "candidates": {
+        "direct_graph": 15,
+        "two_hop_graph": 16,
+        "uniform_support": 16
+      },
+      "labeling": "Unchanged direct FP64 distances on decoded quantized training-cache rows; distinct from original stored-source serving truth",
+      "hardness": "Fixed unit PCA192; unchanged candidate sampler algorithm but changed192D negative selection; no96 mined-pair/optimizer identity claim",
+      "private_sampler_seed": 2026101653,
+      "advance_on_every_attempt": true,
+      "retain_invalid_accounting": true,
+      "exact_candidate_construction": "Draw128 anchors uniformly from2M support rows; draw first and second arrays each128x16 of uniform neighbor positions0..14; twohop=graph[graph[anchor,first],second]; concatenate all15 direct neighbors,16 twohop rows and16 uniform support-row candidates, retaining original draw order, deduplication/self-filter and invalid handling."
+    },
+    "candidate_and_mining_source": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/pca192-bounded-residual-v1/pairs.py",
+      "sha256": "ddf9a29136163148b7f07bf592ee9621331fe9ae8143d4f2a5becafc47266e0b"
+    },
+    "mining_context_source": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/pca192-bounded-residual-v1/training.py",
+      "sha256": "5df8bdc1d65d5f622072da45dc9c432e3ae4329e2ddc0109368ed1ab6320b882"
+    },
+    "mining_identity": "Both candidate sampling and pair selection depend only on fixed cache, graph, global IDs, PCA192 tables and private sampler; no learned model. Compare table, sampler and mining counters against parent128 and15000, not model/optimizer/RNG states across architectures."
+  },
+  "primary": {
+    "metric": "source_macro_B250",
+    "family_size": 2,
+    "draws": 10000,
+    "bootstrap_seed": 2026102657,
+    "tails": [
+      0.0125,
+      0.9875
+    ],
+    "shared_within_source_draws": true,
+    "source_order": "nine lexically sorted historical source labels",
+    "contrasts": [
+      "affine192_reference_FP16_minus_PCA192_reference_FP16",
+      "fixed_MLP192_seed2026100653_reference_FP16_minus_affine192_reference_FP16"
+    ],
+    "all_contrasts_reported": true,
+    "singleton_source_uncertainty_unestimated": true
+  },
+  "values_order": [
+    "affine192_reference_FP16",
+    "affine192_reference_FP32_descriptive",
+    "PCA192_reference_FP16",
+    "fixed_MLP192_seed2026100653_reference_FP16"
+  ],
+  "serving": {
+    "query_batch": 64,
+    "reference_batch": 256,
+    "query_dtype": "FP32",
+    "reference_encode": "contiguous NumPy FP16 from qualified FP32 unit output",
+    "reference_decode": "FP32 without renormalization",
+    "distance": "unchanged qualified ordered FP64 subtract/square/sum",
+    "source_truth": "exact audited source15 and common1M universe",
+    "source_slow_policy": "Require inherited historical source_fast predicate exactly; refuse rather than silently repair or omit rows",
+    "mapped_boundary": "top251 strict-gap; otherwise complete-band enumeration with qualified one-budget mass reduction"
+  },
+  "controls": {
+    "parent_final_state": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca192-bounded-residual-v1/residual192/final-state.npz",
+      "sha256": "ba88376d5f2a6ef089d1e6d955f4f78577d6e8639f87114e880bba211a3a4a2c"
+    },
+    "parent_GPU_result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca192-bounded-residual-v1/residual192/result.json",
+      "sha256": "7a0df908b83a4e1712d9a9c096365583594fd05eb7c624fa0e18df2b48db18dc"
+    },
+    "parent_audit": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca192-saved-audit-handoff-v2-source-stat-audit/review.json",
+      "sha256": "3914adb77d24723dc7c1efad795078b9cba4fa7ae3026946cd2c98c6845adef3"
+    },
+    "PCA": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+      "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+    },
+    "precision_audit": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-saved-audit-actual-v1/review.json",
+      "sha256": "aafc56dd2a8c93ee157ae9b30e0637cd45ef42b1b367fed93cc50d61620dc0d4"
+    },
+    "density_audit": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/density-saved-audit-inputs-v2-audit/review.json",
+      "sha256": "4de6f162f6a0fb2c3636f54faa48af7c983848cdf4c3c65bafb3d585407b24bb"
+    },
+    "reuse": "Exact typed query IDs/U64 sources/truth/reference/serving context and per-query FP16 controls; all rows retained."
+  },
+  "resources_proposed": {
+    "whole_seconds": 3600,
+    "stage_seconds": {
+      "qualify": 600,
+      "train": 1800,
+      "score": 480,
+      "analysis": 120,
+      "audit": 120
+    },
+    "workflow_reserve_seconds": 480,
+    "host_bytes": 8589934592,
+    "GPU_bytes": 32212254720,
+    "retained_bytes": 100663296,
+    "producer_enforced_bytes": 98566144,
+    "audit_bytes": 2097152,
+    "GPU_feeder": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "CPU_analysis": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "no_clock_renewal": true,
+    "all_failed_and_temporary_files_charged": true
+  },
+  "allocation": null,
+  "launch_prerequisites": [
+    "Root accepted closure of higher-priority fresh precision, same-panel PQ, CPU residual quality obligations",
+    "Independent producer and saved-auditor reviews",
+    "New root capacity census and explicit allocation, original campaign deadline",
+    "Actual root-owned128 versus fresh64+64 numerical qualification and measured complete factor-two feasibility"
+  ],
+  "limitations": [
+    "A radially bounded and final-unit-normalized affine branch is not a globally linear map.",
+    "No semantic, curvature, universal manifold, fresh-transfer, CPU quality or end-to-end latency inference.",
+    "One fixed model/sampler seed, support and reference draw; no seed-population or winner selection."
+  ],
+  "frozen_epoch": 1791319232.3904638,
+  "allocation_status": "UNALLOCATED_NO_EXECUTION_GRANT",
+  "proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-v1/protocol-proposal.json",
+    "sha256": "3a58965ca102147a21138fcdfec38d6bd9a34740686d040c4c44ca081a303dc4"
+  },
+  "storage_writer_proof": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-v1/storage-writer-proof.json",
+    "sha256": "094418cce723fa4c78b06c8e93e0f69537cf0cbf169d9a0c0f78fe91516cb583"
+  },
+  "complete_cost_gate_design": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-v1/cost_admission.py",
+    "sha256": "a127b5cf52e9e4b6a9a17a74bb74f1ad02ad3d791d69e5ee43faa1663c9782bb"
+  },
+  "initial_preparation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-v1/initial-handoff.json",
+    "sha256": "eb31c6b4c232e9cf847f71fb6459becab56cf02c870af0f95073941c8bd7cca8"
+  }
+}
