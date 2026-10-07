@@ -1,0 +1,268 @@
+{
+  "PASS": true,
+  "status": "ROOT_ACCEPTED_SHARED192_CLUSTERING_DEVELOPMENT",
+  "epoch": 1791345216.6344643,
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-development-prospective-protocol-v1.json",
+    "sha256": "36d2655e1518525c2bfa1ce79db7e5ae1bbb84b8d6fe01cc2a0645e87e03ef8f"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-development-v1/freeze.json",
+    "sha256": "7e94b10f582de7fddc08f6f2484bc0442ff82df55abb5e1adde77429fae020a3"
+  },
+  "producer_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-independent-review-v1/review.json",
+    "sha256": "bad26b4c3d9912b83497ddb610887364e43b981dc04584fb6d2240ecef6fb3c6"
+  },
+  "audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-development-saved-audit-v1/freeze.json",
+    "sha256": "06192a87246d177447dbb67ba817828760ec5ae0217eb299d9c32cc292fbace3"
+  },
+  "audit_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-audit-independent-review-v1/review.json",
+    "sha256": "91829a9441a12aef7ecf79280f76ce7ed90f8e260a55fad3fdf68438f908e2e8"
+  },
+  "result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/shared192-clustering-development-v1/metadata/result.json",
+    "sha256": "6749775ded57cfa4760c44ae11a78e6b978ae460a504c57e76adbca67caf81e5"
+  },
+  "review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/shared192-clustering-development-v1/audit/review.json",
+    "sha256": "56be3417c975d973d7392e7837162a69ebe48fd74facf70c35b2e7f8762ac1b4"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-audit-root-observation-v1.json",
+    "sha256": "9b70880fbe7df2711066a6dd525d4d8ca68461f231e148b6f6c4b3babe896a18"
+  },
+  "run_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-run-root-observation-v1.json",
+    "sha256": "f72fd7c7deb065d19e41ee080e22f7781d3a166b859c9214ceeae8403307ed03"
+  },
+  "program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-releases-v1/run/program-clock.json",
+    "sha256": "6d9f106cf8fb4d0e3023134169450105a517433f30c146dda3287133f394ac80"
+  },
+  "classification": "EXPOSED_PANEL_DEVELOPMENT",
+  "source_names": [
+    "cc12m",
+    "commoncatalog-cc-by",
+    "coyo",
+    "laion",
+    "megalith10m",
+    "synthetic-flux-klein",
+    "synthetic-flux-schnell",
+    "synthetic-z-image"
+  ],
+  "summary": {
+    "affine192_cpu_fp32": {
+      "source_macro": {
+        "A": 0.6342447916666667,
+        "C": 0.6274385104437249,
+        "E": 0.018268880208333334,
+        "degenerate": false
+      },
+      "leaf_coverage": 0.7834201388888888,
+      "parent_only_coverage": 0.05729166666666667,
+      "unassigned_coverage": 0.15928819444444445,
+      "raw_leaf_groups": 68,
+      "resample_stability": {
+        "resample1": {
+          "accepted_intersection_ARI": 0.8427490823959155,
+          "assignment_level_agreement_descriptive": 0.8732638888888888,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 68,
+          "leaf_acceptance_Jaccard": 0.8912024986985945,
+          "leaf_accepted_intersection": 1712,
+          "leaf_accepted_union": 1921,
+          "raw_leaf_ARI": 0.7117452552355441,
+          "raw_parent_ARI": 0.4149962304362756,
+          "resample_raw_leaf_groups": 71
+        },
+        "resample2": {
+          "accepted_intersection_ARI": 0.8300262504553813,
+          "assignment_level_agreement_descriptive": 0.8532986111111112,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 68,
+          "leaf_acceptance_Jaccard": 0.8832116788321168,
+          "leaf_accepted_intersection": 1694,
+          "leaf_accepted_union": 1918,
+          "raw_leaf_ARI": 0.7176739914892649,
+          "raw_parent_ARI": 0.334065477920019,
+          "resample_raw_leaf_groups": 70
+        },
+        "resample3": {
+          "accepted_intersection_ARI": 0.8440394578924311,
+          "assignment_level_agreement_descriptive": 0.8519965277777778,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 68,
+          "leaf_acceptance_Jaccard": 0.8779854620976116,
+          "leaf_accepted_intersection": 1691,
+          "leaf_accepted_union": 1926,
+          "raw_leaf_ARI": 0.7173522309874828,
+          "raw_parent_ARI": 0.4279717232705816,
+          "resample_raw_leaf_groups": 72
+        }
+      }
+    },
+    "pca192_cpu_fp32": {
+      "source_macro": {
+        "A": 0.6355902777777778,
+        "C": 0.6285652931870045,
+        "E": 0.01891310763888889,
+        "degenerate": false
+      },
+      "leaf_coverage": 0.7847222222222222,
+      "parent_only_coverage": 0.059027777777777776,
+      "unassigned_coverage": 0.15625,
+      "raw_leaf_groups": 67,
+      "resample_stability": {
+        "resample1": {
+          "accepted_intersection_ARI": 0.8146963715423972,
+          "assignment_level_agreement_descriptive": 0.8745659722222222,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 67,
+          "leaf_acceptance_Jaccard": 0.8860103626943006,
+          "leaf_accepted_intersection": 1710,
+          "leaf_accepted_union": 1930,
+          "raw_leaf_ARI": 0.7058960426035081,
+          "raw_parent_ARI": 0.6873882887368152,
+          "resample_raw_leaf_groups": 71
+        },
+        "resample2": {
+          "accepted_intersection_ARI": 0.8195863310842967,
+          "assignment_level_agreement_descriptive": 0.8650173611111112,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 67,
+          "leaf_acceptance_Jaccard": 0.8894681960375391,
+          "leaf_accepted_intersection": 1706,
+          "leaf_accepted_union": 1918,
+          "raw_leaf_ARI": 0.7134024739352735,
+          "raw_parent_ARI": 0.5176511835355568,
+          "resample_raw_leaf_groups": 76
+        },
+        "resample3": {
+          "accepted_intersection_ARI": 0.819227486497112,
+          "assignment_level_agreement_descriptive": 0.8736979166666666,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 67,
+          "leaf_acceptance_Jaccard": 0.8986807387862796,
+          "leaf_accepted_intersection": 1703,
+          "leaf_accepted_union": 1895,
+          "raw_leaf_ARI": 0.7311977394416244,
+          "raw_parent_ARI": 0.5640355397607846,
+          "resample_raw_leaf_groups": 73
+        }
+      }
+    },
+    "residual192_cpu_fp32": {
+      "source_macro": {
+        "A": 0.6346354166666666,
+        "C": 0.6279142627473399,
+        "E": 0.018063454861111113,
+        "degenerate": false
+      },
+      "leaf_coverage": 0.7890625,
+      "parent_only_coverage": 0.05772569444444445,
+      "unassigned_coverage": 0.15321180555555555,
+      "raw_leaf_groups": 69,
+      "resample_stability": {
+        "resample1": {
+          "accepted_intersection_ARI": 0.8274660273255887,
+          "assignment_level_agreement_descriptive": 0.8832465277777778,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 69,
+          "leaf_acceptance_Jaccard": 0.8874548270521425,
+          "leaf_accepted_intersection": 1719,
+          "leaf_accepted_union": 1937,
+          "raw_leaf_ARI": 0.7018780357092439,
+          "raw_parent_ARI": 0.6259335622031577,
+          "resample_raw_leaf_groups": 74
+        },
+        "resample2": {
+          "accepted_intersection_ARI": 0.8237482503511845,
+          "assignment_level_agreement_descriptive": 0.8585069444444444,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 69,
+          "leaf_acceptance_Jaccard": 0.8790866632070576,
+          "leaf_accepted_intersection": 1694,
+          "leaf_accepted_union": 1927,
+          "raw_leaf_ARI": 0.7076085239486921,
+          "raw_parent_ARI": 0.3840247634671593,
+          "resample_raw_leaf_groups": 75
+        },
+        "resample3": {
+          "accepted_intersection_ARI": 0.8469861494638886,
+          "assignment_level_agreement_descriptive": 0.8671875,
+          "degenerate_raw_partition": false,
+          "full_raw_leaf_groups": 69,
+          "leaf_acceptance_Jaccard": 0.8827800829875518,
+          "leaf_accepted_intersection": 1702,
+          "leaf_accepted_union": 1928,
+          "raw_leaf_ARI": 0.7188073688718375,
+          "raw_parent_ARI": 0.5203569441435125,
+          "resample_raw_leaf_groups": 74
+        }
+      }
+    }
+  },
+  "family": {
+    "contrasts": {
+      "MLP_minus_affine_C": {
+        "estimate": 0.00047575230361540655,
+        "interval": [
+          -0.0035741870050879265,
+          0.00442732972807983
+        ],
+        "invalid_draws": 0,
+        "negative_draws": 3926
+      },
+      "affine_minus_PCA_C": {
+        "estimate": -0.0011267827432795974,
+        "interval": [
+          -0.005493940398682627,
+          0.0031945410484355173
+        ],
+        "invalid_draws": 0,
+        "negative_draws": 7164
+      }
+    },
+    "draw_schedule_sha256": "8c9113310d14e4aaa9c23c6eea1124abeba426aa17e155d9af6306dea035d3ec",
+    "draws": 10000,
+    "family_size": 2,
+    "scope": "Development exposed-panel query uncertainty conditional on fixed12partitions/models/supports; invalid draws retained, no fresh confirmation",
+    "seed": 2026102662,
+    "tails": [
+      0.0125,
+      0.9875
+    ]
+  },
+  "scope": "Fixed CPU256 FP32 affine192,MLP192 and same50K-fit PCA192; same10K discovery,5Kcalibration,three80percent resamples and already-exposed8x288queries;12new fixed-recipe partitions.",
+  "limitations": [
+    "Development follow-up on an exposed query panel; not fresh confirmation, seed-population inference, semantic truth or human usefulness.",
+    "Both prespecified family2 contrast intervals include zero; no gain is resolved and equivalence is not established.",
+    "Raw-leaf primary agreement includes rejected queries; coverage and resample stability are descriptive separate criteria.",
+    "Prior fresh clustering used a different10K-fit PCA192 basis; this study fixes the50K-fit retrieval basis and must not replace that prior panel result.",
+    "Independent auditor recomputed all source30 distances/boundaries from original fixed raw rows, saved-coordinate assignments/calibration and all10000 family draws. Graph/Leiden/Ward discovery and model projection remain producer-certified."
+  ],
+  "execution": {
+    "run_wall_seconds": 98.83951377868652,
+    "audit_wall_seconds": 34.31658482551575,
+    "run_peak_tree_RSS_bytes": 1335808000,
+    "audit_peak_tree_RSS_bytes": 388984832,
+    "GPU_used": false
+  },
+  "retained_unique_bytes": 43457812,
+  "retained_files": 28,
+  "all_writes_closed": true,
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/shared192-clustering-development-v1"
+  ],
+  "PIDs_absent": [
+    1708732,
+    1708733,
+    1713482,
+    1713483
+  ],
+  "all_observed_PIDs_absent": true,
+  "no_automatic_retry": true
+}

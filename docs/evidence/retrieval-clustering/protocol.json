@@ -1,0 +1,173 @@
+{
+  "audit": {
+    "limits": "No full-corpus ANN or retrieval inference, semantic ground-truth claim, deployment promotion, latency claim or fresh query confirmation.",
+    "scope": "Independently replay saved FP32 fit/cal/query coordinates through partition votes/calibration/C/shared draws; verify fit discovery replay if feasible within budget, otherwise explicit producer certificate for graph/discovery. Source complete boundary may reuse existing accepted source truth only after exact role/query/normalization bindings; otherwise recompute source distances CPU."
+  },
+  "classification": "Development follow-up on already-exposed clustering2304, not fresh confirmation",
+  "endpoints": [
+    {
+      "PCA": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+        "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+      },
+      "dimension": 192,
+      "kind": "AFFINE_RESIDUAL",
+      "name": "affine192_cpu_fp32",
+      "numeric_npz": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/affine192-mechanism-v1/affine192/residual-weights.npz",
+        "sha256": "98d9186b2d6edb6446d5c21e9182607dbf41e327ca04ff389adb982f92347a84"
+      }
+    },
+    {
+      "PCA": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+        "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+      },
+      "dimension": 192,
+      "kind": "PCA",
+      "name": "pca192_cpu_fp32",
+      "numeric_npz": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+        "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+      }
+    },
+    {
+      "PCA": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+        "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+      },
+      "dimension": 192,
+      "kind": "RESIDUAL",
+      "name": "residual192_cpu_fp32",
+      "numeric_npz": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca192-bounded-residual-v1/residual192/residual-weights.npz",
+        "sha256": "89b2e017b662e3bc071538d613394f0dfaf22d0f09c14d3eb6dacb29d10065cc"
+      }
+    }
+  ],
+  "fit": {
+    "PCA_basis": "exact fixed50K retrieval PCA192, distinct from previous10K clustering PCA192",
+    "calibration": "same k5 incoming votes; 80% leaf/parent and50% leaf diagnostic thresholds; fixed confidence/radius ordering",
+    "calibration_rows": 5000,
+    "graph": "same exact L2 k30 fit graph and FP64 boundary tie policy",
+    "new_PCA_fit": false,
+    "new_model_training": false,
+    "new_partition_fits": 12,
+    "partition": "same fit-only Leiden resolution sweep/2 geometric brackets, targeteffective64, seeds3840..3843, canonicalleafIDs, unweighted Ward16 parents",
+    "resamples": "same three fixed sorted80% fit subsets from existing roles",
+    "rows": 10000
+  },
+  "panel_query_binding": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-clustering-confirmation-v1/query-reserve.npz",
+    "sha256": "3d1853ac9dd26bd4799e3dae987a64375b545542e67c02be56ae81458446674a"
+  },
+  "panel_seal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-clustering-confirmation-v1/seal.json",
+    "sha256": "a9c6bdebb3fb898f963f0abddcd3eb2a07516a75c3069c5f742dc7185b45e6b3"
+  },
+  "projection": {
+    "batch": 256,
+    "coordinates": "qualified FP32 unit vectors; no reference FP16 codec in this clustering comparison",
+    "device": "CPU",
+    "fixed_context": "All fit/calibration/query rows use the explicitly qualified public CPU256 context; no inference from GPU retrieval quality",
+    "normalization": "Reuse exact qualified raw normalization and endpoint postprojection once; do not renormalize already-unit public outputs again",
+    "threads": 4
+  },
+  "purpose": "Test whether fixed retrieval corrections also preserve useful clustering structure under the existing fixed partition/calibration recipe.",
+  "read_scope": "Only code, JSON declarations and metadata. No scientific array/model/ID members read or hashed for this proposal.",
+  "reference_recipe_sources": [
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/normalized-cluster192-development-v1/clustering.py",
+      "sha256": "6e81eb161f2a5dbd9e5a75baa5ecfcbee1b237d8752441474960417cd86e6f44"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/normalized-cluster192-development-v1/frozen_core.py",
+      "sha256": "72898329869b6bbd02cf5c38ad55ff6520ccfb12ffd992ecd3b943e0e90ebbf5"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/fresh-clustering-confirmation-v1/source_math.py",
+      "sha256": "0b838072ce24bc8c6a67f092d549e5a08cd1112f614d0457340edadc5757bdde"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/fresh-clustering-confirmation-v1/evaluation.py",
+      "sha256": "83ac32540760abf1aebff3754bb810b33d6ed41a87ec053d84d383782170f475"
+    }
+  ],
+  "required_before_root_choice": [
+    "Prospective fixed bootstrap seed and selected primary metric confirmed",
+    "Exact partition recipe adapter must bypass inherited fit_pca() and create all3new partitions from fixed coordinates",
+    "Fullshape writer proof and measured end-to-end cost admission design",
+    "Root allocation/census and actual CPU qualification ancestry",
+    "Independent numerical/metadata/controller fixtures and saved auditor"
+  ],
+  "resources_proposed": {
+    "CPU_lane": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "GPU_bytes": 0,
+    "can_parallelize": "Only under root scheduling, while fresh512 owns separate GPU feeder4\u20137; audits/score primary lane take precedence",
+    "cost_gate": "Before remaining fitting: measured complete10000-row PCA-control discovery/calibration plus complete assignment prefix and all3 qualified CPU projections; conservative factor2 full12-partition/projection/assignment/write/cleanup forecast and fixedscore/audit/transition reserves must fit original3600-second whole deadline. Reuse pilot PCA-control partition, no duplicate fit or outcome-based endpoint changes. Exact stage caps and measurable terms must be frozen/reviewed before root release.",
+    "host_bytes": 4294967296,
+    "output_bytes": 50331648,
+    "whole_seconds": 3600,
+    "writer_estimate": {
+      "coordinates_bytes": 39868416,
+      "model_assets": "Read existing frozen assets in place; no copies/new inodes; no retained dense distance matrices",
+      "proof_status": "Logical budget estimate only; exact NPZ serialization/atomic partial+terminal coexistence proof required before release",
+      "remaining_bytes_for_partitions_truth_scores_draws_metadata": 10463232
+    }
+  },
+  "roles": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/cluster-transfer-v2/prepared-ids.npz",
+    "sha256": "497cd4d4f2b6ff9c06ce462d416509c791f750893c1bbf15aacd8392f7c12379"
+  },
+  "scoring": {
+    "assignment_batch": 128,
+    "contrasts": [
+      "affine192 minus same50K PCA192",
+      "MLP192 minus affine192"
+    ],
+    "descriptive": [
+      "A/E/C and coverage",
+      "parent policy and50% leaf policy",
+      "full-versus-three-resample ARI",
+      "fit cluster-size distributions"
+    ],
+    "no_selection_of_winning_partition_or_seed": true,
+    "panel_sources": 8,
+    "primary": "C=(source-macro A-E)/(1-E), all raw leaf votes including rejected queries",
+    "queries": 2304,
+    "queries_per_source": 288,
+    "source_reference": "same fixed10K normalized source fit rows; complete source30 fractional-boundary mass",
+    "uncertainty": "Fixed family2 paired within-source10000 shared draws, recompute nonlinearC from each resampledA/E; retain negative/invalid draws; any invalid primary draw makes that interval incomplete. Development comparisons on exposed panel, fixed supports/models/partition recipe; no equivalence margin.",
+    "bootstrap_seed": 2026102662,
+    "draws": 10000,
+    "family_size": 2,
+    "tails": [
+      0.0125,
+      0.9875
+    ],
+    "quantile_method": "linear"
+  },
+  "status": "ROOT_FROZEN_PROSPECTIVE_DEVELOPMENT_PROTOCOL_PREPARATION_ONLY",
+  "root_freeze_epoch": 1791341785.4814048,
+  "proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-development-feasibility-v1/proposal.json",
+    "sha256": "29a11c57466b1abc885617ba4486616544ad94a81e25b56cc8c20cdc1d39375d"
+  },
+  "source_preparation_authorized": true,
+  "execution_authorized": false,
+  "allocation": null,
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/shared192-clustering-development-v1",
+  "root_resource_decision": "3600-second whole envelope chosen prospectively before implementation or scientific measurements to include12new partition fits and audit. Allocation48MiB provisional pending exactclosed-writer proof and post-fresh storageclosure; no changes to active fresh512V34 or CPUqualityprotocol.",
+  "preparation_limits": {
+    "no_actual_scientific_payload_reads": true,
+    "no_GPU": true,
+    "no_actual_fit_or_projection": true,
+    "synthetic_CPU_lane": "aux8-11 exclusive, at most2GiB/60s per validation",
+    "priority": "After immutable fresh recovery handoff; actual CPU execution after root allocation/grant, potentially alongside separately released CPU-quality GPU job."
+  }
+}

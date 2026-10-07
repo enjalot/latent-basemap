@@ -70,6 +70,10 @@ These are descriptive observations on this machine, with four Torch threads and 
 
 The saved audit checked all 264 warmup/measured records, endpoint order, repeated output digests and per-process statistics, including linear p95 quantiles and aggregate throughput. See the [acceptance](evidence/affine-projector/cpu-timing-root-acceptance.json), [audit](evidence/affine-projector/cpu-timing-audit.json), [fixed protocol](evidence/affine-projector/cpu-timing-protocol.json) and raw records for [process 0](evidence/affine-projector/cpu-timing-repeat-0.json) and [process 1](evidence/affine-projector/cpu-timing-repeat-1.json).
 
+## Clustering uses a separate criterion
+
+A separate [matched clustering study](RETRIEVAL_CLUSTERING.md) tested this CPU affine192 representation against its same 50K-fit PCA192 and MLP192 controls. Both clustering contrasts remain unresolved on the exposed development panel. Historical retrieval gains do not establish a clustering gain.
+
 ## Fresh transfer remains unresolved
 
 A planned 512-query full-corpus affine comparison stopped during engineering, before new queries were selected. Its first attempt exceeded a generated-kernel-cache allowance. A bounded recovery under the same clock then failed the mapped-stage cost gate: a necessary forecast lower bound of 12,487.586 seconds exceeded the fixed 10,800-second limit. This was a cost admission failure, not a measured quality loss or full-stage runtime. No fresh affine result is accepted. Both attempts and their limitations are retained in the [failure acceptance](evidence/affine-projector/fresh512-failure-root-acceptance.json) and [independent cost review](evidence/affine-projector/fresh512-cost-review.json).

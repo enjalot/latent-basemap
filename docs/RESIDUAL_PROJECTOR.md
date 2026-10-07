@@ -58,3 +58,5 @@ The radial bound and final normalization make the complete affine-branch model n
 See the exact [root acceptance](evidence/residual-projector/affine192-root-acceptance.json), [saved audit](evidence/residual-projector/affine192-audit.json), [protocol](evidence/residual-projector/affine192-protocol.json) and [results](evidence/residual-projector/affine192-result.json).
 
 A separate [complete CPU projection timing comparison](AFFINE_PROJECTOR.md#complete-cpu-projection-timing) reports this fixed MLP192 API against affine192 for request sizes 1, 64 and 256. The per-process measurements include normalization and output copying; source fetch and search are outside their scope.
+
+The [matched clustering follow-up](RETRIEVAL_CLUSTERING.md) uses these qualified CPU192 coordinates, affine192 and their same 50K-fit PCA192 control. Both prespecified clustering contrasts are unresolved on the exposed development panel; the retrieval results do not establish a grouping advantage.
