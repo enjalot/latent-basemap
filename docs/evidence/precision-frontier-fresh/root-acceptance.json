@@ -1,0 +1,131 @@
+{
+  "PASS": true,
+  "status": "ROOT_ACCEPTED_COMPLETED_SAVED_AUDIT",
+  "CLI_exit_code": 0,
+  "tool_session": 71457,
+  "completion_chunk": "ca084b",
+  "observed_epoch": 1791325476.0397463,
+  "PIDs_absent": [
+    1028247,
+    1028251,
+    1028354,
+    1031169,
+    1033205,
+    1033209,
+    1033275,
+    1033276,
+    1033332,
+    1033333,
+    1033336,
+    1033337,
+    1033352,
+    1034030,
+    1034651,
+    1036402,
+    1036406,
+    1036478,
+    1036479,
+    1036535,
+    1036536,
+    1062808,
+    1062815,
+    1068215,
+    1068220,
+    1076121,
+    1076125,
+    1078652,
+    1078659,
+    1078720,
+    1158078,
+    1158082,
+    1158158,
+    1158160,
+    1158161,
+    1158257,
+    1158258,
+    1158259,
+    1158324,
+    1230565,
+    1283427,
+    1283431,
+    1285746,
+    1285747
+  ],
+  "review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/saved-audit/audit/review.json",
+    "sha256": "52ed1d585547c96dc699964cb57e4aae26fe0c0536096459dfe0cc43de0a2964"
+  },
+  "supervisor_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/saved-audit/supervisor/terminal.json",
+    "sha256": "af0c282da82daf806353adf3e6c1f43ae8bc42a144be122101c17888a116c1c8"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-saved-audit-release-v1/grant.json",
+    "sha256": "38985de9676dea36fcae2e7842510709065c6499b1f98faad426027b3a154918"
+  },
+  "program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-program-clock-v1.json",
+    "sha256": "becd3ebe6cfb57cdc6926314daad5a759dbc7deee970b7cf51f4c2f6cba93dc1"
+  },
+  "producer_aggregate": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-preaudit-root-aggregate-v1.json",
+    "sha256": "ac46efca92403c341eaacdda79c5be8280bded4ef2ed8cec4787f53fce356062"
+  },
+  "root_audit_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-saved-audit-root-observation-v1.json",
+    "sha256": "6e430b706ee4c9d24d252e9f4e4df154b6adb7587aa44fb5edbb450cfb75c0da"
+  },
+  "external_tool_proof": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-saved-audit-root-tool-exit-v1.json",
+    "sha256": "857f5d23a4b89d38dfcadfa5b7378a201d79881e10a68873b3a0bc8374dec7b1"
+  },
+  "independent_JSON_closure": {
+    "mapped": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-mapped-actual-json-review-v1/review.json",
+      "sha256": "f91da514384d8fc0fcef5691205df61958151434cbe86c687ea1d1c5d1fffa0a"
+    },
+    "score": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-score-actual-json-review-v1/review.json",
+      "sha256": "87a8d0581f002c2c9a40dc31e08ac652d7737602c8b81aaa295e998a9dfd61e0"
+    },
+    "saved-audit": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-saved-audit-actual-json-review-v1/review.json",
+      "sha256": "73df6976c7ffca417d0bb2f5540810a7654af8ba2eb1d0a6dda0c42c33c14bd8"
+    }
+  },
+  "failed_attempts": [
+    {
+      "terminal": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost/terminal.json",
+        "sha256": "eab8d787f4f6d25828dd7af0643742b97e3c4894a02cc3a10a28b412131c689e"
+      },
+      "root_observation": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-root-failure-v1.json",
+        "sha256": "1ecda20831f3b54f6f6b72d67e3f5de416e6ee2fecb15270c5998060200b37d8"
+      }
+    },
+    {
+      "terminal": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-terminal.json",
+        "sha256": "ee6b6db32c8300a56d6448e52737ec3fff516094e20a53a7538fba510690ebe9"
+      },
+      "root_observation": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-selection-root-failure-v2.json",
+        "sha256": "a3ef407aaad4732452e357666a2a2ddcd1fda807cc979c2bac95debc16017167"
+      }
+    }
+  ],
+  "all_scientific_writes_closed": true,
+  "retained_producer_bytes": 166267489,
+  "scope": "Fresh eight-source panel,2304 family-disjoint queries against103814446 common eligible references; four fixed GPU query64/reference256 FP16-code endpoints, two fixed residual-minus-PCA primaries,10000 equal-source paired within-source bootstrap draws. Conditional on fixed supports/models/reference universe; no pooled-seed, new-source, CPU-quality, ANN or human-navigation claim.",
+  "claim_scope": [
+    "Exhaustive source distances, complete source boundary enumeration and mapped/reference search remain producer-certified; saved ranks, source weights and complete-band arithmetic are independently checked within identifiable bounds.",
+    "Unretained mapped equal-band source mass is producer-certified within independent slot/weight bounds; no raw distance, model, projection, source vector or reference-bank replay.",
+    "Query/family registered-role exclusion inherits the reviewed selector; saved IDs/families/counts/digests and common bitmap/ID exclusion are independently checked.",
+    "All10000 within-source shared family2 draws independently recomputed with multiplicity weights and exact draw-schedule digest;3e-14 summation-order tolerance only.",
+    "Eight-source historical-support-relative fresh panel; no unknown-history, semantic, pooled-seed or CPU-quality claim."
+  ],
+  "scoring_seconds": 1.5610041618347168,
+  "audit_seconds": 5.749575138092041,
+  "no_automatic_retry": true
+}

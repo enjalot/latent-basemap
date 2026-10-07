@@ -1,0 +1,181 @@
+{
+  "status": "ROOT_FROZEN_BEFORE_SELECTION",
+  "scientific_intent": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-scientific-intent-v1.json",
+    "sha256": "4181580d0c7c3a547f814f3bd5ea8e0e46f7f0cc00ab8799fbfa588ee23a6d88"
+  },
+  "endpoint_numeric_bindings": {
+    "residual192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca192-bounded-residual-v1/residual192/residual-weights.npz",
+      "sha256": "89b2e017b662e3bc071538d613394f0dfaf22d0f09c14d3eb6dacb29d10065cc"
+    },
+    "PCA192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+      "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d"
+    },
+    "residual96": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca-retrieval-residual-v4-phase-allocation/residual-weights.npz",
+      "sha256": "d1d5bcde475205bb98b0dc08b34e1fe986ed076af9bab51f7ace51816dd9c35f"
+    },
+    "PCA96": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca96/weights.npz",
+      "sha256": "5e8f3bf73ac7fbb6d7c099346750335e3960a11c5c6a4a5ff556d77a86831ef1"
+    }
+  },
+  "endpoint_order": [
+    "fixed_residual192_seed2026100653_FP16refs",
+    "same_50K_PCA192_FP16refs",
+    "fixed_residual96_seed2026100644_FP16refs",
+    "same_50K_PCA96_FP16refs"
+  ],
+  "primary": {
+    "metric": "Equal-source mean source-top15 recovery within250 exact mapped candidates with complete boundary credit",
+    "contrasts": [
+      [
+        "fixed_residual192_seed2026100653_FP16refs",
+        "same_50K_PCA192_FP16refs"
+      ],
+      [
+        "fixed_residual96_seed2026100644_FP16refs",
+        "same_50K_PCA96_FP16refs"
+      ]
+    ],
+    "bootstrap_seed": 2026101655,
+    "draws": 10000,
+    "paired_within_source": true,
+    "family_size": 2,
+    "tails": [
+      0.0125,
+      0.9875
+    ]
+  },
+  "sources": [
+    "cc12m",
+    "commoncatalog-cc-by",
+    "coyo",
+    "laion",
+    "megalith10m",
+    "synthetic-flux-klein",
+    "synthetic-flux-schnell",
+    "synthetic-z-image"
+  ],
+  "rows_per_source": 288,
+  "query_rows": 2304,
+  "selection": {
+    "seed": 2026100655,
+    "numpy_version": "2.4.4",
+    "rng": "PCG64 via np.random.default_rng",
+    "candidate_sources": [
+      "cc12m",
+      "commoncatalog-cc-by",
+      "coyo",
+      "diffusion-aesthetic-4k",
+      "laion",
+      "megalith10m",
+      "synthetic-flux-klein",
+      "synthetic-flux-schnell",
+      "synthetic-z-image"
+    ],
+    "pool_per_source": 12000,
+    "candidate_order": "Nine lexical provenance sources; ascending globalID positions per source; one without-replacement pool min(12000,population); union sort.",
+    "selection_order": "One continuing private stream; filter all role ID/family exclusions; eight declared lexical sources, permute each eligible fixed pool, take first288 globally unique families; prior lexical source owns duplicate families.",
+    "shortage": "Fail whole panel; preserve failure and fixed-pool digests; no pool expansion, redraw or replacement source.",
+    "sampler_lineage": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/residual-fresh-selection-v3-eight-source-cohort/selection_math.py",
+      "sha256": "ec47e3d6286a244bd504c5aac6145698433a0f6207a4394f265a31b250b9d5aa"
+    }
+  },
+  "role_extension": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-prep-v1/role-extension.json",
+    "sha256": "bdb8bd377f2c257929b3cc82010fb173822704798e1ea1c4cf97b69a11b649a6"
+  },
+  "reference": {
+    "total_stored_rows": 103816750,
+    "order": "pool20M then complement ascending globalID",
+    "eligibility": "Exclude union of this new panel query IDs and SSCD families only. Fitting/prior-query role exclusions govern new query sampling, not reference inference.",
+    "slab_rows": 32768,
+    "bitmap_bit_order": "little",
+    "recompute_count_and_hash_chain": true
+  },
+  "arithmetic": {
+    "source": "Inherited orderedFP64 original-source distances, exact source15 complete boundaries; same canonical repair guards.",
+    "mapped": "Inherited ordered distance/top251 and lex globalID ties. Single B250 reduction with complete mapped boundary mass. No alternate grouping for fractional source ties.",
+    "query": "Each endpoint qualified GPU64 FP32 unit coordinate context",
+    "reference_codec": "GPU256 unitFP32 -> NumPy FP16 -> FP32 decode, no renormalization",
+    "slow_source": "Retain exact complete repair; no presumption that new panel has zero slow rows."
+  },
+  "prospective_resources": {
+    "proposed_total_bytes": 314572800,
+    "components_MiB": {
+      "mapped": 144,
+      "source": 24,
+      "metadata": 24,
+      "query_metadata": 1,
+      "journal": 60,
+      "engineering": 32,
+      "score_and_audit": 7,
+      "transition": 8
+    },
+    "preferred_whole_seconds": 21600,
+    "maximum_whole_seconds": 36000,
+    "host_ceiling_bytes": 34359738368,
+    "GPU_ceiling_bytes": 32212254720,
+    "selection_host_ceiling_bytes": 8589934592,
+    "cost_policy": "One hard36000-second whole clock is frozen before engineering. Six hours is a measured target only, never an admission assumption. All engineering, selection, source, mapped, analysis, audit, failed attempts and transition time remain charged; no renewal and original campaign deadline remains binding.",
+    "stage_caps_proposal": {
+      "engineering": 1800,
+      "selection": 900,
+      "source": 8400,
+      "mapped": 24000,
+      "analysis": 300,
+      "audit": 120,
+      "transition": 480
+    },
+    "storage_proof": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-prep-v1/combined-storage-proof.json",
+      "sha256": "16bce27aac7defaa04bf0f216d71caedc53a218452c80071e2be0f0b3c5b802e"
+    },
+    "rotation_writer_proof": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-prep-v1/rotation-writer-proof.json",
+      "sha256": "0df2d18c087ac2dd44699bba633f09afce9897bd6d24f996289b5af4b23bd235"
+    },
+    "journal_policy": {
+      "nonempty_calls": 200000,
+      "records_per_call": 2,
+      "maximum_record_bytes": 148,
+      "mapped_ledger_maximum_bytes": 59200000,
+      "required_free_before_selection_bytes": 59200000,
+      "engineering_ledger_maximum_bytes": 2097152,
+      "header_receipt_maximum_bytes": 1048576
+    }
+  },
+  "mandatory_qualification": [
+    "All four fixed numeric/export/source identities and historical same-context projection/cast certificates; no historical effect-sign gate.",
+    "Exact original FP32 zero/reference context where available, scalar cast oracle inclsignedzero, strict-gap and long/fractional source/mapped boundary cases.",
+    "Fresh-process source search+band and mapped complete-state restoration, output identity/shape/firstslab parity; real controller dispatch and complete actual-shaped analysis consumer.",
+    "Complete all2304 fast and forced-slow cost/transfer/decode/serialization/checkpoint/journal forecasts and whole300MiB retained+transient full-writer proof."
+  ],
+  "descriptive_PQ": {
+    "status": "SEPARATE_DESCRIPTIVE_REBUILD_PREPARATION_ROOT_AUTHORIZED",
+    "family_membership": false,
+    "requires_same_new_query_panel_and_reference_bitmap": true,
+    "may_not_delay_or_modify_primary_endpoints": true,
+    "no_claim_of_retained_trained_codebook": true,
+    "codebook": "Prior codebook not retained; any separately declared comparator rebuilds exact fixed100K/settings, no query-dependent training/tuning.",
+    "proposal": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-source-pq-proposal-v2-fixed-rebuild/protocol-proposal.json",
+      "sha256": "7b71d4b1d433b920f77a6d417e38e2cc2bcf7ebc46762e449ad0b869c47c50b1"
+    },
+    "storage_proof": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-source-pq-storage-v1/price.json",
+      "sha256": "cce853bff9e6f2830e1070e68c206501b05b6a5fcdd17f56c73fad1dbd93cde0"
+    },
+    "separately_allocated_total_bytes": 58720256,
+    "not_funded_by_primary_300MiB": true,
+    "not_within_primary_36000s_clock": true,
+    "no_quality_gate_for_whether_comparator_runs": true
+  },
+  "scope": "Same eight source populations/fixedembedding only; no new semantic domain, ANN, human utility or seed population claim; any PQ estimate descriptive and separately scoped.",
+  "execution_status": "No root allocation, final protocol, grant, selected IDs or scientific execution authorized by this draft.",
+  "frozen_epoch": 1791310645.9958875
+}

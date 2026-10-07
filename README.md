@@ -11,6 +11,8 @@ This is a research repository, not a packaged release. Start with the
 
 ## Stored-embedding lens candidate
 
+The [October research overview](docs/EMBEDDING_LENS_RESULTS.md) connects the display, retrieval and clustering results to the available interfaces and remaining gaps.
+
 The separate [stored-embedding lens](docs/LENS_BUNDLE.md) provides native 2D/3D
 coordinates and frozen geometric cluster assignments for the qualified MONET
 1536D stored-embedding contract. The current v4 candidate also exposes a
@@ -23,7 +25,7 @@ preserve caller row IDs and include coordinate/cluster identity receipts. Resear
 assets are supplied separately; this path has no raw-image encoder or browser
 integration. The MiniLM text workflow below remains a separate model and contract.
 
-The October stored-embedding work also provides an opt-in [composite lens](docs/COMPOSITE_LENS.md), which combines 2D/3D display coordinates, 96D grouping and PCA192 retrieval. Additional qualified [residual](docs/RESIDUAL_PROJECTOR.md) and [affine](docs/AFFINE_PROJECTOR.md) retrieval projectors and a [reference codec](docs/REFERENCE_CODEC.md) are documented separately. The [matched retrieval/clustering study](docs/RETRIEVAL_CLUSTERING.md) and [native 3D neighbor-weight experiment](docs/NATIVE3_RECIPROCITY.md) explain their distinct quality evidence; these remain explicitly selected research options. The [full-corpus ANN comparison](docs/SAME_PANEL_ANN.md) closed incomplete and establishes no new serving advantage. A later [384D clustering comparison](docs/PCA384_CLUSTERING.md) finds higher source-neighbor agreement with lower resample stability on its exposed panel.
+The October stored-embedding work also provides an opt-in [composite lens](docs/COMPOSITE_LENS.md), which combines 2D/3D display coordinates, 96D grouping and PCA192 retrieval. Additional qualified [residual](docs/RESIDUAL_PROJECTOR.md) and [affine](docs/AFFINE_PROJECTOR.md) retrieval projectors and a [reference codec](docs/REFERENCE_CODEC.md) are documented separately. The [matched retrieval/clustering study](docs/RETRIEVAL_CLUSTERING.md) and [native 3D neighbor-weight experiment](docs/NATIVE3_RECIPROCITY.md) explain their distinct quality evidence; these remain explicitly selected research options. The [full-corpus ANN comparison](docs/SAME_PANEL_ANN.md) closed incomplete and establishes no new serving advantage. A later [384D clustering comparison](docs/PCA384_CLUSTERING.md) confirms higher source-neighbor agreement on a separate fresh 512-query panel, with slightly lower coverage and mixed resample stability. Its saved audit completed under an explicit time extension after the original one-hour study allocation was missed.
 
 ## Current result
 

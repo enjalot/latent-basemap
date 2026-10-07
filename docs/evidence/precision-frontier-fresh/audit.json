@@ -1,0 +1,1293 @@
+{
+  "PASS": true,
+  "all_four_slots": true,
+  "family2": {
+    "PASS": true,
+    "family_size": 2,
+    "source_count": 8,
+    "queries_per_source": 288,
+    "seed": 2026101655,
+    "draws": 10000,
+    "draw_sha256": "505cace1be48057d170a6cbccdcedfb0d758dbe79cd40c3d5dc0c98c639cc2ab",
+    "contrasts": {
+      "residual192_reference_fp16-pca192_reference_fp16": {
+        "estimate": 0.006944444444444442,
+        "family2_95": [
+          0.00567093460648148,
+          0.00833369502314817
+        ]
+      },
+      "residual96_reference_fp16-pca96_reference_fp16": {
+        "estimate": 0.02343749999999998,
+        "family2_95": [
+          0.021122685185185182,
+          0.02572374131944446
+        ]
+      }
+    },
+    "absolute": {
+      "residual192_reference_fp16": {
+        "source_macro": 0.9801215277777778,
+        "sourcewise": {
+          "cc12m": 0.9756944444444444,
+          "commoncatalog-cc-by": 0.9659722222222222,
+          "coyo": 0.9743055555555556,
+          "laion": 0.9796296296296296,
+          "megalith10m": 0.988425925925926,
+          "synthetic-flux-klein": 0.9798611111111113,
+          "synthetic-flux-schnell": 0.9891203703703704,
+          "synthetic-z-image": 0.9879629629629628
+        }
+      },
+      "pca192_reference_fp16": {
+        "source_macro": 0.9731770833333334,
+        "sourcewise": {
+          "cc12m": 0.9680555555555556,
+          "commoncatalog-cc-by": 0.9550925925925928,
+          "coyo": 0.9675925925925927,
+          "laion": 0.9750000000000001,
+          "megalith10m": 0.9819444444444445,
+          "synthetic-flux-klein": 0.9719907407407408,
+          "synthetic-flux-schnell": 0.9828703703703704,
+          "synthetic-z-image": 0.9828703703703705
+        }
+      },
+      "residual96_reference_fp16": {
+        "source_macro": 0.901244212962963,
+        "sourcewise": {
+          "cc12m": 0.8837962962962963,
+          "commoncatalog-cc-by": 0.8557870370370371,
+          "coyo": 0.8886574074074074,
+          "laion": 0.9090277777777778,
+          "megalith10m": 0.9064814814814814,
+          "synthetic-flux-klein": 0.9050925925925924,
+          "synthetic-flux-schnell": 0.9291666666666667,
+          "synthetic-z-image": 0.9319444444444444
+        }
+      },
+      "pca96_reference_fp16": {
+        "source_macro": 0.877806712962963,
+        "sourcewise": {
+          "cc12m": 0.8581018518518518,
+          "commoncatalog-cc-by": 0.8268518518518518,
+          "coyo": 0.863425925925926,
+          "laion": 0.8877314814814815,
+          "megalith10m": 0.8826388888888889,
+          "synthetic-flux-klein": 0.8868055555555556,
+          "synthetic-flux-schnell": 0.9064814814814817,
+          "synthetic-z-image": 0.9104166666666667
+        }
+      }
+    },
+    "no_seed_selection": true
+  },
+  "maximum_draw_absolute_difference": 2.7755575615628914e-17,
+  "bitmap": {
+    "eligible_rows": 103814446,
+    "excluded_rows": 2304,
+    "eligibility_chain": "b2e03304bdf8c96a186f50334929e6ef7ba5b2e102c7c8b94841dd398be5bc9e",
+    "query_ID_exclusion_replayed": true,
+    "family_exclusion_producer_certified": true
+  },
+  "source_saved_consistency": {
+    "saved_source_envelope_flags_replayed": true,
+    "forced_band_rows": 8,
+    "selected15_final_checkpoint_exact": true,
+    "raw_source_distance_replay": false
+  },
+  "mapped_saved_consistency": {
+    "residual192_reference_fp16": {
+      "strict_gap_rows": 2304,
+      "active_rows": 8,
+      "source_fast_rows": 2304,
+      "source_slow_rows": 0,
+      "exact_B_reconstruction": true,
+      "slow_source_mass_and_unretained_equal_mass_producer_certified": true
+    },
+    "pca192_reference_fp16": {
+      "strict_gap_rows": 2304,
+      "active_rows": 8,
+      "source_fast_rows": 2304,
+      "source_slow_rows": 0,
+      "exact_B_reconstruction": true,
+      "slow_source_mass_and_unretained_equal_mass_producer_certified": true
+    },
+    "residual96_reference_fp16": {
+      "strict_gap_rows": 2304,
+      "active_rows": 8,
+      "source_fast_rows": 2304,
+      "source_slow_rows": 0,
+      "exact_B_reconstruction": true,
+      "slow_source_mass_and_unretained_equal_mass_producer_certified": true
+    },
+    "pca96_reference_fp16": {
+      "strict_gap_rows": 2304,
+      "active_rows": 8,
+      "source_fast_rows": 2304,
+      "source_slow_rows": 0,
+      "exact_B_reconstruction": true,
+      "slow_source_mass_and_unretained_equal_mass_producer_certified": true
+    }
+  },
+  "array_identity": {
+    "query_ids": "6ec193ac79103b4b5d916fe87888d0a3e3ecdf1276becb3203805f8b00d1a2b1",
+    "query_sources": "eaf8b4619e09b8c6a8f3aa2cf3ebf5c6a3b1314543d12bc4b1385cf731590874",
+    "query_families": "9c5a9f3df6f694cdaefe52060c223908a6ae10a998f50f75812e29f309521585",
+    "source_query": "b2f518870846f2e7082361b49ea16cfacca68dce6ffc7ea74297b67a6728f241",
+    "source_neighbors": "9a191986d837ab1fc93fe1e639b9bb4c888de1752ac2f55562845cbdb7b635aa",
+    "source_distances": "aea9c5558a78c31cf395fd149fb1f965fa63b6b7c0085d2206e83d3d7bb1307b",
+    "source_boundary_counts": "620a64aea1857f4cfe2ae43eebdac5ef67e7b55841f231fac7024558fb8b72b5",
+    "B250": "b177695acc26c2f60b3df30063557a29289178a8ba77cb04e381680f4657b3c4",
+    "query_coordinates": {
+      "residual192_reference_fp16": "9fc8fc35e67bf0bacef9d0b6bfe98db6a0a6149984350aab80aacc506ae040e5",
+      "pca192_reference_fp16": "56a66adb7a7ab5f5bd6f4012a0acce2de1be864c7f46bfc6c26fc78579d703ef",
+      "residual96_reference_fp16": "c392a4cb1f05d4fe38eb30a84b7af8884c6f484fa31b9e5767a4eba8624ef25d",
+      "pca96_reference_fp16": "5edf627ff1021188252fc6436242dd5f341257d3a5f5ee7a787a61494b07657e"
+    }
+  },
+  "slow_source_fractional_summation_order_producer_certified": true,
+  "exhaustive_source_and_mapped_scan_producer_certified": true,
+  "no_new_distance_or_projection_replay": true,
+  "engineering_cost_replay": {
+    "PASS": true,
+    "independent_source_forecast_seconds": 8092.148195445388,
+    "independent_mapped_forecast_seconds": 22346.364027164396,
+    "remaining_forecast_seconds": 32238.512222609785,
+    "measurements_and_exhaustive_engineering_certificates_producer_certified": true
+  },
+  "canonical_work": {
+    "bytes": 0,
+    "head": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pairs": 0,
+    "calls": 0,
+    "seconds": 0.0,
+    "per_endpoint_query_pairs": {}
+  },
+  "closed_archives": {
+    "query": {
+      "binding": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/query/query-reserve.npz",
+        "sha256": "cbc4280cc1cdb3186a98c6e667e4164e0f90bf0da9d453883f71c18bd1f1cefa"
+      },
+      "members": {
+        "query_ids": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "query_sources": {
+          "dtype": "<U64",
+          "shape": [
+            2304
+          ],
+          "bytes": 589824
+        },
+        "query_sscd_families": {
+          "dtype": "|S16",
+          "shape": [
+            2304
+          ],
+          "bytes": 36864
+        }
+      }
+    },
+    "truth": {
+      "binding": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/truth.npz",
+        "sha256": "43f4bd433b6b759ee080522e36ea6e6c9a3f29387ccaffccc3da1a80c3ace8fe"
+      },
+      "members": {
+        "query_ids": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "neighbors": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            15
+          ],
+          "bytes": 276480
+        },
+        "squared_distances": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            15
+          ],
+          "bytes": 276480
+        },
+        "boundary_tie_count": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "source_top15_cutoff_squared_distance": {
+          "dtype": "float64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "source_top15_strict_less_count": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "source_top15_boundary_count": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "source_top15_mass_entirely_in_saved15": {
+          "dtype": "bool",
+          "shape": [
+            2304
+          ],
+          "bytes": 2304
+        },
+        "certified_top64": {
+          "dtype": "bool",
+          "shape": [
+            2304
+          ],
+          "bytes": 2304
+        }
+      }
+    },
+    "contributions": {
+      "binding": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/contributions.npz",
+        "sha256": "7a40cf43efb09943992e5ac1a668de71c13cbd6e21474cea652480d670bad8b4"
+      },
+      "members": {
+        "query_ids": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "query_sources": {
+          "dtype": "<U64",
+          "shape": [
+            2304
+          ],
+          "bytes": 589824
+        },
+        "B250": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            4
+          ],
+          "bytes": 73728
+        },
+        "primary_draws": {
+          "dtype": "float64",
+          "shape": [
+            10000,
+            2
+          ],
+          "bytes": 160000
+        }
+      }
+    },
+    "source_state": {
+      "binding": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/state-0.npz",
+        "sha256": "c0cb5e2eba8650c5701b9984a85fa56ee709c0e816c5c4ce2cb9490388083f4a"
+      },
+      "members": {
+        "g_d": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            64
+          ],
+          "bytes": 1179648
+        },
+        "g_i": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            64
+          ],
+          "bytes": 1179648
+        },
+        "safe": {
+          "dtype": "bool",
+          "shape": [
+            2304
+          ],
+          "bytes": 2304
+        },
+        "r_d": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            15
+          ],
+          "bytes": 276480
+        },
+        "r_i": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            15
+          ],
+          "bytes": 276480
+        },
+        "counts": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "active": {
+          "dtype": "int64",
+          "shape": [
+            8
+          ],
+          "bytes": 64
+        },
+        "upper": {
+          "dtype": "float64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "b_d": {
+          "dtype": "float64",
+          "shape": [
+            8,
+            15
+          ],
+          "bytes": 960
+        },
+        "b_i": {
+          "dtype": "int64",
+          "shape": [
+            8,
+            15
+          ],
+          "bytes": 960
+        },
+        "b_count": {
+          "dtype": "int64",
+          "shape": [
+            8
+          ],
+          "bytes": 64
+        }
+      }
+    },
+    "mapped_state": {
+      "binding": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/state-1.npz",
+        "sha256": "d3b7a995d6605d492babaa53ebdda61a9a8883e9e339c497bc13f8a31249a8de"
+      },
+      "members": {
+        "query_ids": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "query_sources": {
+          "dtype": "<U64",
+          "shape": [
+            2304
+          ],
+          "bytes": 589824
+        },
+        "source_query": {
+          "dtype": "float32",
+          "shape": [
+            2304,
+            1536
+          ],
+          "bytes": 14155776
+        },
+        "truth_neighbors": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            15
+          ],
+          "bytes": 276480
+        },
+        "truth_distances": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            15
+          ],
+          "bytes": 276480
+        },
+        "truth_boundary_count": {
+          "dtype": "int64",
+          "shape": [
+            2304
+          ],
+          "bytes": 18432
+        },
+        "unique_truth": {
+          "dtype": "int64",
+          "shape": [
+            34547
+          ],
+          "bytes": 276376
+        },
+        "seen": {
+          "dtype": "bool",
+          "shape": [
+            34547
+          ],
+          "bytes": 34547
+        },
+        "residual192_reference_fp16__d": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "residual192_reference_fp16__i": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "residual192_reference_fp16__query_coords": {
+          "dtype": "float32",
+          "shape": [
+            2304,
+            192
+          ],
+          "bytes": 1769472
+        },
+        "residual192_reference_fp16__cuts": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual192_reference_fp16__less": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual192_reference_fp16__equal": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual192_reference_fp16__active": {
+          "dtype": "bool",
+          "shape": [
+            2304
+          ],
+          "bytes": 2304
+        },
+        "residual192_reference_fp16__below_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual192_reference_fp16__equal_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual192_reference_fp16__B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual192_reference_fp16__lex_source_ID_B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca192_reference_fp16__d": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "pca192_reference_fp16__i": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "pca192_reference_fp16__query_coords": {
+          "dtype": "float32",
+          "shape": [
+            2304,
+            192
+          ],
+          "bytes": 1769472
+        },
+        "pca192_reference_fp16__cuts": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca192_reference_fp16__less": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca192_reference_fp16__equal": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca192_reference_fp16__active": {
+          "dtype": "bool",
+          "shape": [
+            2304
+          ],
+          "bytes": 2304
+        },
+        "pca192_reference_fp16__below_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca192_reference_fp16__equal_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca192_reference_fp16__B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca192_reference_fp16__lex_source_ID_B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual96_reference_fp16__d": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "residual96_reference_fp16__i": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "residual96_reference_fp16__query_coords": {
+          "dtype": "float32",
+          "shape": [
+            2304,
+            96
+          ],
+          "bytes": 884736
+        },
+        "residual96_reference_fp16__cuts": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual96_reference_fp16__less": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual96_reference_fp16__equal": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual96_reference_fp16__active": {
+          "dtype": "bool",
+          "shape": [
+            2304
+          ],
+          "bytes": 2304
+        },
+        "residual96_reference_fp16__below_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual96_reference_fp16__equal_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual96_reference_fp16__B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "residual96_reference_fp16__lex_source_ID_B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca96_reference_fp16__d": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "pca96_reference_fp16__i": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            251
+          ],
+          "bytes": 4626432
+        },
+        "pca96_reference_fp16__query_coords": {
+          "dtype": "float32",
+          "shape": [
+            2304,
+            96
+          ],
+          "bytes": 884736
+        },
+        "pca96_reference_fp16__cuts": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca96_reference_fp16__less": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca96_reference_fp16__equal": {
+          "dtype": "int64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca96_reference_fp16__active": {
+          "dtype": "bool",
+          "shape": [
+            2304
+          ],
+          "bytes": 2304
+        },
+        "pca96_reference_fp16__below_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca96_reference_fp16__equal_mass": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca96_reference_fp16__B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        },
+        "pca96_reference_fp16__lex_source_ID_B": {
+          "dtype": "float64",
+          "shape": [
+            2304,
+            1
+          ],
+          "bytes": 18432
+        }
+      }
+    }
+  },
+  "pid": 1285747,
+  "parent_pid": 1285746,
+  "executor_freeze_sha256": "7c9bfb585129c13d4e7b64d5cc1a1673a1fe0522985c2b03e7b8e8feedc2cbdd",
+  "code_sha256": {
+    "validate_controller.py": "e807b0eab7ec36d1899015471e57e841f521785b0ebee77b33299cf0851b3275",
+    "validate_writer.py": "9ab773b634ebf3958dce584978a2c86464471aec68dec82b564c47fd36b11853",
+    "admission.py": "efc723c98ac7c17929df34844aa7c308122e69c633646bb7b52bfd4d289f5238",
+    "common.py": "b2bc43e9f1644b0c2e8a38ea35005a501af487fe8b062f170f23c37519ec46bd",
+    "validate_admission.py": "8aeba0e64646d8151aaab5a2f489b25a6cb1ba3716605a0e93d07c620b87a1c9",
+    "archive.py": "350e71cddf1e03e65cd3d0fd07c3212952eb8810700d24e324c91a7fa3158b8f",
+    "run.py": "6ed24bbd5b2588504d9f1ec36266f5b7c3376562de4a0236458932d375d8184e",
+    "journal.py": "3cfcbf92485290e5556d19d692f9592e3f529824da53e956eefd081402a87384",
+    "artifact_checks.py": "120702b7086479280ec40e278cc3e23fdcbc9f6bac58325ccbe0e03daaa44545",
+    "prepare.py": "efca0e93ced83455a2e90393769d9a04ab15b61ed7a0b211065ab675b182e14b",
+    "controller.py": "3e034af8cc2c405b1d3bc77887ec64e579ae068b0bbf95fc32c3413924171824",
+    "math_audit.py": "53223b29b93107f24950cb90b4eb748130eaf7b407dfd7b60c317c50e25e452e",
+    "recovery_audit.py": "e8d0371ae80178b4ca55134f86cc0021c23da429286eab9c9566b505b0d3a239",
+    "validate_metadata.py": "8d5ba957a04c61a278da8763c6c8c0b47c9ffb4ad41dc48de8cf4556530ed1bb",
+    "process_guard.py": "97d33fd675a3c8ad4616315bf65622b2ac79c863fc9ae0441835daa8b90cb924",
+    "cost_checks.py": "40aa2b55f36718b1df9d7d8cdc465af3bdb6a25398cae3615e049e6a1b1e21a4",
+    "fixtures.py": "9df53224272f7f3e2c68b589802db9516a28f4a75ba56614dd567717c25dedb4",
+    "validate_consumer.py": "7c3a82a9a144dee4b4ec742056152881048eb74206e30bdd1cecdd381d9f6db8",
+    "validate_saved.py": "e532819288e148a85a2aaffd62731b39658a4e73e4cf15bf447f48bbfbbc5e65"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-v2-cost-finisher/freeze.json",
+    "sha256": "8c102653d2c4d3d473ea06196cf64e293ca7958ae6813d8671bf8e63e42b2194"
+  },
+  "ancestral_producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-v1/freeze.json",
+    "sha256": "971d751e96c552051f54203e63661a51b916d21918f6324db4b7e430d9e340ee"
+  },
+  "selector_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-selection-v3-query-bound/freeze.json",
+    "sha256": "2c1bb8e2fc62ac2719bad77a3e2e09684536563a13725761eb1b00faffa144c5"
+  },
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-prospective-protocol-v1.json",
+    "sha256": "2715bb1461f819e661ae69363d673da0b3c97740854a03995146242c1ab24106"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-saved-audit-release-v1/grant.json",
+    "sha256": "38985de9676dea36fcae2e7842510709065c6499b1f98faad426027b3a154918"
+  },
+  "inputs": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-saved-audit-release-v1/inputs.json",
+    "sha256": "1998d081db3b40efe597fb968c02c7cf767602fbfcadb4598db443d15f6f8d3a"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/saved-audit/audit/clock.json",
+    "sha256": "406a755e8fc639fc6f492ad54a433fa7f7b6a76726f6f53cdc9b7268f1e2f455"
+  },
+  "program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-program-clock-v1.json",
+    "sha256": "becd3ebe6cfb57cdc6926314daad5a759dbc7deee970b7cf51f4c2f6cba93dc1"
+  },
+  "metadata": {
+    "protocol": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-prospective-protocol-v1.json",
+      "sha256": "2715bb1461f819e661ae69363d673da0b3c97740854a03995146242c1ab24106"
+    },
+    "program_clock": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-program-clock-v1.json",
+      "sha256": "becd3ebe6cfb57cdc6926314daad5a759dbc7deee970b7cf51f4c2f6cba93dc1"
+    },
+    "manifest": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-endpoint-manifest-v1.json",
+      "sha256": "d4a4ddb9c784e23e856d2d3a373d3300f028af8870f7ab0627cdef7e13eb7e3f"
+    },
+    "source-cost/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/source-cost/terminal.json",
+      "sha256": "025b7d0d43f9851f05a7a81066f443bc86ec3b9b9eb3113abca893e70aef4917"
+    },
+    "source-cost/result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/source-cost/result.json",
+      "sha256": "28d981e2b855ee8c3d9b731e5f189f0482abe12c3efbe99b57c7207cdbd66071"
+    },
+    "source-cost/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-source-cost-release-v1/grant.json",
+      "sha256": "b9a5138892eafefa014eff0885fcd54e1cec229a68de0044c70791b4c4df2d44"
+    },
+    "source-cost/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/source-cost/absolute-clock.json",
+      "sha256": "3404dc9f62f07a0bf0df530cbc76a66507c86bd72958875a4b9ce5e9d2b262e4"
+    },
+    "source-cost/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-source-cost-release-v1/plan.json",
+      "sha256": "d628247c2c65e0bf87a8a34bbcb6f1c86855d263d4c6177db97f5b38a449de43"
+    },
+    "source-cost/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-source-cost-root-observation-v1.json",
+      "sha256": "4cdcedc7813bce846af49479e70de2acb88cbc6b37b74d1ba4f3ae363adc9515"
+    },
+    "source-cost/peer": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-independent-review-v1/review.json",
+      "sha256": "649187bf8159489d2a9424266bd54de16df56ccce272d4accc858ea931e4c3cd"
+    },
+    "source-cost/census": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-source-cost-release-v1/census.json",
+      "sha256": "d591a5d9d80b06b31745ca5e6330db3fd866407e6f77dd1ddef03a0a5fdf9e91"
+    },
+    "canary/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/canary/terminal.json",
+      "sha256": "afecb001a736d95fb1882496290c51574bd210d9927b7dab887f410fcc4edee2"
+    },
+    "canary/result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/canary/result.json",
+      "sha256": "bc8362cf0b2ec63120f5532b88ae375f76f8735be98e8bce92fab0fd3b1a8459"
+    },
+    "canary/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-canary-release-v1/grant.json",
+      "sha256": "211e91a71221724e9a9c82f6cc7f5f51cb5d88719b6ecf778c4792578be720a3"
+    },
+    "canary/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/canary/absolute-clock.json",
+      "sha256": "92748667bc7672cf302eba4f84c9188cd2c380970010cc8b88d9c4ae5d4631ec"
+    },
+    "canary/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-canary-release-v1/plan.json",
+      "sha256": "d7402ba44c9c9098f2bb35706af95ad1c509e0d9c6c30d7d7c91d826a37fe3d8"
+    },
+    "canary/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-canary-root-observation-v1.json",
+      "sha256": "f0b9b4a74393248cb352f364c6b551fb4d47e62a73360d2f680ac95d265b6091"
+    },
+    "canary/peer": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-independent-review-v1/review.json",
+      "sha256": "649187bf8159489d2a9424266bd54de16df56ccce272d4accc858ea931e4c3cd"
+    },
+    "canary/census": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-canary-release-v1/census.json",
+      "sha256": "4a1827170489805612efd4f4a4ada2baeda0a8311bfd1e09de1351e934ece879"
+    },
+    "cost/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost-finisher-v2/terminal.json",
+      "sha256": "f0756a86cb7e7bc9250955865a6061ed96e9e793cdbcbe8c1ea87df7962d7657"
+    },
+    "cost/result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost-finisher-v2/result.json",
+      "sha256": "994e0768e7da9c92982753000857b3972d628086acc51a2fab1382c3e2a1eb03"
+    },
+    "cost/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-finisher-release-v2/grant.json",
+      "sha256": "976251fd2bae9ff253797e7e55c15b4c9c14d32c2f91a6dee8a5c9d9075b9f4f"
+    },
+    "cost/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost-finisher-v2/absolute-clock.json",
+      "sha256": "25076dc9cea50c44efe2be214caa41a1207419a9f9f1aa95119a9642b9051ee1"
+    },
+    "cost/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-finisher-release-v2/plan.json",
+      "sha256": "f4b6f33592bc8837c6b88595c7304921946a491031fa562cc85e8e6cb5203fb9"
+    },
+    "cost/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-finisher-root-observation-v2.json",
+      "sha256": "c124f8bae4087c4ffeec706e7db872f7bbcbd3880d8032638932950181df2203"
+    },
+    "cost/peer": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-cost-recovery-independent-review-v2/review.json",
+      "sha256": "f499b702e7598a60f4afadc4d8f5129eee82ff9c859ba79a40a7d6b19283e8fe"
+    },
+    "cost/census": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-finisher-release-v2/census.json",
+      "sha256": "085534de48106f63e4543f2e95792902d2df4ec26305d2f6ecc911c4ffe0f58e"
+    },
+    "source/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/terminal.json",
+      "sha256": "485dcf40af58d1ace90d82157f50eeb139c085b4210ca1e4e01d14dfb7b9fe43"
+    },
+    "source/result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/result.json",
+      "sha256": "494f23c058b8d0a89319a4f3d33a2ac1b398b60e7580fa34b2b6d0c783e814fa"
+    },
+    "source/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-full-source-release-v2/grant.json",
+      "sha256": "c37459037a002fd6c86cdec6425bf154fe76ff1049e782d990b4d76767b6b239"
+    },
+    "source/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/absolute-clock.json",
+      "sha256": "b62c1524f47c8caf74687671d7804465c36921f458446ad800b5d6c5efb83543"
+    },
+    "source/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-full-source-release-v2/plan.json",
+      "sha256": "f9e5830313c5067ac2cef60040f5283b9550b76d62b42128d4a4b6e25c1ffc7e"
+    },
+    "source/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-full-source-root-observation-v2.json",
+      "sha256": "05920f90cf111ab96c384363944ab7866d0d5ae1ac5ee114a9b5823f6b513cf6"
+    },
+    "source/peer": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-cost-recovery-independent-review-v2/review.json",
+      "sha256": "f499b702e7598a60f4afadc4d8f5129eee82ff9c859ba79a40a7d6b19283e8fe"
+    },
+    "source/census": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-full-source-release-v2/census.json",
+      "sha256": "b1c70510b6f7765712f0eeb994f9df6792188eb6c284a46c4b0a9f43a1cefdbc"
+    },
+    "mapped/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/terminal.json",
+      "sha256": "12deef1fe92cdf1837dcb8f3b26ebc9b09d8f9b68c48cc2897ee0c4a2734cbc1"
+    },
+    "mapped/result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/result.json",
+      "sha256": "4a9f5b72298a727af3f9f1d30da49ead3aaa405ccf4809226688b0a42a2e4cc2"
+    },
+    "mapped/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-mapped-release-v2/grant.json",
+      "sha256": "4d35fff98c0f9089fcd72021d0b8937905a63a3f0bd548289984c26b67783013"
+    },
+    "mapped/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/absolute-clock.json",
+      "sha256": "f2596aa05ecc4524f10e5165b12301696e96e702befb8bb44a071f740237906e"
+    },
+    "mapped/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-mapped-release-v2/plan.json",
+      "sha256": "e1bf55a38b5f3741222cd7506444bc2d93aed7c5ca835d01c1a9a622b15aff1f"
+    },
+    "mapped/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-mapped-root-observation-v2.json",
+      "sha256": "77f8286bf541f9339c1aa0ecb87a1a1e6f3a43e39ec90fd726ffa0368af58676"
+    },
+    "mapped/peer": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-cost-recovery-independent-review-v2/review.json",
+      "sha256": "f499b702e7598a60f4afadc4d8f5129eee82ff9c859ba79a40a7d6b19283e8fe"
+    },
+    "mapped/census": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-mapped-release-v2/census.json",
+      "sha256": "f5b0c238c7b000462a30e5e29fffed181ce8ddf0f7ea0c6ffd815e086e975c48"
+    },
+    "score/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/terminal.json",
+      "sha256": "699f3ba5b8b6878160f6fe623f5bf4a573acd7b9f2ab920ffc3c844bde67c11e"
+    },
+    "score/result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/result.json",
+      "sha256": "563b16a2422eb533646560d0a3d6105d9badb3b7a9d2e62b81ea93a017ea4509"
+    },
+    "score/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-score-release-v2/grant.json",
+      "sha256": "9a64beb8d62c25f3cb655b0ad047bcd7b8259409322945b0d5282c4052d307b6"
+    },
+    "score/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/absolute-clock.json",
+      "sha256": "5c249ef7ab65e8261a9c89dfe3658a0d8170ed3f69685c50a4d261ecb634e2e3"
+    },
+    "score/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-score-release-v2/plan.json",
+      "sha256": "bbe96241cacb0840ffe57a54aea03aadeb65df4f72c062a2e5a82646716b8389"
+    },
+    "score/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-score-root-observation-v2.json",
+      "sha256": "268078a3039b468185db8780de6c248a1f18ff974ec77442499eef89293deb4b"
+    },
+    "score/peer": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-cost-recovery-independent-review-v2/review.json",
+      "sha256": "f499b702e7598a60f4afadc4d8f5129eee82ff9c859ba79a40a7d6b19283e8fe"
+    },
+    "score/census": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-score-release-v2/census.json",
+      "sha256": "e3906cd88b390090daa7116585b4c5796cfcbe6bc25001df6fe8e3b177f61add"
+    },
+    "engineering_clock": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-engineering-clock-v1.json",
+      "sha256": "4f2a6dc9351b3706ad99f490ac8b8c4a2d2a29a0cf67dd24af48d32a29b248d8"
+    },
+    "selection/peer": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-selector-query-bound-independent-review-v3/review.json",
+      "sha256": "e8ea9ac9eae0866d723f0b6684de4484c5aa88cb3c726fb6081d27ce08bce04e"
+    },
+    "selection_recovery": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-selection-v3-query-bound/selection-recovery.json",
+      "sha256": "8b1f93a0cdba5c362ce1cd7c1f54849d88e13513bf95e50554a5acfacd56fae2"
+    },
+    "selection_recovery/amendment": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-selection-reserve-recovery-amendment-v1.json",
+      "sha256": "25a61b9eeb5d19b15a061cce0b1e63b53bcf41796c930e0964b6338e055e8a1e"
+    },
+    "failed_selection/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-selection-root-failure-v2.json",
+      "sha256": "a3ef407aaad4732452e357666a2a2ddcd1fda807cc979c2bac95debc16017167"
+    },
+    "failed_selection/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-terminal.json",
+      "sha256": "ee6b6db32c8300a56d6448e52737ec3fff516094e20a53a7538fba510690ebe9"
+    },
+    "failed_selection/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-selection-grant-v2.json",
+      "sha256": "67da9b5dd40e916c2ae8c56dafa0bb7fac3e188926982723cce0b48ae9cd29a2"
+    },
+    "failed_selection/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v1/absolute-clock.json",
+      "sha256": "2382f35d7e2bc5f55dec6c3c370cfd9e9194dc09135236fd8b49a178baa679cb"
+    },
+    "failed_selection/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-selection-v2-cost-recovery/plan.json",
+      "sha256": "9fbb08ebb32477c09f3b14add0bb53eb79f8a66de5c0bccb40e4416e06c64aa3"
+    },
+    "failed_selection/candidate": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v1/fixed-candidate-pool.json",
+      "sha256": "62003ee9ac0a7d999ab8766c0e9f1915ea83672105a7e92b555ec0c3a2c43841"
+    },
+    "selection/candidate": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v3-query-bound/fixed-candidate-pool.json",
+      "sha256": "62003ee9ac0a7d999ab8766c0e9f1915ea83672105a7e92b555ec0c3a2c43841"
+    },
+    "seal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v3-query-bound/seal.json",
+      "sha256": "39da178535f669d66bfb44024ea921e23747953a62d56a31eb3d8e06ba5a1c6b"
+    },
+    "reference": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v3-query-bound/reference-contract.json",
+      "sha256": "ae28c9c7893bb0a6458fcd2842b219932aef8f2eab77ba82b3192bf89bc1b9ba"
+    },
+    "eligibility_certificate": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v3-query-bound/eligibility-certificate.json",
+      "sha256": "6311ce21a5e27b421360434586a234bdc14be95c611bb633fbfcbd5ef9706b47"
+    },
+    "exposed_qualification": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-engineering-certificate-v2/exposed-qualification.json",
+      "sha256": "095b53f02fd8bb378dadf57b0443229d745e566b94783c94a5a0051c3f85d0a3"
+    },
+    "cost_review": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-engineering-certificate-v2/cost-review.json",
+      "sha256": "5cfa1c8086c87c6920a7d41bb32cbe3f19e7ff82a38e97229564bdb16a4594cb"
+    },
+    "selection": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v3-query-bound/result.json",
+      "sha256": "b8768dd0b617303ab00e1a52a02e9949aae312293f7d166dfce12bfa56d094d1"
+    },
+    "selection_terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-v3-terminal.json",
+      "sha256": "53ad5837a3cc51c86f728d05f1fefcfc11179b4ccf33f93d9e6efbdcd77fcf43"
+    },
+    "selection_observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-selection-root-observation-v3.json",
+      "sha256": "938d6463d147d49bbffa116a2b651995543a194c246d48ddff0db0771bb51a4e"
+    },
+    "source/checkpoint": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/checkpoint.json",
+      "sha256": "bedc3001b8c009732ddf7055fda7d5f35881239e201729010cbaf10fd90d36ea"
+    },
+    "source/resume": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/fresh-process-resume.json",
+      "sha256": "cd376afb98138a67c5d5e68a9adf67e577e23a9e468c93f0b3ac6ca04e9c8555"
+    },
+    "mapped/checkpoint": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/checkpoint.json",
+      "sha256": "45ea7891d9ab6fac1f20ef521f271514563ea8077fe69149038db360a059b806"
+    },
+    "mapped/resume": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/fresh-process-resume.json",
+      "sha256": "4b0058652725844c15d613980d7392a6bfbaf26371ec994ed8fd0201ccfb3a14"
+    },
+    "cost_recovery": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-v2-cost-finisher/recovery-pins.json",
+      "sha256": "7ac004924b0fce4a58d90e2939bc60509d5f1b37bbe881bde68824a24d166fcf"
+    },
+    "cost_recovery/amendment": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-engineering-recovery-amendment-v1.json",
+      "sha256": "b13c131dc65c0acf65932959e95a3991e25022f9c5f598cdb8c874742687047f"
+    },
+    "failed_cost/terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost/terminal.json",
+      "sha256": "eab8d787f4f6d25828dd7af0643742b97e3c4894a02cc3a10a28b412131c689e"
+    },
+    "failed_cost/observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-root-failure-v1.json",
+      "sha256": "1ecda20831f3b54f6f6b72d67e3f5de416e6ee2fecb15270c5998060200b37d8"
+    },
+    "failed_cost/grant": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-release-v1/grant.json",
+      "sha256": "e17142aed15fe2275016250d0db3fd73609c56d9a09544189b7c66d9491ab664"
+    },
+    "failed_cost/clock": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost/absolute-clock.json",
+      "sha256": "9f8766a2a30689576064da9ef249608a234a1732acd3569c8838f5d8ecfa8779"
+    },
+    "failed_cost/plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-release-v1/plan.json",
+      "sha256": "a20e12eab4722af132e8157acdff1c99c1f25b6324d0c574980822b4c23013a2"
+    },
+    "cost/probe_certificate": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost-finisher-v2/probe-certificate.json",
+      "sha256": "c88a1253a03a4755c468999aad54ad096d0a9490e7b9b557a2d6358ceecce72c"
+    },
+    "failed_cost/window0": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost/window-0.json",
+      "sha256": "e3d8e855fceab992573a874123c493f72feef041a49bd9504aa098f81197adbc"
+    },
+    "failed_cost/window1": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost/window-18844847.json",
+      "sha256": "464cc2a154e7e3230c8c8a7c1652d682053b1c0e8b6e984e8854161d65c08f72"
+    },
+    "failed_cost/window2": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost/window-102816750.json",
+      "sha256": "cf336093ad6ce80e5a3ab79d2d6a6761c1bc33aab889957fa0252bb875dc4e6c"
+    },
+    "root_observation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-preaudit-root-aggregate-v1.json",
+      "sha256": "ac46efca92403c341eaacdda79c5be8280bded4ef2ed8cec4787f53fce356062"
+    },
+    "source_work_policy": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-v1/source-work-policy.json",
+      "sha256": "d48bbfeb7f90e25b727c4131bbb53e225cde2d6004958335a0e92349ca8a513f"
+    },
+    "journal_header": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/journals/mapped-source-work-ledger.header.json",
+      "sha256": "46116fa4bfb756ec10bc2750ed5d44b5334dd8cdf69c7fc0b852412c539d40c8"
+    }
+  },
+  "clock_summary": {
+    "source-cost": {
+      "start_epoch": 1791313833.5122154,
+      "deadline_epoch": 1791315619.0523615,
+      "terminal_epoch": 1791313958.7996035,
+      "wall_seconds": 125.28738808631897
+    },
+    "canary": {
+      "start_epoch": 1791314052.0660193,
+      "deadline_epoch": 1791315619.0523615,
+      "terminal_epoch": 1791314112.762866,
+      "wall_seconds": 60.69684672355652
+    },
+    "cost": {
+      "start_epoch": 1791315404.7138214,
+      "deadline_epoch": 1791315619.0523615,
+      "terminal_epoch": 1791315414.2454264,
+      "wall_seconds": 9.531605005264282
+    },
+    "full-source-truth": {
+      "start_epoch": 1791316141.1947858,
+      "deadline_epoch": 1791324525.4615605,
+      "terminal_epoch": 1791319392.9959188,
+      "wall_seconds": 3251.801132917404
+    },
+    "mapped": {
+      "start_epoch": 1791319580.9938786,
+      "deadline_epoch": 1791343571.057275,
+      "terminal_epoch": 1791324988.1152608,
+      "wall_seconds": 5407.121382236481
+    },
+    "score": {
+      "start_epoch": 1791325076.028373,
+      "deadline_epoch": 1791325372.2924278,
+      "terminal_epoch": 1791325077.5893772,
+      "wall_seconds": 1.5610041618347168
+    }
+  },
+  "failed_attempts": [
+    {
+      "terminal": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/exposed/cost/terminal.json",
+        "sha256": "eab8d787f4f6d25828dd7af0643742b97e3c4894a02cc3a10a28b412131c689e"
+      },
+      "root_observation": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-cost-root-failure-v1.json",
+        "sha256": "1ecda20831f3b54f6f6b72d67e3f5de416e6ee2fecb15270c5998060200b37d8"
+      }
+    },
+    {
+      "terminal": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/metadata/selection-terminal.json",
+        "sha256": "ee6b6db32c8300a56d6448e52737ec3fff516094e20a53a7538fba510690ebe9"
+      },
+      "root_observation": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-selection-root-failure-v2.json",
+        "sha256": "a3ef407aaad4732452e357666a2a2ddcd1fda807cc979c2bac95debc16017167"
+      }
+    }
+  ],
+  "limitations": [
+    "Exhaustive source distances, complete source boundary enumeration and mapped/reference search remain producer-certified; saved ranks, source weights and complete-band arithmetic are independently checked within identifiable bounds.",
+    "Unretained mapped equal-band source mass is producer-certified within independent slot/weight bounds; no raw distance, model, projection, source vector or reference-bank replay.",
+    "Query/family registered-role exclusion inherits the reviewed selector; saved IDs/families/counts/digests and common bitmap/ID exclusion are independently checked.",
+    "All10000 within-source shared family2 draws independently recomputed with multiplicity weights and exact draw-schedule digest;3e-14 summation-order tolerance only.",
+    "Eight-source historical-support-relative fresh panel; no unknown-history, semantic, pooled-seed or CPU-quality claim."
+  ],
+  "wall_seconds": 5.68808126449585,
+  "peak_RSS_bytes": 177491968
+}
