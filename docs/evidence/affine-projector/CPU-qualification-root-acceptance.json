@@ -1,0 +1,49 @@
+{
+  "PASS": true,
+  "status": "ROOT_ACCEPTED_ACTUAL_CPU_INFERENCE_QUALIFICATION",
+  "epoch": 1791339380.7790697,
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-observation-v1.json",
+    "sha256": "5ae7016c0f21f6567bea4944adf2d5ee5a0d6a929e967646d4c955049ddcf604"
+  },
+  "tool_session": 96502,
+  "CLI_exit_code": 0,
+  "completion_chunk": "b9297d",
+  "root_preparation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-preparation-review-v1.json",
+    "sha256": "ac4fdfed7ad1c89e2d790f5805c53f5ff925a9ff9b8ef4790265b7ededc753ff"
+  },
+  "independent_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-qualification-independent-review-v1/review.json",
+    "sha256": "22866abc03f8c55fad9f99e9471cf584b08f230ed76c61ee4ecfafa7ea21c636"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-projector-qualification-v1/freeze.json",
+    "sha256": "86c7a41a1ff0e1d378a64e25a119b2ed57457278080582a1e0ba1098bf719bb9"
+  },
+  "candidate_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-projector-preparation-v1/candidate-freeze-v1.json",
+    "sha256": "367e0c623e91c15da8c7f8e414c9ab1b27edf6c3409d7495266698741561cd45"
+  },
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/terminal.json",
+    "sha256": "16e37015a97d4fc778371e8f9ddcf0097e1a85e0a4b5962d5a683c43d5e00242"
+  },
+  "result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/result.json",
+    "sha256": "6cd5e52f51d8ab8a9a67bae69ec4614b640ee3167df19bcd7281e4615384f958"
+  },
+  "two_actual_fresh_processes": true,
+  "all_observed_PIDs_absent": true,
+  "wall_seconds_including_root_release": 18.569171667099,
+  "peak_tree_RSS_bytes": 666460160,
+  "inventory": {
+    "new_unique_bytes": 245743,
+    "logical_bytes": 2612989
+  },
+  "numeric_context": "Original affine CPU256 oracle, exact query/reference/FP16 decode/ID bytes across8sizes and two real257packet save/load copies; no CUDA initialization",
+  "quality_claim": false,
+  "GPU_coordinate_equivalence_claim": false,
+  "no_default_promotion": true,
+  "scope": "Exposed support256 rows expanded/reordered only; no fresh query selection, retrieval metric or serving latency measured."
+}

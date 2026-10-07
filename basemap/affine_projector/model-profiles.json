@@ -1,0 +1,13 @@
+{
+  "affine192_seed2026100657": {
+    "width": 192,
+    "model_seed": 2026100657,
+    "residual_sha256": "98d9186b2d6edb6446d5c21e9182607dbf41e327ca04ff389adb982f92347a84",
+    "PCA_sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d",
+    "source_provenance": {
+      "producer_freeze_sha256": "ec208169019478de625f976250a8976b1d641f396870517020f32718684462d4",
+      "saved_audit_sha256": "4ec82334b37e0880ae1b786e73074a75126e02ecda15325934c6c2e39870311e",
+      "root_acceptance_sha256": "45e7a7ac89e2660cd42d44c0edb7befdf6a0bdf8bd52155d71f32b45d95caa8e"
+    }
+  }
+}

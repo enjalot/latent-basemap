@@ -1,0 +1,162 @@
+{
+  "PASS": true,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-release-v1/grant.json",
+    "sha256": "c59571980e3678fb56c7f12b8d43d4cbb5f9e8265efe0373a5eb3efff58bb528"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/clock.json",
+    "sha256": "387cafeab98f1666ab47b549707f9fd37b9ba0028744a5513835fcb58d575a1c"
+  },
+  "executor_freeze_sha256": "86c7a41a1ff0e1d378a64e25a119b2ed57457278080582a1e0ba1098bf719bb9",
+  "code_sha256": {
+    "common.py": "f573b4bd9d3daf4807e454e5f4917259ad8e649fcf6f3aff7c15581361d619be",
+    "validate_guards.py": "b07d68e5edcf3fad352c2364112cb1bcd17f17c2a10c03aef59cda65be90eba8",
+    "validate_lifecycle.py": "058ea8ec10c06dc45d9b0c702082edd5e06ed93bd2e0bd158d3e64be16e6ae93",
+    "worker.py": "60ca00a0fcb5e5435c5610c7b0d1abfd8962872647eef1c8368bef83bde5a096",
+    "exercise.py": "ef7f84fcb9406d56dc3d693066204cc6be0020303df943926eba0e726e1a74b8",
+    "handoff.py": "c6642181dd07b7cf959ced9ace368f86efb8281555dc6a3b91714796a1eae9e0",
+    "controller.py": "e5af7329f22348a0a6ac01d5a7195b84785173ce8e02bbf02d88d3981aa8ff78",
+    "process_guard.py": "97d33fd675a3c8ad4616315bf65622b2ac79c863fc9ae0441835daa8b90cb924",
+    "validate_exercise.py": "b7509b792dc9b58fd184b7cf2e28194e296e2238435fd24a8805377a702079c1",
+    "validate_imports.py": "0c2f831a388026f71534d5dea9647cb4240c33d7044888167864d9b1137e5a10",
+    "bundles.py": "f8e36ec075cb5e40eded2a44b8ff694a353f5931b071f45fea40b3dcdcfd5a1e"
+  },
+  "candidate_import_root": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-projector-preparation-v1/checkout",
+  "integration_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-projector-preparation-v1/candidate-freeze-v1.json",
+    "sha256": "367e0c623e91c15da8c7f8e414c9ab1b27edf6c3409d7495266698741561cd45"
+  },
+  "candidate_files": {
+    "basemap/affine_projector/__init__.py": "dd9df029e229c1431020cc98905842b4ed7666d51a8ba4b018f05b375d0df550",
+    "basemap/affine_projector/model-profiles.json": "b4ebc348229d4b972676b4a77f23795a81ed6598512ca0cd6455038bdc6ea5d6",
+    "basemap/affine_projector/projector.py": "d0f22af1595e051b476db98f6f58fee3e0d5b0585a4635389d5c366063c286b3",
+    "basemap/affine_projector/reference_codec.py": "6ab309fd6cb7cf9216f862906baf08d80ee96f41a8e78926dd341d33311d989e",
+    "basemap/affine_projector/runtime-pins.json": "3d205f5e1250f75a181855b0d0fa29963035cc0bd7db165c4e6f584a50d23ac0",
+    "basemap/composite_lens/__init__.py": "861f023461d517f2a62bef5d94a8c1f314c4bdae35d704d722bbf1d51de1f2df",
+    "basemap/composite_lens/assignment.py": "b38faa5883dadb8cad658b5c5d1f77e5e810a3a241d8cf92cb4c61222ddd9c4a",
+    "basemap/composite_lens/composite.py": "da6ccb966d39691908b8e3fb1a828841715edaee66b067cc44abf7cfb08802d3",
+    "basemap/reference_codec/__init__.py": "8a25f88702c8469a6f15983bd0ddfafff61bb9256497fce7b8c7d172d97c292f",
+    "basemap/reference_codec/codec_lens.py": "eda6a23773eda5004f0720e398ea1d960990527260eb7c388fc04537cb587962",
+    "basemap/reference_codec/reference_codec.py": "fd54580a6c5bdc1aa5a0da15c33ec0899962ffa4a9953854f7b113fc53fc53d6",
+    "basemap/reference_codec/runtime-pins.json": "ddd6ec698ea2f5aa35a851b96d580a17b3cf9b17d2a95f22684bf075740e2043",
+    "basemap/residual_projector/__init__.py": "6934b0c8ba5d13d25b50011d018dd5a3439574f484cbcac85504555002ca0a0c",
+    "basemap/residual_projector/model-profiles.json": "c06ce9ade75696a33e6ac69f53914335d886ba70297bded9e196f333e5d67627",
+    "basemap/residual_projector/projector.py": "52378ede4cf78dedb75040ebca38f1ac5745ccf6ea7e4a4b6c97bd4c6d96f927",
+    "basemap/residual_projector/reference_codec.py": "e23165d6701906efc49211c596e461da0da95852d29249d17e06590a180bf5bc",
+    "basemap/residual_projector/runtime-pins.json": "23d9ab926d2c6e922a62f54109dbcbfe8e59afa9146e3d4618b81540dfdebbcf"
+  },
+  "runtime_context": {
+    "numpy": "2.4.4",
+    "torch": "2.11.0+cu128",
+    "scipy": "1.17.1",
+    "torch_threads": 4,
+    "interop_threads": 1,
+    "BLAS_threads": 1,
+    "device": "cpu",
+    "autocast": false,
+    "matmul_precision": "highest",
+    "padding": 256
+  },
+  "repeats": [
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/repeat-0.json",
+      "sha256": "c6aba766d82760174b982e6ed050ece159f6c43f4a33c9981cf2aeb6475a5cb8"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/repeat-1.json",
+      "sha256": "57192348aaba1f6064d06dc785c91ad8d7b234be5a727a0183414a6fff6dc2d1"
+    }
+  ],
+  "all_repeated_certificates_exact": true,
+  "certificates": {
+    "192": {
+      "records": {
+        "0": {
+          "query_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "reference_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "FP16_code_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "decoded_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "row_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "encoded_identity": "f2b67a8d701effcc5d97aca6174f573d6b8bc3f3de03e3632a278dfb8f713a16"
+        },
+        "1": {
+          "query_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8",
+          "reference_sha256": "748ee5f17f086532a10b54af82dc6c310b3cd20bc82d2c7b0540c99d23ecd5c8",
+          "FP16_code_sha256": "08715b09b298ccf51f706928beb7e0ad65c5af29318592bf858397b98f37fe3e",
+          "decoded_sha256": "1064e0d33148a6bbd558dc6d31477b888d88ab579173615543bf7185bdfe67c2",
+          "row_ids_sha256": "200d03443c462fc70efd1c123e94036a5dff198231ff658648898501bd3bb112",
+          "encoded_identity": "9e2e56ab33616dfe04bbd97a141f47d914ac1c3baf6756137ea8b5c747314f28"
+        },
+        "17": {
+          "query_sha256": "e33bd0d656ebdb59dfd1ef0a2ea22c0b0f76ad87f6ba81a2bc42bf69e5691232",
+          "reference_sha256": "e33bd0d656ebdb59dfd1ef0a2ea22c0b0f76ad87f6ba81a2bc42bf69e5691232",
+          "FP16_code_sha256": "8858ac93394f32dbfc17995438141f8bf5fcd62828a26fae4e9a9db785a41bae",
+          "decoded_sha256": "57e9d8eb2a9f8a620372dd39460c892af5740750dbb57692a546101ea40cf595",
+          "row_ids_sha256": "ecd434afc78b2a5d881c640baf0c0f048878bd092d03541eee59f4960e5759e8",
+          "encoded_identity": "8c39309dcfb8d0cfa2d2a8e7972e5d6b3ba4b4d943e449eb08dd17f861bf542a"
+        },
+        "64": {
+          "query_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e",
+          "reference_sha256": "e70ad6711735456afc1fd9af45be812e1506d44b6db91ec7068d1f7a2572ca5e",
+          "FP16_code_sha256": "6bf884c32638223a7fc48029002d5365bbf79f5fe5a9f6c9dc8c21cfb5eedbd8",
+          "decoded_sha256": "e5beb22d645b246fbad90d45dbcdc58664adfae58b766093dea5af69ed5bd124",
+          "row_ids_sha256": "57d5643394dd352bc7dcb47e9d785778e56b3148e80682866b0c68827900b337",
+          "encoded_identity": "2b2f32594c4760d1d9c476abcbe13562b2a1ef0e3441d200b72d25ad3f0d7856"
+        },
+        "255": {
+          "query_sha256": "94ffeace90549edcff564993f4648fa30f11a37dc9e4c989c1414eee767681c8",
+          "reference_sha256": "94ffeace90549edcff564993f4648fa30f11a37dc9e4c989c1414eee767681c8",
+          "FP16_code_sha256": "7f43685d65e4d27dbe0c604dac3ae619dabcbb50ed3f9898d7247f7459207b82",
+          "decoded_sha256": "d27f8d85ff2a8f2201191c653e039cd4d38ee48feea3a471ee3fa6e2ccf815f2",
+          "row_ids_sha256": "330f672c94de4ab91ca8d78c41333c6bbb74aea41fc28904945838d4cc23d2b8",
+          "encoded_identity": "961ca548c61beba8c2dd8f34c468e57be36f115c49fe9abb97b8401d8770caeb"
+        },
+        "256": {
+          "query_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26",
+          "reference_sha256": "d3f900366ce640ef0ba0335de23bc9f6f4f92e64ff9e3e80f121ce236e157b26",
+          "FP16_code_sha256": "bd76527a7bb0a3f49d105e0d50bd41ef9c3e9d377c0d9c1da58b4c37c54e2834",
+          "decoded_sha256": "eafe605bc6c393c439071245772ce18bd73d32b858379f3127bc80791cb4463b",
+          "row_ids_sha256": "c2a8b38a6ee38eb52c49259572d5a61db482b26cf49c6ebb55c1e540e938e280",
+          "encoded_identity": "da8629116b47bcd6846c11babff739b71a67abfa9cc88007983e55ea3e6796a6"
+        },
+        "257": {
+          "query_sha256": "2dc5e63af112fdaa79849a16f359ee60feea13f61d45d86b262fa295c7234e61",
+          "reference_sha256": "2dc5e63af112fdaa79849a16f359ee60feea13f61d45d86b262fa295c7234e61",
+          "FP16_code_sha256": "eae2ab288fd194c6b49c7c6077ab2880203de8b3e19a3a741bb3073d5242f6cf",
+          "decoded_sha256": "bca423338aa94c733ef2e45058b3d8945948c17b7d7b54c599f7f8d8206b9a90",
+          "row_ids_sha256": "b8b50464660924e31220c0242de4957e0b6fbfc31088904bcca5d71fea83f782",
+          "encoded_identity": "2b0f7c8e7347381d435b4c5132dad8168c5d02176566c35181e0a33b1505cad9"
+        },
+        "4096": {
+          "query_sha256": "c7ffc968340b2d91fd15a5c134b6ae34a9b3ef58a5f59e7d01dc03c9ba08f742",
+          "reference_sha256": "c7ffc968340b2d91fd15a5c134b6ae34a9b3ef58a5f59e7d01dc03c9ba08f742",
+          "FP16_code_sha256": "1e8b12df73921cec1f8ffd9bd4cb57d3371fc9e81c0a930c43d011987d7f4dd2",
+          "decoded_sha256": "0f329e5cd69820347d4d504808fcbdca79e7a529b260a37d8440041e32859a79",
+          "row_ids_sha256": "d2351d271f7024c81435ac683f6fb573083ae13f42017787af9c97c7c6ee18fc",
+          "encoded_identity": "7e462e34f7180e7611c0125f29c85f0369afb36428b3e841fbddb995c1756b63"
+        }
+      },
+      "coordinate_identity": "30d1654677c7f0491d657200d16bd0bbc4b1d728660a24b8e2a24736189e7a20",
+      "manifest": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/bundles/192/manifest.json",
+        "sha256": "125abc5490e1a418f785c387d01f361b83f42fe81fc39b60e1a0b9b431f83bf6"
+      },
+      "split_and_reverse_exact": true,
+      "portable257_packet_exact": true
+    }
+  },
+  "bundles": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/bundles.json",
+    "sha256": "733b4b430ae3008be2a52cd3eeb65f6224eaf16765441fbdae91784855bd3e87"
+  },
+  "inventory": {
+    "new_unique_bytes": 231679,
+    "logical_bytes": 2598925
+  },
+  "quality_claim": false,
+  "scope": "Pinned original producer functions executed CPU256; no archived GPU identity equivalence",
+  "controller_pid": 1590994,
+  "wall_seconds": 18.56577754020691,
+  "peak_tree_RSS_bytes": 666460160
+}

@@ -1,0 +1,38 @@
+{
+  "PASS": true,
+  "status": "ROOT_OBSERVED_CPU_QUALIFICATION_PASS",
+  "CLI_exit_code": 0,
+  "observed_epoch": 1791339347.665422,
+  "PIDs_absent": [
+    1590994,
+    1590995,
+    1591063
+  ],
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-release-v1/grant.json",
+    "sha256": "c59571980e3678fb56c7f12b8d43d4cbb5f9e8265efe0373a5eb3efff58bb528"
+  },
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/terminal.json",
+    "sha256": "16e37015a97d4fc778371e8f9ddcf0097e1a85e0a4b5962d5a683c43d5e00242"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/clock.json",
+    "sha256": "387cafeab98f1666ab47b549707f9fd37b9ba0028744a5513835fcb58d575a1c"
+  },
+  "result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/result.json",
+    "sha256": "6cd5e52f51d8ab8a9a67bae69ec4614b640ee3167df19bcd7281e4615384f958"
+  },
+  "inventory": {
+    "new_unique_bytes": 245743,
+    "logical_bytes": 2612989
+  },
+  "candidate_import_root": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-projector-preparation-v1/checkout",
+  "integration_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-projector-preparation-v1/candidate-freeze-v1.json",
+    "sha256": "367e0c623e91c15da8c7f8e414c9ab1b27edf6c3409d7495266698741561cd45"
+  },
+  "no_automatic_retry": true,
+  "quality_claim": false
+}

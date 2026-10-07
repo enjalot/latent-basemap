@@ -1,0 +1,39 @@
+{
+  "PASS": true,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-release-v1/grant.json",
+    "sha256": "c59571980e3678fb56c7f12b8d43d4cbb5f9e8265efe0373a5eb3efff58bb528"
+  },
+  "manifests": {
+    "192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/bundles/192/manifest.json",
+      "sha256": "125abc5490e1a418f785c387d01f361b83f42fe81fc39b60e1a0b9b431f83bf6"
+    }
+  },
+  "assets": {
+    "residual192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/affine192-mechanism-v1/affine192/residual-weights.npz",
+      "sha256": "98d9186b2d6edb6446d5c21e9182607dbf41e327ca04ff389adb982f92347a84",
+      "allowed_destinations": [
+        "bundles/192/residual.npz"
+      ],
+      "bytes": 1180950,
+      "device": 66309,
+      "inode": 168187782
+    },
+    "PCA192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+      "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d",
+      "allowed_destinations": [
+        "bundles/192/pca.npz"
+      ],
+      "bytes": 1186296,
+      "device": 66309,
+      "inode": 168184618
+    }
+  },
+  "inventory": {
+    "new_unique_bytes": 3862,
+    "logical_bytes": 2371108
+  }
+}
