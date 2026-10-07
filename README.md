@@ -23,7 +23,7 @@ preserve caller row IDs and include coordinate/cluster identity receipts. Resear
 assets are supplied separately; this path has no raw-image encoder or browser
 integration. The MiniLM text workflow below remains a separate model and contract.
 
-The October stored-embedding work also provides an opt-in [composite lens](docs/COMPOSITE_LENS.md), which combines 2D/3D display coordinates, 96D grouping and PCA192 retrieval. Additional qualified [residual](docs/RESIDUAL_PROJECTOR.md) and [affine](docs/AFFINE_PROJECTOR.md) retrieval projectors and a [reference codec](docs/REFERENCE_CODEC.md) are documented separately. The [matched retrieval/clustering study](docs/RETRIEVAL_CLUSTERING.md) and [native 3D neighbor-weight experiment](docs/NATIVE3_RECIPROCITY.md) explain their distinct quality evidence; these remain explicitly selected research options.
+The October stored-embedding work also provides an opt-in [composite lens](docs/COMPOSITE_LENS.md), which combines 2D/3D display coordinates, 96D grouping and PCA192 retrieval. Additional qualified [residual](docs/RESIDUAL_PROJECTOR.md) and [affine](docs/AFFINE_PROJECTOR.md) retrieval projectors and a [reference codec](docs/REFERENCE_CODEC.md) are documented separately. The [matched retrieval/clustering study](docs/RETRIEVAL_CLUSTERING.md) and [native 3D neighbor-weight experiment](docs/NATIVE3_RECIPROCITY.md) explain their distinct quality evidence; these remain explicitly selected research options. The [full-corpus ANN comparison](docs/SAME_PANEL_ANN.md) closed incomplete and establishes no new serving advantage.
 
 ## Current result
 

@@ -38,3 +38,5 @@ The optional [reference codec](REFERENCE_CODEC.md) encodes only PCA192 reference
 A later [retrieval-to-clustering study](RETRIEVAL_CLUSTERING.md) compares the 50K-fit PCA192 basis with fixed affine192 and MLP192 corrections. Neither prespecified clustering contrast resolves a gain on its exposed development panel. The study does not replace this composition's learned96 partition or its qualification.
 
 The later [native 3D reciprocal-neighbor experiment](NATIVE3_RECIPROCITY.md) did not resolve a gain in its fresh-cohort primary score and does not replace this composition's display weights or cluster bindings.
+
+The later [full-corpus ANN comparison](SAME_PANEL_ANN.md) closed incomplete. Exhaustive retrieval quality and qualified projection arithmetic therefore remain separate from an unestablished full-corpus index-serving advantage.

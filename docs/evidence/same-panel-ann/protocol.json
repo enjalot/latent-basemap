@@ -1,0 +1,424 @@
+{
+  "absolute_program_deadline_epoch": 1791379837.398795,
+  "actual_release_prerequisites": [
+    "All prior failed studies exact closed; native3 actual resource closure, scientific success not required.",
+    "Root prospectively freezes this six-context protocol and48MiB components.",
+    "Complete numeric/journal/JSON/cache/log/terminal/failure writer proof; immutable producer/auditor and independent reviews.",
+    "Root fresh census and explicit new48MiB allocation; no existing reservations inferred or changed.",
+    "All3 newly executed canaries pass unchanged factor2/worst-all-block forecast with new7200 stage and23400 whole caps.",
+    "Actual first start by07:00:37.398795UTC; absolute end13:30:37.398795UTC,20min publication reserve."
+  ],
+  "allocation": null,
+  "allocation_key": "same_panel_six_context_pq",
+  "authority": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/authority.json",
+    "sha256": "24369adae216c47c60984e98fcd418a19d9878da0a1b04b78b5408aad12732fa"
+  },
+  "canary": {
+    "all_queries": 2304,
+    "all_three_before_any_full": true,
+    "equations": {
+      "C": 1000000,
+      "E2E": "If disjoint timers proven: (sum_total_wall - sum_lookup_wall) + R*sum_lookup_wall over both rounds and all warmups; otherwise R*sum_total_wall. Equality comparison/bookkeeping included in total. No subtraction of speculative normalization costs",
+      "F": "Fixed setup + process starts + exact100K raw fit fetch/projection/IPC/indexfit + query-coordinate production for build process + fresh restore process model reload and query-coordinate production + fixed monitors. Record these named fields once; exclude work already included in complete extend/query/native loops.",
+      "R": "N/C, N exact admitted full reference count",
+      "all_counts": "No unmeasured dimension-ratio shortcut; all work loops and warmups have exact fixed counts; measured row-ratio lookup forecast can still fail actual caps, which remain hard.",
+      "extend": "E=N*max_over_all_canary_chunks(complete_chunk_seconds/actual_chunk_rows); include raw source fetch, projector, IPC, H2D, cuVS extend, synchronize, ID ledger, monitors and progress",
+      "fixed_fit": "Subcomponent of F only: exact100K raw fit fetch/projection/IPC/indexfit, no duplicate query/reload charge",
+      "full_each": "2*(F+E+serialize_native_restore+precomputed_lookup+E2E+measured_output_serialize_hash_fsync+all_unassigned_controller_overhead); add30s per-full closure reserve; require<=7200",
+      "precomputed_lookup": "R times complete measured build and restore query loops and their warmups; fixed query-coordinate production counted once per fresh process in F",
+      "remaining": "After all3NEWcanaries: sum(full_each)+source_credit_forecast+300audit+300transition <= unchanged new whole deadline-now and absolute finish cutoff-now",
+      "requests_per_endpoint_E2E": "2*2*36=144 measured requests plus4 warmups",
+      "requests_per_endpoint_per_precomputed_pass": "2*36=72 measured requests per pass, two passes build+restore, plus2 warmups per pass",
+      "serialize_native_restore": "R times sum complete serialize/hash/native membership/restore/hash loops, including process setup and model reload when not counted in F",
+      "serialized_bound": "S_hat=R*actual_canary_serialized_bytes (conservative fixed-overhead scaling); require S_hat+all_other_live_memfd_bounds<=16GiB",
+      "source_credit": "For each endpoint2*(source_slow_query_count*max16forced1515-ID conservative union_complete_seconds + complete_all2304_fast_credit + full_credit_writer/hash/fsync + scoring_setup); sum3 endpoints+30s<=300"
+    },
+    "fail_before_full": "Any stage/whole/campaign, globalRSS/memfd/GPU, host/disk floor or exact-context failure",
+    "fit_rows": 100000,
+    "forecast": "Factor2 complete measured component forecast; normalize by actual work counts only, not dimensionality ratio; fixed residual and each endpoint measured separately",
+    "include": [
+      "all3canaries actual elapsed",
+      "all3full endpoints",
+      "sourcecredit",
+      "saved audit",
+      "transition/cleanup",
+      "all warmups and parity comparisons"
+    ],
+    "measured_work": [
+      "full exact query context bridge",
+      "all100K fit coordinate production and index fit",
+      "prefix projection+IPC+extension",
+      "all2 precomputed contexts",
+      "all2 E2E contexts and bothrounds",
+      "serialization native all-membership freshprocessrestore",
+      "source-fast actual credit and fixed forced source-slow union probes",
+      "retained writer/hash/fsync throughput"
+    ],
+    "native_header": "Exact previously reviewed source26GiB and192D26GiB native membership derivatives; unchanged list/ID/bitmap traversal and binary/source identities.",
+    "new_actual_measurements_required": true,
+    "order": [
+      "source1536_PQ96",
+      "PCA192_reference_FP16_PQ96",
+      "residual192_seed2026100653_reference_FP16_PQ96"
+    ],
+    "references": 1000000,
+    "window_rows": 32768
+  },
+  "clock_policy": "First grant null program_clock creates new23400-second clock, deadline=min(start+23400,absolute13:30:37.398795UTC,campaign deadline). All later grants exact same clock. Every prior study/clock/failure remains closed and immutable; no retry or renewal.",
+  "coexistence": {
+    "actual_cache_environment": "CUDA_CACHE_PATH,CUPY_CACHE_DIR,TRITON_CACHE_DIR,TORCH_EXTENSIONS_DIR,TMPDIR,TMP,TEMP,XDG_CACHE_HOME all under charged cache/<endpoint>; CUDA_CACHE_DISABLE=1, PYTHONDONTWRITEBYTECODE=1. Directory and unexpected cache growth monitored. No external uncharged temp path.",
+    "cache_policy": "CUDA_CACHE_DISABLE=1; precompiled native checker; cap all residual caches2MiB per endpoint inside6MiB; all logs1MiB combined; no JIT build during actual phase. Cache growth may fail admission/execution; no inferred zero-cache guarantee.",
+    "combined_memfd_includes": [
+      "serialized index",
+      "two coordinate slots",
+      "eligibility bitmap",
+      "canary returned/restore/credit archives",
+      "canary query and fit buffers if memfd backed",
+      "IPC control payloads"
+    ],
+    "failed_partial": "Retain and fail; no automatic retry or deletion",
+    "index_count_max": 1,
+    "journal_contract": {
+      "actual_union_max_IDs": 515,
+      "all_rows_and_probes_max_bytes": 1781760,
+      "begin_record_bytes": 160,
+      "canary_forced_probes_per_endpoint": 16,
+      "component_bytes": 2097152,
+      "end_record_bytes": 96,
+      "forced_probe_IDs": 1515,
+      "maximum_calls_per_endpoint": 2304,
+      "no_dropped_records": true
+    },
+    "metadata_contract": {
+      "audit_includes_all_outputs_and_failures": true,
+      "failed_partial_retained": true,
+      "maximum_single_JSON_bytes": 655360,
+      "serialization": "Lossless compact JSON; all3169 potential extension chunks retained in result and measurement; no record pruning. Exact full envelopes and retained duplicate lists proven before freeze.",
+      "shared_terminal_reserve_per_group_bytes": 65536,
+      "single_generation_archives": true
+    },
+    "metadata_subcomponents_bytes": {
+      "bounded_logs": 1048576,
+      "cache_and_temp": 6291456,
+      "metadata_including_all_terminals": 4194304,
+      "saved_audit_all_outputs": 2097152
+    },
+    "no_disk_index_or_coordinate_bank": true,
+    "per_endpoint_cache_and_log_bytes": {
+      "cache_and_temp": 2097152,
+      "logs": 349525
+    },
+    "private_RSS_includes": [
+      "all process trees",
+      "fit/raw/normalized/coordinate buffers",
+      "serialization temporaries",
+      "all request outputs",
+      "native checker and descendants"
+    ],
+    "successful_partial": "fsync then same-inode rename; no archive rewrite"
+  },
+  "context_selection": {
+    "fixed_before_any_ANN_quality_read": true,
+    "reason": "Prior minimum and maximum search budgets8/128 at batch64; no tuning or adaptive context selection",
+    "scope_exclusions": [
+      "batch1 timing",
+      "probe32",
+      "complete18-context frontier",
+      "new independent panel",
+      "inferential quality family"
+    ]
+  },
+  "contexts": [
+    {
+      "batch_size": 64,
+      "k": 250,
+      "nprobe": 8
+    },
+    {
+      "batch_size": 64,
+      "k": 250,
+      "nprobe": 128
+    }
+  ],
+  "feasibility": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-feasibility-v1/feasibility.json",
+    "sha256": "d8e1a07effbf04a9031796a77f26bbd39a5d058b98ba27c10400e0563eaece0c"
+  },
+  "final_implementation_review_required": "Proof modules are not execution authority. Complete executor, saved auditor, native identities, resource guards and actual lifecycle/consumer fixtures require independent/root reviews before any launch.",
+  "final_integration_reserved_seconds": 1200,
+  "first_phase_latest_start_epoch": 1791356437.398795,
+  "fit": {
+    "IDs_archive": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/ann-frontier-v1/ids.npz",
+      "sha256": "62b87d4b2239750d2d34bde736b5a5a63bdaf76a7dabb4049822210dc66d5fac"
+    },
+    "member": "index_fit_ids",
+    "no_new_sampling": true,
+    "no_tuning": true,
+    "rows": 100000
+  },
+  "fixed_order": [
+    "source1536_PQ96",
+    "PCA192_reference_FP16_PQ96",
+    "residual192_seed2026100653_reference_FP16_PQ96"
+  ],
+  "index_params": {
+    "add_data_on_build": false,
+    "codebook_kind": "subspace",
+    "conservative_memory_allocation": true,
+    "force_random_rotation": false,
+    "kmeans_n_iters": 20,
+    "kmeans_trainset_fraction": 1.0,
+    "max_train_points_per_pq_code": 512,
+    "metric": "sqeuclidean",
+    "n_lists": 1024,
+    "pq_bits": 8,
+    "pq_dim": 96
+  },
+  "native_allocator_amendment": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-native-allocator-amendment-v1.json",
+    "sha256": "3fea414ba400526c6f653928fae517d2db01c8bacf22fa8262c10330f30cacd5"
+  },
+  "no_actual_execution_authorized": true,
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1",
+  "panel": {
+    "coordinate_bridge": "Source1536 normalized query matrix bytes match accepted source result identity.query_normalized_sha256; latent exact named member and member inventory/dtype/shape/hash match accepted mapped checkpoint plus manifestd4a4ddb9. No effect estimates consumed as a gate.",
+    "endpoint_manifest": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-endpoint-manifest-v1.json",
+      "sha256": "d4a4ddb9c784e23e856d2d3a373d3300f028af8870f7ab0627cdef7e13eb7e3f"
+    },
+    "late_bind": [
+      "primary_ROOT_ACCEPTED",
+      "primary_audit",
+      "primary_checkpoint",
+      "primary_checkpoint_member_inventory",
+      "CPU_quality_ROOT_ACCEPTED",
+      "all_prior_PQ_failure_closures",
+      "native3_resource_closure"
+    ],
+    "primary_coordinate_members": {
+      "pca192_reference_fp16": "pca192_reference_fp16__query_coords",
+      "residual192_reference_fp16": "residual192_reference_fp16__query_coords",
+      "source1536": "source_query"
+    },
+    "queries": 2304,
+    "queries_per_source": 288,
+    "references": "Exact same union-family-excluded eligibility bitmap and source15 truth as source-PQ; all member identities checked",
+    "selection": "Current accepted precision-frontier selection-v3 seal; no new sampling",
+    "source_identity_bridge": "accepted audit artifact_checks.array_identity.source_query equals source result.identity.query_normalized_sha256 and mapped result.identity.source_query_sha256; compare raw-source request normalization to exact accepted checkpoint source_query",
+    "sources": 8
+  },
+  "primary_protocol_unchanged": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-prospective-protocol-v1.json",
+    "sha256": "2715bb1461f819e661ae69363d673da0b3c97740854a03995146242c1ab24106"
+  },
+  "prior_studies_closed": [
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-source-pq-failure-root-acceptance-v1.json",
+      "sha256": "7fd67859d8ade034e74b810ed29122acf7483737ff7d1df23fe5052368993605"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-failure-root-acceptance-v1.json",
+      "sha256": "52d8c172c0503c060a782e22cbf7700db971b6975fa4b4af41618e4763f13a63"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-followup-failure-root-acceptance-v1.json",
+      "sha256": "cc2d16f69ebcaadf58eec9a54f986d848a3ae45221e81a6267a555e5bb93658f"
+    }
+  ],
+  "priority": "Native3 completes and all writes/lanes close first. Prepare without delaying native3. Stop if proofs/admission are not ready by07:00:37.398795UTC.",
+  "proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-v1/protocol-proposal.json",
+    "sha256": "c0638700124ae32ed9e4daf06821fa50c30babbe2dac012d8bb882355e11918e"
+  },
+  "quality": {
+    "query_policy": "GPU64 FP32; genuine one-valid-row padded64 independently qualified",
+    "reference_policy": "GPU256 unit FP32\u2192NumPy FP16\u2192FP32 decode, no renormalization for latent fit/references",
+    "returned_ID_dtype": "uint32 only after int64 range and roundtrip validation; native index IDs int64",
+    "scope": "Six descriptive endpoint/context pairs; no new bootstrap, family or quality selection",
+    "source_credit": "Actual returned250 IDs; exact same source15 fractional weights; complete canonical union up to515 IDs per endpoint/query for source-slow rows; independent saved replay"
+  },
+  "request_protocol": {
+    "clock": "perf_counter_ns; explicit GPU stream synchronization; total includes complete RPC boundaries",
+    "component_policy": {
+      "external_IPC_transfer": "Only transfer outside the qualified projector call; no double charging internal transfers",
+      "latent_source_normalization": "NOT_APPLICABLE placeholder0, never reported as measured zero normalization; normalization is inside qualified_projection aggregate",
+      "lookup": "Measured contiguous cuVS search block with explicit completion synchronization; separating it from total is valid only with exclusive GPU token and disjoint timers",
+      "nonseparable": "If timed separation cannot be proved, use complete request-loop full/canary row-ratio scaling for admission instead",
+      "qualified_projection": "One unmodified models.predict/reference call: includes normalization, centered PCA/residual, internal D2H/unit normalization/H2D; no rerun solely to attribute costs",
+      "source_qualified_projection": "NOT_APPLICABLE placeholder0",
+      "unattributed_wall": "Total minus sum disjoint active components; require nonnegative up to declared clock precision; do not call it model work"
+    },
+    "components": [
+      "raw_fetch",
+      "source_normalization",
+      "qualified_projection_including_norm_internal_transfers",
+      "external_IPC_transfer",
+      "lookup",
+      "result_materialization",
+      "total_wall",
+      "unattributed_wall"
+    ],
+    "components_may_overlap": false,
+    "endpoint_order": [
+      "source1536_PQ96",
+      "PCA192_reference_FP16_PQ96",
+      "residual192_seed2026100653_reference_FP16_PQ96"
+    ],
+    "exact_gate": {
+      "actual": "All2304 per-endpoint batch64 FP32 coordinates exactly equal accepted named primary checkpoint members; retain inherited independent padded-one-row coordinate qualification as an untimed engineering gate, with its entire cost charged. No batch1 lookup or latency distribution.",
+      "batch64": "All2304 coordinates exact as well",
+      "exposed": [
+        "zero and signed-zero",
+        "split",
+        "reorder",
+        "duplicates",
+        "tails",
+        "all normalization/model stages"
+      ],
+      "failure": "Preserve and abort comparator admission; never substitute cohort-amplified latency",
+      "same_index_returns": "Each measured E2E request IDs and FP32 distances byte-identical to same-context precomputed index results"
+    },
+    "excluded": [
+      "image encoder",
+      "network transport outside local IPC",
+      "browser/UI"
+    ],
+    "latent_request": "64 actual raw rows; unchanged normalization/PCA/residual/final normalization; D2H/IPC/H2D; lookup; D2H/materialization",
+    "loop_order": [
+      "endpoint",
+      "round",
+      "batch64",
+      "nprobe8_then128",
+      "original_query_order"
+    ],
+    "no_query_coordinate_cache_in_measured_path": true,
+    "rounds": 2,
+    "source_request": "64 actual raw rows; source normalization; H2D; lookup; D2H/materialization",
+    "total_authoritative": true,
+    "warmup": {
+      "cache_scope": "No application coordinate cache in E2E path. OS page cache, GPU hardware caches and library caches are uncontrolled; no cold-cache claim.",
+      "end_to_end": "Exactly one first request per context per round, measured and charged outside retained distributions; same complete path without an application coordinate cache",
+      "no_adaptation": true,
+      "precomputed": "Exactly one first request per context before build-query run and again before restored-query run"
+    }
+  },
+  "resources": {
+    "available_host_headroom_bytes": 17179869184,
+    "canary_seconds_each": 300,
+    "component_caps_bytes": {
+      "audit": 2097152,
+      "cache": 6291456,
+      "journals": 2097152,
+      "logs": 1048576,
+      "metadata": 4194304,
+      "numeric": 34603008
+    },
+    "conservative_RSS_plus_memfd_bytes": 34359738368,
+    "full_seconds_each": 7200,
+    "journal_bytes": 2097152,
+    "maximum_coordinate_stream_slots": 2,
+    "metadata_cache_logs_audit_bytes": 13631488,
+    "numeric_bytes": 34603008,
+    "process_tree_RSS_bytes": 17179869184,
+    "retained_bytes": 50331648,
+    "saved_audit_seconds": 300,
+    "source_credit_seconds": 300,
+    "stream_rows_per_slot": 32768,
+    "transition_cleanup_seconds": 300,
+    "unique_memfd_bytes": 17179869184,
+    "whole_GPU_bytes": 32212254720,
+    "whole_seconds": 23400
+  },
+  "root_frozen_epoch": 1791348005.8581407,
+  "root_protocol": null,
+  "root_review": "Six predeclared endpoint/context pairs, exposed panel, fixed low/high probes; all prior closed programs remain immutable.48MiB ceiling subject to complete writer proof and future explicit allocation. Native3 priority and absolute start/finish cutoffs enforced. No quality-driven tuning or full-frontier claim.",
+  "runtime": {
+    "GPU_scheduling": "Synchronized serialized projection/index/restore tokens; no simultaneous producer GPU work",
+    "allocator_caps_GiB": {
+      "cuvs_pool": 22,
+      "global_device_all_processes": 30,
+      "native_phase_max": 26,
+      "torch_allocated_plus_reserved": 4
+    },
+    "cuvs_python": "/data/latent-basemap/cuml-env/bin/python",
+    "environments_unchanged": true,
+    "lease": "One root exclusive inherited FD/token for projector, indexer and native child",
+    "main_python": "/home/enjalot/code/latent-basemap/.venv/bin/python",
+    "mutable_stream_code": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-prospective-evidence-v1/stream.py",
+      "sha256": "1685a0bf7f0941e6ac2e7016e155f381344886fdba50d4adb7201e10ab9de65e"
+    },
+    "native_phase": "All projector/indexer GPU children exit and are observed absent before native audit of retained sealed serialized-index memfd; then a fresh indexer and projector restore. Parent retains lease/FD. Charge all model/index reload and process setup.",
+    "no_CUDA_IPC": true,
+    "qualified_projector": {
+      "BLAS_threads": 1,
+      "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+      "TF32": false,
+      "Torch_interop_threads": 1,
+      "Torch_threads": 4,
+      "autocast": false,
+      "deterministic_algorithms": true,
+      "dispatch": "Exact models.load/predict/reference dispatch and transitive frozen control_models/residual192_projection helpers; isolated process module paths",
+      "float32_matmul_precision": "highest",
+      "freeze": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-v2-cost-finisher/freeze.json",
+        "sha256": "8c102653d2c4d3d473ea06196cf64e293ca7958ae6813d8671bf8e63e42b2194"
+      },
+      "input": "Raw stored FP16 decoded FP32 rows; never pre-normalize in cuVS and normalize again",
+      "module": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-v2-cost-finisher/models.py",
+        "sha256": "81c2941578bd44a569df5b5dc1709f2e5243ae24a05f820b576faa1ecb5d70d9"
+      }
+    },
+    "stream": {
+      "ACK": "Consumer synchronizes actual cuVS stream and entire CUDA device after H2D+extend/search before ACK/GPU token return. Producer synchronizes before transferring ownership.",
+      "IDs_dtype": "<i8",
+      "certificate": [
+        "endpoint",
+        "role",
+        "sequence",
+        "IDs_order_digest",
+        "shape",
+        "dtype",
+        "coordinate_bytes_digest",
+        "predecessor_chain"
+      ],
+      "dimensions": 192,
+      "dtype": "<f4",
+      "header_max_bytes": 4096,
+      "mutable_ring": "Not sealed; producer-write/consumer-verify/ACK ownership; no overwrite before completed H2D",
+      "ordering": "Fit and query follow exact supplied ID order (not required monotone); references ascending bitmap member order. Per-role reference chain and request IDs independently bound.",
+      "rows_per_slot": 32768,
+      "slot_bytes": 25432064,
+      "slots": 2,
+      "total_bytes": 50864128
+    },
+    "synchronized_call_site_code": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-prospective-evidence-v1/handoff.py",
+      "sha256": "045f64c7a5157743a60298c5063844bed321477ed9245604f38e29e4019ae955"
+    },
+    "synthetic_transport_proof": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-prospective-evidence-v1/stream-validation.json",
+      "sha256": "3b38ecd2af09287dc2af1ac25d03a671ecafa07c3e59c39e01155b8c616122f0"
+    }
+  },
+  "scientific_ancestor": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-prospective-protocol-v1.json",
+    "sha256": "3739ffdbc1300443fec32b109f00677fd877d440b4097674e5c5d54a4ba99dae"
+  },
+  "scope_ancestor": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-followup-prospective-protocol-v1.json",
+    "sha256": "89bb4829729569a1d8aac4c655f7d6fa61f857acfff76cd8bb7288e2ee8df759"
+  },
+  "source_failure_prerequisite_amendment": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-latent-pq-source-failure-prerequisite-amendment-v1.json",
+    "sha256": "9c1e613e93f6e6c1aa04c91f441ad2db7021bdb68ae1c80162203581b8aca2f2"
+  },
+  "source_recipe_ancestor": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-source-pq-v1/plan.json",
+    "sha256": "0b0425b15592927bb8167b25243fee7b7805bc170b1997130f4e1c3950a2cabc"
+  },
+  "status": "ROOT_FROZEN_PROSPECTIVE_PROTOCOL_NOT_EXECUTION_AUTHORITY"
+}
