@@ -28,6 +28,10 @@ Usage: monet_download_complement.py [WORKERS=4] [--finalize]. Resumable; re-run 
 local concatenation only (auto-runs once all shards are fetched).
 """
 import json, sys, time, random
+try:
+    from .monet_downloader_guard import completed_eviction, require_staging
+except ImportError:  # direct-script invocation
+    from monet_downloader_guard import completed_eviction, require_staging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import numpy as np
@@ -109,7 +113,10 @@ def _fetch_one(gi, path):
 
 
 def finalize(shuffle, n_pool):
+    if completed_eviction(OUT):
+        return json.loads((OUT / "manifest.json").read_text())["clip"]["n_rows"]
     complement = shuffle[n_pool:]
+    require_staging(OUT, n_pool, len(complement))
     counts = np.array([int(np.load(OUT / "clip" / f"{n_pool+j:05d}.f32.npy", mmap_mode="r").shape[0])
                        for j in range(len(complement))], dtype=np.int64)
     offsets = np.zeros(len(complement) + 1, dtype=np.int64); offsets[1:] = np.cumsum(counts)
@@ -152,6 +159,7 @@ def finalize(shuffle, n_pool):
 
 
 def main():
+    if completed_eviction(OUT): return 0
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     workers = int(args[0]) if args else 4
     OUT.mkdir(parents=True, exist_ok=True); (OUT / "clip").mkdir(exist_ok=True); (OUT / "light").mkdir(exist_ok=True)
