@@ -1,0 +1,13 @@
+{
+  "parent": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/residual-teacher-preflight-code-v1",
+  "files": {
+    "common.py": "69cbb2cefd4e6d74818a3cb2a0b9b32c44f45dc585756c1690fa979b445464b2",
+    "model.py": "d51650775188016925ef26e1d2efea13149a680d5e4e29b3b5d0d91231474c30",
+    "worker.py": "833c87632f683547ff20f70835a13bdc031690a48888c86dbfb56d1f24ae0762",
+    "watch.py": "b0d9830ebff7f356190b6e3f1687a4d5dc43d6d9babd30f42ca26462178a9e09",
+    "gpu.py": "0721a7fa65612bdfe6bd96b11841ac79a8905e8af4e637d542ee0ea9e2cec8bc",
+    "gpu_watch.py": "e50210d8396b1ac30a24f62934941ec8f05af2bdd4822a47c1dc67dc54a68deb",
+    "safe_gpu_lease.py": "1de5800db02369078496214b178565014161f60a26b2b05ad4b4010c04cd11ca",
+    "totalcap.py": "1c7fbdd4a4413ffbabd2524be015f30e5a73c1cd1885b758539cb8c50f544564"
+  }
+}

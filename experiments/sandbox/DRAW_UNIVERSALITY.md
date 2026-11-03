@@ -1,5 +1,7 @@
 # Substrate-draw universality (owner-approved 2026-08-30)
 
+> **Interpretation correction, October 27, 2026:** The results below are historical. Their similar average FFR scores do not establish nearly identical geometry or complete coverage. SciPy Procrustes normalizes total squared radius to one; its raw mean point deviation shrinks with panel size. The stored MiniLM disparities instead imply RMS aligned residuals of 68–89% of reference RMS radius. The three-draw versus two-seed comparison is descriptive, and the legacy score/identity checks have narrower scope than the current benchmark. See the [dated reassessment and source audit](../../../latent-labs/research/reviews/2026-10-27-basemap-draw-universality-reassessment.md) and [Universality and Capacity plan](../../../latent-labs/guides/plan-basemap-universality-capacity-20261027.md). Original results remain unchanged below.
+
 ## Question
 A1's cross-scale head audit used NESTED heads (2M ⊂ 6.25M etc.), so it measured EXTRAPOLATION, not
 draw variance. This is the first INDEPENDENT-DRAW comparison: three disjoint composition-matched 2M

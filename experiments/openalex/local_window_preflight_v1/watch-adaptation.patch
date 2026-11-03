@@ -1,0 +1,41 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/affinity-scale-build-code-v1/watch.py
++++ watch.py
+@@ -5,7 +5,7 @@
+ import subprocess
+ import time
+ import traceback
+-from build_common import C, CODE, STUDY, now, read, write, sha, memory_available
++from common import C, CODE, STUDY, now, read, write, sha, memory_available
+ import shutil
+ 
+ CHILD = None
+@@ -31,9 +31,9 @@
+     deadline = read(STUDY / 'window.json')['deadline_timestamp']
+     peak, minimum_available, minimum_disk = 0, memory_available(), shutil.disk_usage(C).free
+     with (STUDY / 'worker.log').open('x') as log:
+-        CHILD = subprocess.Popen([str(C / 'tsne-env/bin/python'), '-u', str(CODE / 'build.py')],
++        CHILD = subprocess.Popen(['/data/latent-basemap/umap06dev-env/bin/python', '-u', str(CODE / 'preflight.py')],
+             env=dict(os.environ, CUDA_VISIBLE_DEVICES='', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4',
+-                     MKL_NUM_THREADS='4', NUMEXPR_NUM_THREADS='4'), stdout=log, stderr=subprocess.STDOUT)
++                     MKL_NUM_THREADS='4', NUMEXPR_NUM_THREADS='4', NUMBA_NUM_THREADS='4', NUMBA_CACHE_DIR=str(STUDY / 'numba-cache'), PYTHONDONTWRITEBYTECODE='1'), stdout=log, stderr=subprocess.STDOUT)
+         write(STUDY / 'worker-launch.json', {'pid': CHILD.pid, 'parent_pid': os.getpid(), 'utc': now(),
+             'start_ticks': Path(f'/proc/{CHILD.pid}/stat').read_text().rsplit(')', 1)[1].split()[19]})
+         while CHILD.poll() is None:
+@@ -48,7 +48,7 @@
+                 'minimum_available_host_bytes': minimum_available, 'minimum_free_disk_bytes': minimum_disk,
+                 'sampling_seconds': 2, 'deadline_timestamp': deadline}
+             write(STUDY / 'resource-observation.json', observation)
+-            assert rss <= 48 * 2**30, 'worker RSS limit'
++            assert rss <= 12 * 2**30, 'worker RSS limit'
+             assert available >= 16 * 2**30, 'host available floor'
+             assert free >= 150 * 2**30, 'disk floor'
+             assert time.time() < deadline, 'deadline'
+@@ -64,7 +64,7 @@
+ 
+ if __name__ == '__main__':
+     def interrupt(*unused):
+-        raise InterruptedError('Own affinity monitor interrupted')
++        raise InterruptedError('Own local-window preflight interrupted')
+     signal.signal(signal.SIGTERM, interrupt)
+     signal.signal(signal.SIGINT, interrupt)
+     try:

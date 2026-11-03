@@ -1,0 +1,78 @@
+{
+  "state.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/state.py",
+    "sha256": "e32e2fe3e7e91deefa9a6964b803919e8fc47f410e646489990aa93ca0d1219f"
+  },
+  "base_state.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/base_state.py",
+    "sha256": "330b949c13c9d5defc2a0261369842e335b43902867a8f0a0f415b4a1fe7268c"
+  },
+  "depth.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/depth.py",
+    "sha256": "453971c03b8083d46edd62eb2a2fbbefef29911b52b903c62c48a69f3baec5bb"
+  },
+  "native.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/native.py",
+    "sha256": "7a470b0cc42a260b301d44e3ae4e6238cdbfdbf7e9c4a3f03e765583a4de29be"
+  },
+  "frozen_mlp.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/frozen_mlp.py",
+    "sha256": "52bd63e5f5baf2ad0ad8021e20ea6554f86304cd41f5f94b5a38b36561faf6d9"
+  },
+  "objective.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/objective.py",
+    "sha256": "2cce10ed567009e48183b9f23b337e9c0def1020d27c69406de0a12551b13557"
+  },
+  "math_oracle.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/math_oracle.py",
+    "sha256": "2596fec0383d8d106e567c7ebafdd2ca15c08e611751e983d1991dd1624cdbc0"
+  },
+  "affinity_positive_sampler.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/affinity_positive_sampler.py",
+    "sha256": "f78296c6a2806da182850a71846fae6b2620e76adf2e1ab3ec92e1065341a1f9"
+  },
+  "gpu.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/gpu.py",
+    "sha256": "0721a7fa65612bdfe6bd96b11841ac79a8905e8af4e637d542ee0ea9e2cec8bc"
+  },
+  "gpu_watch.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/gpu_watch.py",
+    "sha256": "e50210d8396b1ac30a24f62934941ec8f05af2bdd4822a47c1dc67dc54a68deb"
+  },
+  "safe_gpu_lease.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-cuda-code-v1/safe_gpu_lease.py",
+    "sha256": "1de5800db02369078496214b178565014161f60a26b2b05ad4b4010c04cd11ca"
+  },
+  "projection.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/projection.py",
+    "sha256": "98a263f975cf55335d46bf3b5c5a7ffc5ae416a629a77823e58b8fbfc1491459"
+  },
+  "totalcap.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/totalcap.py",
+    "sha256": "1c7fbdd4a4413ffbabd2524be015f30e5a73c1cd1885b758539cb8c50f544564"
+  },
+  "common.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/common.py",
+    "source_sha256": "1574936244220b4904e0e4998a2a95efcde1ba825935cbac3963fa38ce0f0f52",
+    "sha256": "8027a3958d872d9e56a7dff50ab0493660df24115e9da5adf212b6b8d0f54678",
+    "adapted": true
+  },
+  "worker.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/worker.py",
+    "source_sha256": "12a925c65c62d053e9d564784250bc741493bbd9a13b50df4bad5f6f0eb254c6",
+    "sha256": "0e337c9a15aaff2c97dae96a268e61ca96e509b7e942c2f66fd11ed2f92cc238",
+    "adapted": true
+  },
+  "watch.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/watch.py",
+    "source_sha256": "d7370850cec5bec33bbe8923656f905c3b49021a761534fd6bbefb6a47cd589e",
+    "sha256": "3d096750c257e187504f1741842c714e4e8ba72dee4a0cb5e1d5a81265df421d",
+    "adapted": true
+  },
+  "scoring.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/scoring.py",
+    "source_sha256": "9b0ddae748d5ceb46bcb4dfb1e9f184363a718dad69b7876fcf01fb2826e1b7b",
+    "sha256": "d66c4bce839ede6ebb210fdc22e7300718aea38cd3502cf902354428239ff328",
+    "adapted": true
+  }
+}

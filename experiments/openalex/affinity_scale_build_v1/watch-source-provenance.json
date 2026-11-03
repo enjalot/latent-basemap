@@ -1,0 +1,5 @@
+{
+  "parent": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-affinity-code-v1/watch.py",
+  "parent_sha256": "b06a78130038fec9971f624528b34af547b7d114744861d772e290b6e7c11299",
+  "changes": "Import this study common;4CPUthreads;48GiB RSS cap;own-child watchdog otherwise unchanged."
+}

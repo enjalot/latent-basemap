@@ -1,0 +1,52 @@
+{
+  "state.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/state.py",
+    "sha256": "330b949c13c9d5defc2a0261369842e335b43902867a8f0a0f415b4a1fe7268c",
+    "change": "byte-identical"
+  },
+  "objective.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/objective.py",
+    "sha256": "2cce10ed567009e48183b9f23b337e9c0def1020d27c69406de0a12551b13557",
+    "change": "byte-identical"
+  },
+  "math_oracle.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/math_oracle.py",
+    "sha256": "2596fec0383d8d106e567c7ebafdd2ca15c08e611751e983d1991dd1624cdbc0",
+    "change": "byte-identical"
+  },
+  "affinity_positive_sampler.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/affinity_positive_sampler.py",
+    "sha256": "f78296c6a2806da182850a71846fae6b2620e76adf2e1ab3ec92e1065341a1f9",
+    "change": "byte-identical"
+  },
+  "native.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/native.py",
+    "sha256": "7a470b0cc42a260b301d44e3ae4e6238cdbfdbf7e9c4a3f03e765583a4de29be",
+    "change": "byte-identical"
+  },
+  "frozen_mlp.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/frozen_mlp.py",
+    "sha256": "52bd63e5f5baf2ad0ad8021e20ea6554f86304cd41f5f94b5a38b36561faf6d9",
+    "change": "byte-identical"
+  },
+  "gpu.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/gpu.py",
+    "sha256": "0721a7fa65612bdfe6bd96b11841ac79a8905e8af4e637d542ee0ea9e2cec8bc",
+    "change": "byte-identical"
+  },
+  "gpu_watch.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/gpu_watch.py",
+    "sha256": "e50210d8396b1ac30a24f62934941ec8f05af2bdd4822a47c1dc67dc54a68deb",
+    "change": "byte-identical"
+  },
+  "safe_gpu_lease.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/safe_gpu_lease.py",
+    "sha256": "1de5800db02369078496214b178565014161f60a26b2b05ad4b4010c04cd11ca",
+    "change": "byte-identical"
+  },
+  "totalcap.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/affine-totalcap-3d200-code-v1/totalcap.py",
+    "sha256": "1c7fbdd4a4413ffbabd2524be015f30e5a73c1cd1885b758539cb8c50f544564",
+    "change": "byte-identical"
+  }
+}

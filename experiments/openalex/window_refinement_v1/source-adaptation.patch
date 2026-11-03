@@ -1,0 +1,268 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/support_common.py
++++ window_common.py
+@@ -1,4 +1,4 @@
+-"""Fixed 4M support comparison, using the retained 2M native geometry."""
++"""Fixed training-window refinement and bounded unseen displacement placement."""
+ from datetime import datetime, timezone
+ import hashlib
+ import importlib.util
+@@ -13,11 +13,13 @@
+ 
+ C = Path('/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017')
+ ROOT = C.parent.parent
+-STUDY = C / 'support4m-refinement-v1'
+-CODE = C / 'support4m-refinement-code-v1'
+-AFFINITY = C / 'support4m-affinity-v1'
+-PROJECTION = C / 'support4m-projection-v1'
+-SEARCH = C / 'support4m-graph-v1/placement-search'
++STUDY = C / 'window-refinement-v1'
++CODE = C / 'window-refinement-code-v1'
++GRAPH = C / 'window-graph-v1'
++PREFLIGHT = C / 'local-window-preflight-v2'
++VENDOR = C / 'window-umap-source-v1'
++COVERAGE = C / 'hierarchical-preflight-v1'
++SEARCH = C / 'large-tsne-2m-v1/placement-search'
+ DEPENDENCIES = [C / n for n in ['priority-code-v1', 'native-local-cap-code-v1',
+     'native-init-tsne-code-v2', 'native-init-tsne-audit-code-v1',
+     'native-refinement-transport-math-code-v1', 'compact-tsne-state-code-v2',
+@@ -29,7 +31,7 @@
+ from refinement_transport import transport
+ 
+ START = {2: 0, 3: 0}
+-TARGET = {2: 50, 3: 200}
++TARGET = {2: 200, 3: 200}
+ METRICS = ['original_B15', 'original_B250', 'original_B2000', 'original_continuity',
+            'dense_B15', 'dense_B250', 'dense_B2000', 'dense_B16000', 'dense_continuity']
+ CONTROLS = ['direct', 'incumbent', 'translation']
+@@ -51,8 +53,8 @@
+     leader = C / ('affine-bounded-v1' if d == 2 else 'affine-totalcap-3d200-v1')
+     case = 'ridge010-cap2' if d == 2 else 'totalcap5'
+     return {'direct': C / f'density-300k-v1/maps/2m-constant-{d}d-300000/coordinates.f32.npy',
+-        'native': PROJECTION / f'native-{d}d.f32.npy',
+-        'initial': PROJECTION / f'initialization-{d}d.f64.npy',
++        'native': C / f'training-generalization-v1/native-{d}d-training.f32.npy',
++        'initial': C / ('native-refinement-transport-v1' if d == 2 else 'native-refinement-3d-v2') / 'initialization.f64.npy',
+         'incumbent_map': leader / f'maps/{case}/coordinates.f32.npy',
+         'incumbent_scores': leader / f'scores/{case}', 'leader': leader}
+ 
+@@ -117,11 +119,9 @@
+     return read(STUDY / 'window.json')
+ 
+ 
+-def geometry(d, checkpoint):
+-    p = paths(d)
+-    initial = np.load(p['initial'])
+-    final = np.load(checkpoint / 'anchors.f64.npy')
+-    native = np.asarray(np.load(p['native']), dtype=np.float64)
+-    assert native.shape == initial.shape == final.shape == (4000000, d)
+-    scale = read(PROJECTION / 'contract.json')['scale'][str(d)]
+-    return native, (final - initial) / scale
++def geometry(d, checkpoint=None):
++    native = np.asarray(np.load(paths(d)['native']), dtype=np.float64)
++    final = np.load(STUDY / f'fits/{d}d/stitched.f64.npy')
++    assert native.shape == final.shape == (2000000, d)
++    assert np.isfinite(final).all()
++    return native, final-native
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/score.py
++++ score.py
+@@ -1,11 +1,12 @@
+-"""Fixed bounded affine transfer after the two registered coordinate endpoints."""
++"""Fixed bounded affine transfer from two training-only local-window layouts."""
+ import pickle
+ from threadpoolctl import threadpool_limits
+-from support_common import *
++from window_common import *
+ from campaign_native_local_cap import score,BUDGETS
+ from campaign_density_score import truth_arrays
+ from local_cap_geometry import paired_bootstrap
+ from audit_native_init_result import verify_metrics,explicit_bootstrap
++from stitch_audit import audit_stitch
+ 
+ def macro(left,right):
+     return min(float(np.min(np.asarray(left[p][kind][field])-right[p][kind][field]))
+@@ -14,37 +15,33 @@
+ def run():
+     started=time.monotonic();plan=qualify();w=window();check=lambda:guard(w['deadline_timestamp'],8)
+     assert read(STUDY/'fits/terminal.json')['status']=='complete'
+-    if any((STUDY/n).exists() for n in ['maps','summary.json','result-audit.json']):raise FileExistsError('Preserve coordinate-dose scores')
++    if any((STUDY/n).exists() for n in ['maps','summary.json','result-audit.json']):raise FileExistsError('Preserve window-refinement scores')
+     metadata=read(ROOT/'validation/query-metadata.json')
+     np.testing.assert_array_equal([r['store_row'] for r in metadata],np.arange(250000,255000))
+     np.testing.assert_array_equal([r['row'] for r in metadata],np.load(C/'density-2m-v1/query_source_rows.u32.npy'))
+     truths={'original250k':truth_arrays(ROOT/'validation/source-truth'),
+         'density2m':truth_arrays(C/'density-2m-v1/source-truth',nested=True)}
+     nearest=np.load(SEARCH/'nearest.u32.npy',mmap_mode='r');similarity=np.load(SEARCH/'cosine.f32.npy',mmap_mode='r')
+-    values={};records={};geometry_audits={};fit_witnesses={};metric_witnesses={}
++    values={};records={};geometry_audits={};fit_witnesses={};metric_witnesses={};boundary_masks={};boundary_records={}
+     for d in [2,3]:
+-        check();p=paths(d);fit=STUDY/f'fits/{d}d';snapshot=fit/f'i{TARGET[d]:05d}'
+-        receipt=read(snapshot/'complete.json');binding=read(fit/'contract.json')
+-        assert receipt['binding']==binding and receipt['completed_updates']==TARGET[d]
+-        assert binding['worker_sha256']==sha256(CODE/'fit.py')
+-        assert binding['contract_sha256']==sha256(STUDY/'contract.json')
+-        assert binding['affinity_complete_sha256']==plan['input_sha256'][str(AFFINITY/'complete.json')]
+-        checked(snapshot/'state.pkl',receipt['checkpoint_sha256']);checked(snapshot/'anchors.f64.npy',receipt['coordinate_sha256'])
+-        with (snapshot/'state.pkl').open('rb') as f:state=pickle.load(f)
+-        with (fit/'qualification-middle.pkl').open('rb') as f:qualified=pickle.load(f)
+-        assert state['binding']==qualified['binding']==binding and state['completed_updates']==TARGET[d]
+-        np.testing.assert_array_equal(state['coordinates'],np.load(snapshot/'anchors.f64.npy'))
+-        assert state['gradient_descent_params']==qualified['gradient_descent_params']
+-        assert state['random_state']==qualified['random_state']==0
+-        assert set(state['optimizer'])=={'gains','update'}
+-        for a in [state['coordinates'],*state['optimizer'].values()]:
+-            assert a.shape==(4000000,d) and a.dtype==np.float64 and np.isfinite(a).all()
+-        assert read(fit/'terminal.json')['additional_updates']==TARGET[d]
+-        assert read(fit/'full-restart-qualification.json')['full4M_continuous4_vs2_disk2_arrays_exact']
+-        fit_witnesses[str(d)]={'complete_coordinate_optimizer_state_passed':True,'qualified_parameters_unchanged':True,
+-            'completed_updates':TARGET[d],'coordinate_sha256':receipt['coordinate_sha256']}
+-        del state,qualified
++        check();p=paths(d)
++        snapshot=STUDY/f'fits/{d}d'
++        receipt=read(snapshot/'complete.json')
++        assert receipt['status']=='complete' and receipt['windows']==128 and receipt['epochs_per_window']==200
++        assert receipt['contract_sha256']==sha256(STUDY/'contract.json')
++        checked(snapshot/'stitched.f64.npy',receipt['stitched_sha256'])
++        checked(snapshot/'owner.i16.npy',receipt['owner_sha256'])
++        fit_witnesses[str(d)]=audit_stitch(d,plan,check)
+         base=np.load(p['direct']);native,motion=geometry(d,snapshot);math=math_module(d)
++        centers=np.load(COVERAGE/f'centers-{d}d.f64.npy')
++        center_distances=np.linalg.norm(base[-5000:].astype(np.float64)[:,None,:]-centers[None,:,:],axis=2)
++        nearest_two=np.sort(center_distances,axis=1)[:,:2]
++        assert np.all(nearest_two[:,1]>0)
++        seam=nearest_two[:,0]/nearest_two[:,1]>.8
++        assert 50<=seam.sum()<=4950
++        boundary_masks[d]={'seam':seam,'interior':~seam}
++        boundary_records[str(d)]={'threshold_nearest_two_center_ratio':.8,'query_counts':{name:int(mask.sum()) for name,mask in boundary_masks[d].items()},'controls':{}}
++        assert boundary_records[str(d)]['query_counts']==plan['boundary_group_counts_before_fit'][str(d)]
+         maps={};counts={};map_started=time.monotonic()
+         for case in ['translation','affine']:
+             folder=STUDY/f'maps/{d}d/{case}';folder.mkdir(parents=True,exist_ok=False)
+@@ -70,7 +67,7 @@
+         raw.flush()
+         for case,point in maps.items():
+             point.flush();folder=STUDY/f'maps/{d}d/{case}'
+-            write_json(folder/'complete.json',{'status':'complete','dimension':d,'case':case,'completed_updates':TARGET[d],
++            write_json(folder/'complete.json',{'status':'complete','dimension':d,'case':case,'epochs_per_window':TARGET[d],
+                 'contract_sha256':sha256(STUDY/'contract.json'),'coordinate_sha256':sha256(folder/'coordinates.f32.npy'),
+                 'snapshot_receipt_sha256':sha256(snapshot/'complete.json'),'diagnostics':counts[case],
+                 'linear_clipped_rows':linear_clipped if case=='affine' else None,
+@@ -130,14 +127,17 @@
+     ci=np.quantile(bootstrap,[.025/54,1-.025/54],axis=0).T
+     comparisons=[]
+     for di,d in enumerate([2,3]):
+-        result={'dimension':d,'start_updates':START[d],'target_updates':TARGET[d],'controls':{}}
++        result={'dimension':d,'windows':128,'epochs_per_window':TARGET[d],'controls':{}}
+         for k,control in enumerate(CONTROLS):
+             offset=27*di+9*k;mean=delta[:,offset:offset+9].mean(axis=0);intervals=ci[offset:offset+9]
+             worst=macro(records[d]['affine'],records[d][control])
+-            keep=min(mean[[1,2,3,5,6,7,8]])>=-.005 and worst>=-.01
++            boundary={name:(values[d]['affine'][mask]-values[d][control][mask]).mean(axis=0).tolist() for name,mask in boundary_masks[d].items()}
++            boundary_ok=min(min(row) for row in boundary.values())>=-.01
++            boundary_records[str(d)]['controls'][control]=boundary
++            keep=min(mean[[1,2,3,5,6,7,8]])>=-.005 and worst>=-.01 and boundary_ok
+             gain=min(mean[[0,4]])>=(.01 if k==0 else .005) and min(intervals[[0,4],0])>0
+             result['controls'][control]={'difference':mean.tolist(),'family95_intervals':intervals.tolist(),
+-                'minimum_cohort_macro_difference':worst,'retention_passed':bool(keep),'screen_passed':bool(keep and gain)}
++                'minimum_cohort_macro_difference':worst,'boundary_group_differences':boundary,'boundary_retention_passed':bool(boundary_ok),'retention_passed':bool(keep),'screen_passed':bool(keep and gain)}
+         result['passes_primary_controls_and_geometry']=all(result['controls'][c]['screen_passed'] for c in ['direct','incumbent'])
+         result['translation_comparison_is_diagnostic_only']=True
+         comparisons.append(result)
+@@ -145,7 +145,7 @@
+     write_json(STUDY/'summary.json',{'status':'complete','completed_utc':now(),'contract_sha256':sha256(STUDY/'contract.json'),
+         'metrics':METRICS,'family_size':54,'bootstrap_resamples':plan['bootstrap_resamples'],'bootstrap_seed':plan['bootstrap_seed'],
+         'means':{str(d):{n:v.mean(axis=0).tolist() for n,v in values[d].items()} for d in [2,3]},
+-        'comparisons':comparisons,'geometry':{str(d):{case:read(STUDY/f'maps/{d}d/{case}/complete.json') for case in ['translation','affine']} for d in [2,3]},
++        'comparisons':comparisons,'boundary_groups':boundary_records,'boundary_group_guards_are_point_estimates_not_additional_intervals':True,'geometry':{str(d):{case:read(STUDY/f'maps/{d}d/{case}/complete.json') for case in ['translation','affine']} for d in [2,3]},
+         'fit':read(STUDY/'fits/terminal.json'),'paired_query_sha256':sha256(STUDY/'paired-query-differences.f64.npy'),
+         'bootstrap_sha256':sha256(STUDY/'bootstrap-differences.f64.npy'),'seconds_before_bootstrap_audit':time.monotonic()-started,
+         'no_automatic_further_extension':True,'final_test_queries_used':False})
+@@ -165,10 +165,14 @@
+             offset=di*27+k*9;mean=independent[:,offset:offset+9].mean(axis=0);intervals=replay_ci[offset:offset+9]
+             worst=min(float(np.min(np.asarray(records[d]['affine'][p][kind][field])-records[d][control][p][kind][field]))
+                 for p in BUDGETS for kind in ['cohort_macro','continuity_cohort_macro'] for field in ['field','decade','type'])
+-            keep=all(mean[m]>=-.005 for m in [1,2,3,5,6,7,8]) and worst>=-.01
++            group_means={name:independent[mask,offset:offset+9].mean(axis=0) for name,mask in boundary_masks[d].items()}
++            boundary_ok=all(np.all(row>=-.01) for row in group_means.values())
++            keep=all(mean[m]>=-.005 for m in [1,2,3,5,6,7,8]) and worst>=-.01 and boundary_ok
+             gain=all(mean[m]>=(.01 if k==0 else .005) and intervals[m,0]>0 for m in [0,4])
+             row=comparisons[di]['controls'][control]
+             np.testing.assert_allclose(worst,row['minimum_cohort_macro_difference'],atol=1e-14,rtol=0)
++            for name,means in group_means.items():np.testing.assert_allclose(means,row['boundary_group_differences'][name],atol=1e-14,rtol=0)
++            assert row['boundary_retention_passed']==bool(boundary_ok)
+             assert row['retention_passed']==bool(keep) and row['screen_passed']==bool(keep and gain)
+             flags.append(bool(keep and gain))
+         assert comparisons[di]['passes_primary_controls_and_geometry']==all(flags[:2])
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/render.py
++++ render.py
+@@ -3,14 +3,14 @@
+ import matplotlib
+ matplotlib.use('Agg')
+ import matplotlib.pyplot as plt
+-from support_common import *
++from window_common import *
+ 
+ def run():
+     qualify(False);guard(window()['deadline_timestamp'])
+     summary=read(STUDY/'summary.json');audit=read(STUDY/'result-audit.json')
+     assert audit['status']=='passed';checked(STUDY/'summary.json',audit['summary_sha256'])
+     out=STUDY/'figures-v1';out.mkdir(exist_ok=False)
+-    labels=['Direct native300K','2M bounded affine','4M translation + cap5','4M bounded affine']
++    labels=['Direct native300K','2M bounded affine','Window translation + cap5','Window bounded affine']
+     colors=['#555555','#347aa5','#17856c','#d98224']
+     fig,axes=plt.subplots(2,2,figsize=(12,9))
+     for row,d in enumerate([2,3]):
+@@ -22,8 +22,8 @@
+             ax.set_xscale('log');ax.set_ylim(0,100);ax.set_xticks(budgets,[f'{b:,}' for b in budgets],rotation=35)
+             ax.set_title(f'{d}D · '+('250K' if col==0 else '2M')+' references')
+             ax.set_xlabel('Map candidates inspected');ax.set_ylabel('Source-neighbor recall (%)');ax.grid(alpha=.2);ax.legend(fontsize=9)
+-    fig.suptitle('Larger anchor support with fixed bounded affine transfer')
+-    fig.text(.5,.015,'2M→4M anchors · Same native base and 50/200 steps · Reused development queries',ha='center',fontsize=10)
++    fig.suptitle('Training-only window refinement with bounded affine transfer')
++    fig.text(.5,.015,'2M anchors · 128 local windows per dimension · Reused development queries',ha='center',fontsize=10)
+     fig.tight_layout(rect=(0,.04,1,.96))
+     for ext in ['png','svg']:fig.savefig(out/f'recovery.{ext}',dpi=180)
+     plt.close(fig)
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/run.py
++++ run.py
+@@ -2,7 +2,7 @@
+ import signal
+ import subprocess
+ import traceback
+-from support_common import *
++from window_common import *
+ 
+ CHILD = None
+ 
+@@ -20,7 +20,7 @@
+ def step(script, interpreter, name, deadline, rss_gib, threads):
+     global CHILD
+     env = dict(os.environ, CUDA_VISIBLE_DEVICES='', OMP_NUM_THREADS=str(threads),
+-        OPENBLAS_NUM_THREADS='4', MKL_NUM_THREADS='4', NUMEXPR_NUM_THREADS='4', PYTHONDONTWRITEBYTECODE='1')
++        OPENBLAS_NUM_THREADS='4', MKL_NUM_THREADS='4', NUMEXPR_NUM_THREADS='4', PYTHONDONTWRITEBYTECODE='1', NUMBA_NUM_THREADS='4', NUMBA_CACHE_DIR=str(STUDY / 'numba-cache'))
+     peak, minimum_available, minimum_disk = 0, 2**63, 2**63
+     tick = time.monotonic()
+     with (STUDY / f'{name}.log').open('x') as log:
+@@ -57,10 +57,12 @@
+     decision = read(STUDY / 'decision.json')
+     checked(STUDY / 'contract.json', decision['contract_sha256'])
+     checked(STUDY / 'preparation.json', decision['preparation_sha256'])
+-    assert decision['status'] == 'admit_qualification_then_conditionally_fixed_fit'
++    checked(CODE / 'manifest.json', decision['manifest_sha256'])
++    checked(STUDY / 'window.json', decision['window_sha256'])
++    assert decision['status'] == 'admit_fixed_window_fits_after_completed_preflight_and_graph_audit'
+     w = window()
+     records = {}
+-    records['fit'] = step('fit.py', C / 'tsne-env/bin/python', 'fit', w['fit_deadline_timestamp'], 64, 16)
++    records['fit'] = step('fit.py', Path('/data/latent-basemap/umap06dev-env/bin/python'), 'fit', w['fit_deadline_timestamp'], 12, 4)
+     assert read(STUDY / 'fits/terminal.json')['status'] == 'complete'
+     records['score'] = step('score.py', Path('/home/enjalot/code/latent-basemap/.venv/bin/python'), 'score', w['deadline_timestamp'], 8, 4)
+     assert read(STUDY / 'result-audit.json')['status'] == 'passed'
+@@ -73,7 +75,7 @@
+ 
+ if __name__ == '__main__':
+     def interrupt(*unused):
+-        raise InterruptedError('Own support4M controller interrupted')
++        raise InterruptedError('Own window-refinement controller interrupted')
+     signal.signal(signal.SIGTERM, interrupt)
+     signal.signal(signal.SIGINT, interrupt)
+     try:

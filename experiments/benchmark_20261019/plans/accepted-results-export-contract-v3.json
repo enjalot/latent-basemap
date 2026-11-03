@@ -1,0 +1,111 @@
+{
+  "closure_selection": "Shared execution closures may contain multiple methods; select panels only after verifying explicit summary dataset, method, dimension, training dose, query role and reference identity against the exact registered cell. A nonempty selected public/test set must contain exactly six/three unique panels.",
+  "csv": "Use explicit union of keys across all rows; preserve paired comparison columns and serialize nested values as canonical JSON.",
+  "inputs": {
+    "acceptance_authority": "root review snapshot cell pointers plus referenced clean passed coordinate/arithmetic/execution or accepted report reviews",
+    "registered_matrix": "/data2/latent-basemap-research/benchmark-20261019/registrations/evaluation-freeze-v1.json",
+    "root_review_snapshot": "one captured immutable copy of campaign ROOT/reviews.json"
+  },
+  "interval_handling": "Absolute intervals are pooled and labeled cohort_dimension=pooled/cohort=__all__; deduplicate repeated pooled intervals across report cohort dimensions and reject conflicting copies. Paired effects are emitted only for the candidate method and retain method_a/method_b. Preserve cohort-specific paired intervals by cohort key.",
+  "intervals": {
+    "source": "Only copy intervals from separately accepted reports whose report output hash is bound by the passed root report review. Include absolute and paired intervals from development comparisons and absolute intervals from accepted test reports when present.",
+    "unavailable": "Represent as unavailable; do not bootstrap, interpolate, or synthesize intervals in this exporter."
+  },
+  "matrix": {
+    "missing_or_pending": "Retain every registered cell and its current reason; do not infer completion from job receipts alone.",
+    "preserve_each_cell": [
+      "dataset",
+      "training_size",
+      "method",
+      "root_status",
+      "root_note",
+      "review_bindings"
+    ],
+    "registered_cells": 88
+  },
+  "matrix_join": "Require both lists to have 88 entries, unique cell keys, and a one-to-one exact key join.",
+  "outputs": [
+    "accepted-results.json",
+    "accepted-scores.csv",
+    "accepted-report-intervals.csv",
+    "evidence-inventory.json",
+    "matrix-status.json",
+    "reviews-snapshot.json"
+  ],
+  "purpose": "Create a traceable JSON/CSV index of panels already accepted in one immutable ROOT/reviews.json snapshot; do not recompute scores or statistics.",
+  "reference_role_validation": {
+    "aliases": "Normalize only registered legacy labels to canonical panel names.",
+    "panel_role_map": {
+      "ref_heldout_1000000": [
+        "ref_heldout"
+      ],
+      "ref_train_2m": [
+        "train_2m"
+      ],
+      "ref_train_4m": [
+        "train_4m"
+      ],
+      "ref_train_512k": [
+        "train_512k"
+      ],
+      "train_union_proj_3x": [
+        "train_512k",
+        "proj_1m"
+      ],
+      "train_union_proj_3x_2m": [
+        "train_2m",
+        "proj_4m"
+      ],
+      "train_union_proj_3x_4m": [
+        "train_4m",
+        "proj_8m"
+      ]
+    },
+    "reference_count": "Must equal sum of positive row counts in source_role_identity.reference_roles."
+  },
+  "safety": {
+    "no_score_arrays_opened": true,
+    "no_vectors_opened": true,
+    "only_json_summaries_and_review_receipts_are_read": true,
+    "output_directory_must_be_new": true,
+    "source_snapshot_sha256_checked_before_and_after": true
+  },
+  "schema": "latent-basemap-accepted-results-export-contract-v3",
+  "score_rows": {
+    "512k_label": "pilot_only",
+    "budgets": [
+      "B15",
+      "B250",
+      "B2000",
+      "fraction_0.01pct",
+      "fraction_0.1pct",
+      "fraction_1pct"
+    ],
+    "comparative_claim_min_training_rows": 2000000,
+    "fields": [
+      "dataset",
+      "training_rows",
+      "method",
+      "dimension",
+      "query_role",
+      "reference_panel",
+      "reference_count",
+      "panel_kind",
+      "budget_label",
+      "budget_kind",
+      "budget_value",
+      "mean_recall",
+      "mean_conditional_recall_query_mean",
+      "mean_conditional_recall_mass_weighted",
+      "mean_requested_budget_over_full_reference_count",
+      "mean_actual_budget_over_eligible_reference_count",
+      "overall_mean_coverage",
+      "mean_excluded_mass",
+      "queries",
+      "accepted_interval_available"
+    ],
+    "included_only_when": "A passed root execution closure or accepted root bundle review binds the panel and its summary; panel-level coordinate/arithmetic reviews must pass when present. Query roles are limited to dev_queries/fitted_train_prefix4096 for public panels and test_queries for sealed panels. Reference panel labels must match registered training-size combinations and explicit ordered source_role_identity.reference_roles; reference_count must equal their summed row counts."
+  },
+  "status": "draft_for_manager_review",
+  "test_gate_binding": "Require summary test_gate and test_inference_receipt hashes; gate status authorized; find exactly one matching grant in grants[]; bind grant ID, dataset, purpose, context, role manifest, test IDs/selector, and coordinate receipt to the score summary and inference receipt."
+}

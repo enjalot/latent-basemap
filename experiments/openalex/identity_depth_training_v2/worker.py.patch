@@ -1,0 +1,17 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/worker.py
++++ worker.py
+@@ -1,4 +1,4 @@
+-"""Eight equal-dose GPU fits, releasing milestone receipts to an independent CPU queue."""
++"""Four equal-dose depth GPU fits, releasing milestone receipts to an independent CPU queue."""
+ import gc
+ import mmap
+ import signal
+@@ -18,7 +18,7 @@
+     assert admission['window_sha256'] == sha256(STUDY/'window.json')
+     assert os.environ['CUDA_VISIBLE_DEVICES'] == '0'
+     train_ids, eval_ids = roles()
+-    with WaitingGpuLease('openalex-nce-kernel-noise-eight100K',ROOT,
++    with WaitingGpuLease('openalex-identity-depth-four100K',ROOT,
+                          read(STUDY/'window.json')['fit_deadline_timestamp'], STUDY/'gpu-waits.jsonl') as lease:
+         import torch
+         from state import State, digest

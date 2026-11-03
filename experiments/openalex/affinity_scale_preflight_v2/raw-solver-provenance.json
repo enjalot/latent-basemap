@@ -1,0 +1,6 @@
+{
+  "source": "/home/enjalot/code/latent-basemap/experiments/openalex/campaign_affinity_numerics.py",
+  "source_sha256": "70026eeccc99588fb5b3ff8511a198ba9a3da1bdb7ba640e9f119e3990f04146",
+  "completed_numerics_contract_sha256": "893b9e30f0a1eaedc0bdd47865ca60590fb329d845d519dd1445c52b7fdd0f23",
+  "copied_function_source_byte_identical": true
+}

@@ -1,0 +1,122 @@
+{
+  "affinity_positive_sampler.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/affinity_positive_sampler.py",
+    "source_sha256": "f78296c6a2806da182850a71846fae6b2620e76adf2e1ab3ec92e1065341a1f9",
+    "sha256": "f78296c6a2806da182850a71846fae6b2620e76adf2e1ab3ec92e1065341a1f9",
+    "changed": false
+  },
+  "audit_preflight.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/audit_preflight.py",
+    "source_sha256": "997e32dccf5ffe7f05c6411715d18ff74446f0ba3705f8074668dfebc3194cb4",
+    "sha256": "997e32dccf5ffe7f05c6411715d18ff74446f0ba3705f8074668dfebc3194cb4",
+    "changed": false
+  },
+  "base_state.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/base_state.py",
+    "source_sha256": "330b949c13c9d5defc2a0261369842e335b43902867a8f0a0f415b4a1fe7268c",
+    "sha256": "330b949c13c9d5defc2a0261369842e335b43902867a8f0a0f415b4a1fe7268c",
+    "changed": false
+  },
+  "checkpoint_audit.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/checkpoint_audit.py",
+    "source_sha256": "a290a6ebaad2e9143fc582a1e3dadb6c11497b6957860a96ec13da337fa839c3",
+    "sha256": "a290a6ebaad2e9143fc582a1e3dadb6c11497b6957860a96ec13da337fa839c3",
+    "changed": false
+  },
+  "common.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/common.py",
+    "source_sha256": "8027a3958d872d9e56a7dff50ab0493660df24115e9da5adf212b6b8d0f54678",
+    "sha256": "5e83a41ac60f1844b6f4ddfb1a7bc7204610324dffdae982f3076737ce63d308",
+    "changed": true
+  },
+  "depth.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/depth.py",
+    "source_sha256": "453971c03b8083d46edd62eb2a2fbbefef29911b52b903c62c48a69f3baec5bb",
+    "sha256": "453971c03b8083d46edd62eb2a2fbbefef29911b52b903c62c48a69f3baec5bb",
+    "changed": false
+  },
+  "depth_analysis.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/depth_analysis.py",
+    "source_sha256": "1f712787abcc4bc7a8037de3524d585490b7d4552c797b11380bca181ea18d71",
+    "sha256": "1f712787abcc4bc7a8037de3524d585490b7d4552c797b11380bca181ea18d71",
+    "changed": false
+  },
+  "frozen_mlp.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/frozen_mlp.py",
+    "source_sha256": "52bd63e5f5baf2ad0ad8021e20ea6554f86304cd41f5f94b5a38b36561faf6d9",
+    "sha256": "52bd63e5f5baf2ad0ad8021e20ea6554f86304cd41f5f94b5a38b36561faf6d9",
+    "changed": false
+  },
+  "gpu.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/gpu.py",
+    "source_sha256": "0721a7fa65612bdfe6bd96b11841ac79a8905e8af4e637d542ee0ea9e2cec8bc",
+    "sha256": "0721a7fa65612bdfe6bd96b11841ac79a8905e8af4e637d542ee0ea9e2cec8bc",
+    "changed": false
+  },
+  "gpu_watch.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/gpu_watch.py",
+    "source_sha256": "e50210d8396b1ac30a24f62934941ec8f05af2bdd4822a47c1dc67dc54a68deb",
+    "sha256": "e50210d8396b1ac30a24f62934941ec8f05af2bdd4822a47c1dc67dc54a68deb",
+    "changed": false
+  },
+  "math_oracle.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/math_oracle.py",
+    "source_sha256": "2596fec0383d8d106e567c7ebafdd2ca15c08e611751e983d1991dd1624cdbc0",
+    "sha256": "2596fec0383d8d106e567c7ebafdd2ca15c08e611751e983d1991dd1624cdbc0",
+    "changed": false
+  },
+  "native.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/native.py",
+    "source_sha256": "7a470b0cc42a260b301d44e3ae4e6238cdbfdbf7e9c4a3f03e765583a4de29be",
+    "sha256": "7a470b0cc42a260b301d44e3ae4e6238cdbfdbf7e9c4a3f03e765583a4de29be",
+    "changed": false
+  },
+  "objective.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/objective.py",
+    "source_sha256": "2cce10ed567009e48183b9f23b337e9c0def1020d27c69406de0a12551b13557",
+    "sha256": "2cce10ed567009e48183b9f23b337e9c0def1020d27c69406de0a12551b13557",
+    "changed": false
+  },
+  "projection.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/projection.py",
+    "source_sha256": "98a263f975cf55335d46bf3b5c5a7ffc5ae416a629a77823e58b8fbfc1491459",
+    "sha256": "98a263f975cf55335d46bf3b5c5a7ffc5ae416a629a77823e58b8fbfc1491459",
+    "changed": false
+  },
+  "safe_gpu_lease.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/safe_gpu_lease.py",
+    "source_sha256": "1de5800db02369078496214b178565014161f60a26b2b05ad4b4010c04cd11ca",
+    "sha256": "1de5800db02369078496214b178565014161f60a26b2b05ad4b4010c04cd11ca",
+    "changed": false
+  },
+  "scoring.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/scoring.py",
+    "source_sha256": "d66c4bce839ede6ebb210fdc22e7300718aea38cd3502cf902354428239ff328",
+    "sha256": "d66c4bce839ede6ebb210fdc22e7300718aea38cd3502cf902354428239ff328",
+    "changed": false
+  },
+  "state.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/state.py",
+    "source_sha256": "e32e2fe3e7e91deefa9a6964b803919e8fc47f410e646489990aa93ca0d1219f",
+    "sha256": "e32e2fe3e7e91deefa9a6964b803919e8fc47f410e646489990aa93ca0d1219f",
+    "changed": false
+  },
+  "totalcap.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/totalcap.py",
+    "source_sha256": "1c7fbdd4a4413ffbabd2524be015f30e5a73c1cd1885b758539cb8c50f544564",
+    "sha256": "1c7fbdd4a4413ffbabd2524be015f30e5a73c1cd1885b758539cb8c50f544564",
+    "changed": false
+  },
+  "watch.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/watch.py",
+    "source_sha256": "3d096750c257e187504f1741842c714e4e8ba72dee4a0cb5e1d5a81265df421d",
+    "sha256": "3d096750c257e187504f1741842c714e4e8ba72dee4a0cb5e1d5a81265df421d",
+    "changed": false
+  },
+  "worker.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/identity-depth-training-code-v1/worker.py",
+    "source_sha256": "0e337c9a15aaff2c97dae96a268e61ca96e509b7e942c2f66fd11ed2f92cc238",
+    "sha256": "19431b658587099985a46e4cdacdf1522e5ceeb91b9219ffc4e799777bfec2da",
+    "changed": true
+  }
+}

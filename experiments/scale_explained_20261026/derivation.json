@@ -1,0 +1,22 @@
+{
+  "scheduler": {
+    "parent": "/home/enjalot/code/latent-basemap/experiments/openalex_scale48_20261024/scheduler.py",
+    "parent_sha256": "fc1de14a6627a3b1dc949e0e56023496a1d5425b9803b6a16f23375a7e9f5b7f",
+    "changes": [
+      "campaign root",
+      "own GPU coordination identity",
+      "source snapshot includes new module",
+      "new fit entrypoint labels"
+    ]
+  },
+  "dose_fit": {
+    "parent": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/parametric_fit.py",
+    "parent_sha256": "87a77cb5f7412464b9a9d64704a74167a6812b732f602b76bb75335969b09f44",
+    "changes": [
+      "explicit successful update horizon and epoch capacity",
+      "retain train stats",
+      "runner docstring and validation message"
+    ],
+    "numerical_core_modified": false
+  }
+}

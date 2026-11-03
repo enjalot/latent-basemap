@@ -1,0 +1,112 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/scoring.py
++++ scoring.py
+@@ -1,6 +1,7 @@
+ """Fixed family, immutable milestone evaluation and independently replayed paired bootstrap."""
+ import sys
+ from common import *
++from checkpoint_audit import audit_milestone
+ sys.path.insert(0,str(C/'priority-code-v1'))
+ sys.path.insert(0,str(C/'native-local-cap-code-v1'))
+ sys.path.insert(0,str(C/'native-init-tsne-audit-code-v1'))
+@@ -11,7 +12,12 @@
+ from projection import similarity, transform, totalcap, scalar_cap
+ 
+ 
+-def control_paths(d, kind):
++def control_paths(d, kind, kernel=None):
++    if kind == 'matchedSmaller':
++        assert kernel in ['native','student']
++        name=f'{d}d-{kernel}-high'
++        return (C/f'nce-kernel-noise-training-v1/fits/{name}/u100000/coordinates.f32.npy',
++                C/f'nce-kernel-noise-training-v1/scores/{name}/u100000/bounded')
+     if kind == 'direct300K':
+         return (C/f'density-300k-v1/maps/2m-constant-{d}d-300000/coordinates.f32.npy',
+                 C/f'native-local-cap-v1/control-{d}d')
+@@ -90,6 +96,7 @@
+     if (target/'complete.json').exists():
+         return
+     target.mkdir(parents=True,exist_ok=False)
++    checkpoint = audit_milestone(folder,case)
+     audit = verify_projection(folder,case)
+     kinds = ['bounded','raw'] if milestone == 100000 else ['bounded']
+     records = {}
+@@ -111,76 +118,13 @@
+                          'score_sha256':{p:sha256(out/p/'score.json') for p in BUDGETS},
+                          'independent_metric_reductions_and_witnesses':witnesses}
+     write_json(target/'complete.json',{'status':'complete','utc':now(),'case':case,
+-        'milestone':milestone,'projection_audit':audit,'results':records,
++        'milestone':milestone,'projection_audit':audit,'checkpoint_audit':checkpoint,'results':records,
+         'primary_endpoint':milestone==100000,'raw_is_descriptive_only':True,'final_test_queries_used':False})
+ 
+ 
+ def final_analysis(metadata,truths):
+-    values,records,control_audits = {},{},{}
+-    for d in [2,3]:
+-        for control in ['direct300K','support4M']:
+-            path,folder = control_paths(d,control)
+-            key = f'{d}d-{control}'
+-            values[key],records[key],control_audits[key] = verify_metrics(folder,np.load(path),metadata,truths,guard)
+-    for case in cases():
+-        key = case['name']
+-        folder = STUDY/'scores'/key/'u100000/bounded'
+-        complete = read(folder.parent/'complete.json')['results']['bounded']
+-        assert sha256(folder/'metrics.f64.npy') == complete['metrics_sha256']
+-        values[key] = np.load(folder/'metrics.f64.npy')
+-        records[key] = {p:read(folder/p/'score.json') for p in BUDGETS}
+-    contrasts = []
+-    for case in cases():
+-        for control in ['direct300K','support4M']:
+-            contrasts.append({'name':case['name']+'-vs-'+control,'kind':'candidate_control',
+-                              'case':case['name'],'control':control,
+-                              'terms':{case['name']:1,f'{case["dimension"]}d-{control}':-1}})
+-    for d in [2,3]:
+-        for ratio in ['low','high']:
+-            contrasts.append({'name':f'{d}d-student-minus-native-{ratio}','kind':'kernel',
+-                              'terms':{f'{d}d-student-{ratio}':1,f'{d}d-native-{ratio}':-1}})
+-        for kernel in ['native','student']:
+-            contrasts.append({'name':f'{d}d-{kernel}-high-minus-low','kind':'noise',
+-                              'terms':{f'{d}d-{kernel}-high':1,f'{d}d-{kernel}-low':-1}})
+-        contrasts.append({'name':f'{d}d-kernel-noise-interaction','kind':'interaction',
+-                          'terms':{f'{d}d-student-high':1,f'{d}d-native-high':-1,
+-                                   f'{d}d-student-low':-1,f'{d}d-native-low':1}})
+-    assert len(contrasts)*9 == 234
+-    delta = np.concatenate([sum(coef*values[name] for name,coef in row['terms'].items()) for row in contrasts],axis=1)
+-    boot = paired_bootstrap(delta,100000,2026101826,guard)
+-    # Independent explicit resampled-row means; all registered replicates and contrasts.
+-    replay = explicit_bootstrap(delta,100000,2026101826,guard)
+-    np.testing.assert_allclose(boot,replay,atol=2e-14,rtol=0)
+-    interval = np.quantile(boot,[.025/234,1-.025/234],axis=0).T
+-    np.testing.assert_allclose(interval,np.quantile(replay,[.025/234,1-.025/234],axis=0).T,atol=2e-14,rtol=0)
+-    np.save(STUDY/'bootstrap.f64.npy',boot)
+-    for index,row in enumerate(contrasts):
+-        sl = slice(index*9,index*9+9)
+-        row['difference'] = delta[:,sl].mean(0).tolist()
+-        row['family95_intervals'] = interval[sl].tolist()
+-    screens = {}
+-    for case in cases():
+-        checks = {}
+-        for control,threshold in [('direct300K',.01),('support4M',.005)]:
+-            row = next(v for v in contrasts if v['kind']=='candidate_control' and v['case']==case['name'] and v['control']==control)
+-            difference = row['difference']
+-            cohort = cohort_difference(records[case['name']],records[f'{case["dimension"]}d-{control}'])
+-            row['minimum_recall_and_continuity_cohort_macro_difference'] = cohort
+-            checks[control] = {'tight_gain_and_positive_family_intervals':all(difference[k]>=threshold and row['family95_intervals'][k][0]>0 for k in [0,4]),
+-                'broader_recall_and_continuity_retained':min(difference[k] for k in [1,2,3,5,6,7,8])>=-.005,
+-                'recall_and_continuity_cohort_macros_retained':cohort>=-.01}
+-        fit = read(STUDY/'fits'/case['name']/'u100000/complete.json')
+-        checks['all_movement_at_most5'] = fit['all_movement_at_most5']
+-        checks['passes'] = all(all(v.values()) if isinstance(v,dict) else v for v in checks.values())
+-        screens[case['name']] = checks
+-    result = {'status':'complete','utc':now(),'contract_sha256':sha256(STUDY/'contract.json'),
+-        'bootstrap_family_size':234,'bootstrap_draws':100000,'bootstrap_seed':2026101826,
+-        'all_bootstrap_replicates_independently_replayed':True,'contrasts':contrasts,'screens':screens,
+-        'means':{key:value.mean(0).tolist() for key,value in values.items()},
+-        'control_metric_witness_audits':control_audits,'bootstrap_sha256':sha256(STUDY/'bootstrap.f64.npy'),
+-        'scope':'Exploratory reused5K development family; no untouched confirmation; 50K and raw maps descriptive only.',
+-        'final_test_queries_used':False,'full125M_projected':False}
+-    write_json(STUDY/'summary.json',result)
++    from depth_analysis import analyze_family
++    return analyze_family(metadata,truths,control_paths,cohort_difference,verify_metrics,paired_bootstrap,explicit_bootstrap)
+ 
+ 
+ def run():

@@ -1,0 +1,8 @@
+{
+  "parent": "/home/enjalot/code/latent-basemap/experiments/openalex/nce_anchor_diagnostic_v1",
+  "parent_files": {
+    "prepare.py": "ff52fb254c5122d72801d6e7fc5c8124270a0d29a186ac2308c5e31f19c5804a",
+    "analyze.py": "e10739c5187786a4090a780e9890583ef6158ef80e3737f37f365992e8ed7d71"
+  },
+  "changes": "Four deeper endpoints, integrated checkpoint audits, no stale CPU resource wait, plus fixed matched-smaller-head diagnostic controls. Same IDs, source truth, scores and independent witnesses."
+}

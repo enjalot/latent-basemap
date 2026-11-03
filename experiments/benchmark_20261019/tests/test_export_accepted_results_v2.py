@@ -1,0 +1,283 @@
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from experiments.benchmark_20261019.export_accepted_results_v2 import (
+    SCORE_LABELS,
+    build_export,
+    write_export,
+)
+
+
+def _json(path: Path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    path.write_bytes(payload)
+    return {"path": str(path), "sha256": hashlib.sha256(payload).hexdigest()}
+
+
+def _summary(root: Path, *, method: str, query_role: str, ref_panel: str,
+             dataset: str, size: int, manifest_ref: dict, test_refs=None):
+    summary = {
+        "comparison_identity": {
+            "map_dimensions": 2,
+            "method": method,
+            "training_rows": size,
+            "query_role": query_role,
+            "reference_panel": ref_panel,
+            "reference_count": 1_000_000 if "heldout" in ref_panel else size,
+            "truth_identity_sha256": f"truth-{method}-{query_role}-{ref_panel}",
+        },
+        "identity": {"config": {"user": {
+            "dataset_id": dataset,
+            "method": method,
+            "training_rows": size,
+            "query_role": query_role,
+            "reference_panel": ref_panel,
+        }}},
+        "source_role_identity": {
+            "manifest_path": manifest_ref["path"],
+            "manifest_sha256": manifest_ref["sha256"],
+        },
+        "score": {
+            "queries": 4096,
+            "mean_coverage": 0.9,
+            "mean_excluded_mass": 0.05,
+            "budgets": {label: {
+                "mean_recall": 0.3,
+                "mean_conditional_recall_query_mean": 0.4,
+                "mean_conditional_recall_mass_weighted": 0.5,
+                "mean_requested_B_over_full_reference_count": 0.1,
+                "mean_actual_B_over_eligible_reference_count": 0.2,
+            } for label in SCORE_LABELS},
+        },
+    }
+    if test_refs:
+        summary["test_gate"] = test_refs["gate_ref"]
+        summary["test_inference_receipt"] = test_refs["inference_ref"]
+    return _json(root / f"summary-{method}-{query_role}-{ref_panel}.json", summary)
+
+
+def _panel(root: Path, summary_ref: dict, *, is_test=False):
+    coordinate = _json(root / f"coord-{Path(summary_ref['path']).stem}.json", {"status": "passed", "failures": []})
+    arithmetic = _json(root / f"arith-{Path(summary_ref['path']).stem}.json", {"status": "passed", "failures": []})
+    return {
+        "summary": summary_ref,
+        "coordinate_review": coordinate,
+        "arithmetic_review": arithmetic,
+        "output_arrays": {"recall": {"path": str(root / "scores.npy"), "sha256": "a" * 64}},
+        "executions": [],
+    }
+
+
+def _fixture(tmp_path: Path):
+    root = tmp_path / "evidence"
+    dataset, target, other, size = "fixture-dataset", "N2", "U2-d", 524_288
+    registration_cells = [{"dataset": dataset, "method": target, "training_size": size}]
+    review_cells = [{"dataset": dataset, "method": target, "size": size,
+                     "status": "dev_checked", "note": "accepted evidence present"}]
+    for i in range(87):
+        ds, method, n = f"pending-{i}", f"M{i}", 2_000_000
+        registration_cells.append({"dataset": ds, "method": method, "training_size": n})
+        review_cells.append({"dataset": ds, "method": method, "size": n, "status": "planned"})
+
+    manifest_ref = _json(root / "manifest.json", {
+        "dataset_id": dataset,
+        "role_sizes": {"train_512k": size},
+    })
+    ref_names = ("ref-train-512k", "ref-heldout-1m", "train-union-proj-3x")
+    public_panels, test_panels = [], []
+    for method in (target, other):
+        for role in ("dev_queries", "fitted_train_prefix4096"):
+            for ref_panel in ref_names:
+                summary_ref = _summary(root, method=method, query_role=role,
+                                       ref_panel=ref_panel, dataset=dataset, size=size,
+                                       manifest_ref=manifest_ref)
+                public_panels.append(_panel(root, summary_ref))
+        for ref_panel in ref_names:
+            grant_id = f"grant-{method}-{ref_panel}"
+            context = {"method": method, "reference_panel": ref_panel, "training_size": size}
+            gate_path = root / f"gate-{grant_id}.json"
+            inference_path = root / f"inference-{grant_id}.json"
+            query_ids = f"ids-{grant_id}"
+            selector = f"selector-{grant_id}"
+            inference_ref = _json(inference_path, {
+                "status": "complete", "dataset": dataset, "method": method,
+                "training_size": size,
+            })
+            grant = {
+                "id": grant_id, "dataset": dataset, "context": context, "purpose": "score",
+                "role_manifest": manifest_ref,
+                "query_ids": {"sha256": query_ids},
+                "query_selector": {"sha256": selector},
+                "artifacts": {"coordinate_receipt": inference_ref},
+            }
+            gate_ref = _json(gate_path, {"status": "authorized", "grants": [grant]})
+            # Summary gate refs carry their own explicit values and hashes, as
+            # the production score summary does.
+            gate_ref.update({
+                "grant_id": grant_id, "dataset": dataset, "purpose": "score",
+                "context": context, "role_manifest_sha256": manifest_ref["sha256"],
+                "test_query_ids_sha256": query_ids,
+                "test_query_selector_sha256": selector,
+            })
+            summary_ref = _summary(root, method=method, query_role="test_queries",
+                                   ref_panel=ref_panel, dataset=dataset, size=size,
+                                   manifest_ref=manifest_ref,
+                                   test_refs={"gate_ref": gate_ref, "inference_ref": inference_ref})
+            test_panels.append(_panel(root, summary_ref, is_test=True))
+
+    # An accepted development report uses the real nested report schema and
+    # provides absolute plus paired interval rows across the six budgets.
+    result = {
+        "candidate": target,
+        "control": other,
+        "query_role": "dev_queries",
+        "reference_panel": ref_names[0],
+        "cohort_dimension": "source_collection",
+        "cohort": "fixture",
+        "report": {
+            "method_a_absolute": {"budgets": {label: {
+                "absolute_mean_ci95_percentile": [0.2, 0.4]} for label in SCORE_LABELS}},
+            "method_b_absolute": {"budgets": {label: {
+                "absolute_mean_ci95_percentile": [0.1, 0.3]} for label in SCORE_LABELS}},
+            "paired_comparisons": [{
+                "method_a": target, "method_b": other,
+                "registered_budget": {"score_label": label},
+                "comparison_identity": {"query_ids_sha256": "queries"},
+                "paired_difference_percentage_points": {"ci95_percentile": [-1.0, 2.0]},
+                "cohort_comparisons": [{
+                    "status": "scored", "cohort": "fixture",
+                    "effect": {"paired_difference_percentage_points": {"ci95_percentile": [-2.0, 3.0]}},
+                }],
+            } for label in SCORE_LABELS],
+        },
+    }
+    report_ref = _json(root / "report.json", {"comparison_results": [result]})
+    report_review_ref = _json(root / "report-review.json", {"status": "passed", "failures": [], "report": report_ref})
+    test_closure_ref = _json(root / "test-closure.json", {"status": "passed", "failures": [], "panels": test_panels})
+    public_closure_ref = _json(root / "public-shared-closure.json", {"status": "passed", "failures": [],
+                                                                      "panels": public_panels})
+    review_cells[0].update({
+        "public_execution_review": public_closure_ref["path"],
+        "test_execution_review": test_closure_ref["path"],
+        "development_report_review": report_review_ref["path"],
+    })
+    reviews_path = root / "reviews.json"
+    registration_path = root / "registration.json"
+    _json(reviews_path, {"cells": review_cells, "review_receipts": []})
+    _json(registration_path, {"cells": registration_cells})
+    return (json.loads(reviews_path.read_text()), json.loads(registration_path.read_text()),
+            reviews_path, registration_path)
+
+
+def _build(tmp_path):
+    reviews, registration, reviews_path, registration_path = _fixture(tmp_path)
+    return build_export(
+        reviews, registration, reviews_path=reviews_path,
+        reviews_sha256=hashlib.sha256(reviews_path.read_bytes()).hexdigest(),
+        registration_path=registration_path,
+        registration_sha256=hashlib.sha256(registration_path.read_bytes()).hexdigest(),
+    )
+
+
+def test_filters_shared_closures_and_preserves_all_intervals(tmp_path):
+    result = _build(tmp_path)
+    assert result["matrix"]["registered_cell_count"] == 88
+    assert len(result["score_rows"]) == (6 + 3) * len(SCORE_LABELS)
+    assert {row["panel_kind"] for row in result["score_rows"]} == {"public", "test"}
+    assert len(result["accepted_report_intervals"]) == 18
+    assert any(row.get("comparison_method_a") == "N2" for row in result["accepted_report_intervals"])
+    assert all(row["claim_scope"] == "pilot_only" for row in result["score_rows"])
+
+
+def test_rejects_missing_explicit_dataset_identity(tmp_path):
+    with pytest.raises(ValueError, match="dataset identity is absent"):
+        _build_from_existing(tmp_path)
+
+
+def _build_from_existing(tmp_path):
+    # Rebuild fixture then mutate the first summary before its closure is
+    # re-bound. This helper is intentionally narrow and makes the failure path
+    # independent of stale-hash rejection.
+    reviews, registration, rp, mp = _fixture(tmp_path)
+    cell = reviews["cells"][0]
+    closure_path = Path(cell["public_execution_review"])
+    closure = json.loads(closure_path.read_text())
+    panel = closure["panels"][0]
+    summary_path = Path(panel["summary"]["path"])
+    summary = json.loads(summary_path.read_text())
+    del summary["identity"]["config"]["user"]["dataset_id"]
+    summary_path.write_text(json.dumps(summary, sort_keys=True, separators=(",", ":")))
+    panel["summary"]["sha256"] = hashlib.sha256(summary_path.read_bytes()).hexdigest()
+    closure_path.write_text(json.dumps(closure, sort_keys=True, separators=(",", ":")))
+    reviews_path = rp
+    return build_export(reviews, registration, reviews_path=reviews_path,
+                        reviews_sha256=hashlib.sha256(rp.read_bytes()).hexdigest(),
+                        registration_path=mp,
+                        registration_sha256=hashlib.sha256(mp.read_bytes()).hexdigest())
+
+
+def test_rejects_duplicate_matrix_rows(tmp_path):
+    reviews, registration, rp, mp = _fixture(tmp_path)
+    registration["cells"][1] = registration["cells"][0]
+    with pytest.raises(ValueError, match="one-to-one"):
+        build_export(reviews, registration, reviews_path=rp,
+                     reviews_sha256=hashlib.sha256(rp.read_bytes()).hexdigest(),
+                     registration_path=mp,
+                     registration_sha256=hashlib.sha256(mp.read_bytes()).hexdigest())
+
+
+def test_rejects_unmatched_test_gate_context(tmp_path):
+    reviews, registration, rp, mp = _fixture(tmp_path)
+    closure = json.loads(Path(reviews["cells"][0]["test_execution_review"]).read_text())
+    summary_path = Path(closure["panels"][0]["summary"]["path"])
+    summary = json.loads(summary_path.read_text())
+    summary["test_gate"]["context"]["method"] = "other"
+    summary_path.write_text(json.dumps(summary, sort_keys=True, separators=(",", ":")))
+    closure["panels"][0]["summary"]["sha256"] = hashlib.sha256(summary_path.read_bytes()).hexdigest()
+    Path(reviews["cells"][0]["test_execution_review"]).write_text(json.dumps(closure, sort_keys=True, separators=(",", ":")))
+    with pytest.raises(ValueError, match="grant purpose/context"):
+        build_export(reviews, registration, reviews_path=rp,
+                     reviews_sha256=hashlib.sha256(rp.read_bytes()).hexdigest(),
+                     registration_path=mp,
+                     registration_sha256=hashlib.sha256(mp.read_bytes()).hexdigest())
+
+
+def test_csv_uses_union_schema_and_keeps_paired_columns(tmp_path):
+    result = _build(tmp_path)
+    out = tmp_path / "out"
+    write_export(result, out, reviews_source=Path(result["source_snapshot"]["path"]),
+                 reviews_start_sha=result["source_snapshot"]["sha256"])
+    with (out / "accepted-report-intervals.csv").open(newline="", encoding="utf-8") as stream:
+        fields = next(csv.reader(stream))
+    assert "comparison_method_a" in fields
+    assert "comparison_method_b" in fields
+    assert "root_review_path" in fields
+
+
+def test_copied_production_json_shapes_are_present():
+    fixture_path = Path(__file__).parent / "fixtures" / "accepted-results-real-shapes-v2.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    assert fixture["provenance"]["copied_without_score_array_payloads"] is True
+    assert len(fixture["shared_public_examples"]) == 2
+    assert {x["comparison_identity"]["method"] for x in fixture["shared_public_examples"]} == {"N2", "U2-d"}
+    gate = fixture["sealed_gate_example"]["gate_file"]
+    assert gate["status"] == "authorized" and len(gate["grants"]) == 1
+    report = fixture["accepted_report_example"]["comparison_result"]["report"]
+    assert "budgets" in report["method_a_absolute"]
+    assert "paired_difference_percentage_points" in report["paired_comparisons"][0]
+
+
+def test_output_dir_is_never_overwritten(tmp_path):
+    result = _build(tmp_path)
+    out = tmp_path / "out"
+    out.mkdir()
+    with pytest.raises(FileExistsError):
+        write_export(result, out, reviews_source=Path(result["source_snapshot"]["path"]),
+                     reviews_start_sha=result["source_snapshot"]["sha256"])

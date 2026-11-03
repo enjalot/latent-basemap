@@ -1,0 +1,495 @@
+{
+  "accepted_report_example": {
+    "comparison_result": {
+      "candidate": "N2",
+      "cohort_dimension": "source_collection",
+      "control": "U2-d",
+      "query_role": "dev_queries",
+      "reference_panel": "ref-train-512k",
+      "report": {
+        "method_a_absolute": {
+          "budgets": {
+            "B15": {
+              "absolute_bootstrap": {
+                "conditional_on": "trained model and fixed reference panel",
+                "replicates": 2000,
+                "resampling_unit": "family",
+                "seed": 20261019
+              },
+              "absolute_mean_ci95_percentile": [
+                0.11805013020833333,
+                0.12758789062499998
+              ],
+              "mean_actual_B_over_eligible_reference_count": 2.86102294921875e-05,
+              "mean_conditional_recall_mass_weighted": 0.122802734375,
+              "mean_conditional_recall_query_mean": 0.122802734375,
+              "mean_requested_B_over_full_reference_count": 2.86102294921875e-05,
+              "mean_unconditional_recall": 0.122802734375,
+              "query_recall_p05": 0.0,
+              "query_recall_p50": 0.06666666666666667,
+              "query_recall_p95": 0.4666666666666667,
+              "query_recall_p99": 0.6666666666666666,
+              "undefined_conditional_query_count": 0
+            }
+          }
+        },
+        "method_b_absolute": {
+          "budgets": {
+            "B15": {
+              "absolute_bootstrap": {
+                "conditional_on": "trained model and fixed reference panel",
+                "replicates": 2000,
+                "resampling_unit": "family",
+                "seed": 20261019
+              },
+              "absolute_mean_ci95_percentile": [
+                0.142691650390625,
+                0.1536625162760417
+              ],
+              "mean_actual_B_over_eligible_reference_count": 2.86102294921875e-05,
+              "mean_conditional_recall_mass_weighted": 0.14801432291666666,
+              "mean_conditional_recall_query_mean": 0.14801432291666666,
+              "mean_requested_B_over_full_reference_count": 2.86102294921875e-05,
+              "mean_unconditional_recall": 0.14801432291666666,
+              "query_recall_p05": 0.0,
+              "query_recall_p50": 0.06666666666666667,
+              "query_recall_p95": 0.5333333333333333,
+              "query_recall_p99": 0.7333333333333333,
+              "undefined_conditional_query_count": 0
+            }
+          }
+        },
+        "paired_comparisons": [
+          {
+            "cohort_comparisons": [
+              {
+                "bootstrap_resampling_units": 250,
+                "cohort": "cc12m",
+                "effect": {
+                  "method_a_mean_recall": 0.11919999999999999,
+                  "method_a_minus_b_percentage_points": -2.640000000000005,
+                  "method_a_over_b_ratio": 0.8186813186813184,
+                  "method_b_mean_recall": 0.14560000000000003,
+                  "paired_difference": {
+                    "bootstrap_replicates": 2000,
+                    "ci95_percentile": [
+                      -0.04933333333333333,
+                      -0.0056
+                    ],
+                    "mean_difference": -0.026399999999999996,
+                    "n_queries": 250,
+                    "n_resampling_units": 250,
+                    "seed": 20261019,
+                    "unit": "group"
+                  },
+                  "paired_difference_percentage_points": {
+                    "bootstrap_replicates": 2000,
+                    "ci95_percentile": [
+                      -4.933333333333334,
+                      -0.5599999999999999
+                    ],
+                    "mean_difference": -2.6399999999999997,
+                    "n_queries": 250,
+                    "n_resampling_units": 250,
+                    "seed": 20261019,
+                    "unit": "group"
+                  }
+                },
+                "family_count": 250,
+                "largest_family_query_count": 1,
+                "query_count": 250,
+                "status": "scored"
+              }
+            ],
+            "comparison_identity": {
+              "map_dimensions": 2,
+              "query_ids_sha256": "f63743bc5eafe6bc2eb1b823a57b5e8f4518edc9b99c2a8f4eb1e50d3ba699b7",
+              "query_role": "dev_queries",
+              "reference_count": 524288,
+              "reference_ids_set_sha256": "7c9deda6e3b8278d09d53bb49324ee09ede2c58f40c466951be06dd777fd49f4",
+              "reference_panel": "ref-train-512k",
+              "training_rows": 524288,
+              "truth_identity_sha256": "20774f4e674865ff3025711834a2a10de91964c0eb7f0bdf20547205f922c137"
+            },
+            "method_a": "N2",
+            "method_b": "U2-d",
+            "paired_difference_percentage_points": {
+              "bootstrap_replicates": 2000,
+              "ci95_percentile": [
+                -3.0241699218749996,
+                -2.0328369140625004
+              ],
+              "mean_difference": -2.5211588541666665,
+              "n_queries": 4096,
+              "n_resampling_units": 4096,
+              "seed": 20261019,
+              "unit": "group"
+            },
+            "registered_budget": {
+              "kind": "fixed",
+              "score_label": "B15",
+              "value": 15
+            }
+          }
+        ],
+        "schema": "benchmark-registered-six-budget-method-comparison-v2"
+      }
+    },
+    "review": {
+      "report": {
+        "path": "/data2/latent-basemap-research/benchmark-20261019/reports/method-comparison/draft-inputs/monet-dino-full-512k-development-report-v5.json",
+        "sha256": "df59a8c0815814795685a808afc8656ea40db5cae4cb3db2570b5e9cad924bbe"
+      },
+      "status": "passed"
+    }
+  },
+  "provenance": {
+    "copied_without_score_array_payloads": true,
+    "public_closure_path": "/data2/latent-basemap-research/benchmark-20261019/reports/method-comparison/openalex512k-consolidation-v3/openalex512k-score-bundle-manager-review.json",
+    "public_closure_sha256": "9a72df0607b4fdc527d6e602bd5820ea106b6d52e9b43e9f8330051988dd1324",
+    "report_review_path": "/data2/latent-basemap-research/benchmark-20261019/reports/method-comparison/draft-inputs/monet-dino-full-512k-development-report-v5-review-v2.json",
+    "report_review_sha256": "6509bd6f10379931ec26b5d925f7021a4aa5d1055143e19808ea3bc93555f69a",
+    "test_closure_path": "/data2/latent-basemap-research/benchmark-20261019/reports/score-reviews/pcaU2n60-fullN2test-manager-execution-closure-v1.json",
+    "test_closure_sha256": "2e88c4e215bdbd2bf1f7338825ba5fbf91f138792eae2d56ff0a0abda755672a"
+  },
+  "schema": "accepted-results-export-real-shapes-fixture-v1",
+  "sealed_gate_example": {
+    "comparison_identity": {
+      "map_dimensions": 2,
+      "method": "N2",
+      "query_ids_sha256": "cdb590945c872ca9b927aae13f17b577e58326b5a376617f1f091412c03fd74c",
+      "query_role": "test_queries",
+      "reference_count": 524288,
+      "reference_ids_set_sha256": "7c9deda6e3b8278d09d53bb49324ee09ede2c58f40c466951be06dd777fd49f4",
+      "reference_panel": "ref-train-512k",
+      "training_rows": 524288,
+      "truth_identity_sha256": "a82ceb541c83142b36bc94d4426bf3432705d6751cec6b24d4907c27f54edac6"
+    },
+    "gate_file": {
+      "grants": [
+        {
+          "artifacts": {
+            "coordinate_receipt": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/test-inference-v3/monet-dino-full-rowwise512k-N2/complete.json",
+              "sha256": "123b06b59bad27119e7cb093e9465880e1adaaa6b36cbe7ca8b6328b5e45bb27"
+            },
+            "query_coordinates": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/test-inference-v3/monet-dino-full-rowwise512k-N2/test_queries.coords.f32.npy",
+              "sha256": "7e91a5a84247d19199e51b5825c1f1dc01515701a491fd89601bec86177d5e62"
+            },
+            "query_ids": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/test_queries.stable_ids.npy",
+              "sha256": "2421d2d13c2bc3a703c8021697d2b9399352a6e3ac25cc43e6520f2b156413b6"
+            },
+            "reference_coordinates": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/scores-rowwise-v7/inputs/monet-dino-full/N2/512k/ref-train-512k/reference.coordinates.f32.npy",
+              "sha256": "44757c1a1bcf00f77277435d32c12a22f42bc06ffbbdec74d7140f0e1643cd97"
+            },
+            "reference_ids": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/scores-rowwise-v7/inputs/monet-dino-full/N2/512k/ref-train-512k/reference.ids.npy",
+              "sha256": "569a47b681207c264dc5415dfadf644b497a0b91b04f21e8e211759d75f6ac64"
+            },
+            "source_ids_test_queries": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/test_queries.stable_ids.npy",
+              "sha256": "2421d2d13c2bc3a703c8021697d2b9399352a6e3ac25cc43e6520f2b156413b6"
+            },
+            "source_ids_train_512k": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/train_512k.stable_ids.npy",
+              "sha256": "569a47b681207c264dc5415dfadf644b497a0b91b04f21e8e211759d75f6ac64"
+            },
+            "source_selector_test_queries": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/test_queries.source_rows.i64.npy",
+              "sha256": "19d47e2568aa0ee92ba01ea710296f9402c34002ff0fe93ba4ef6272b2c08cb8"
+            },
+            "source_selector_train_512k": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/train_512k.source_rows.i64.npy",
+              "sha256": "8181086927a6325eca4ec6bab74e479e29dad935da039b9037a07ccf10bf21a4"
+            },
+            "source_verification_receipt": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/identity/vector-digest-receipt.json",
+              "sha256": "b9d5775992e2e835183a4d401af0ff7d80142ac2e44cbd32d77f16a9667c0585"
+            },
+            "truth_eligible_counts": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/truth-test-v2/monet-dino-full-512k-core/monet-dino-full/test_queries__ref-train-512k/eligible-counts.i64.npy",
+              "sha256": "ad7b6921a436221d6c399b289574d4b42cd0a088514f675bb36e7c3b1765deee"
+            },
+            "truth_ids": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/truth-test-v2/monet-dino-full-512k-core/monet-dino-full/test_queries__ref-train-512k/ids.i64.npy",
+              "sha256": "194636939c9968aeaaeb027b0edd7aa2ab8b47b7c2dab21fc1a2b8c4162dedce"
+            },
+            "truth_manifest": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/truth-test-v2/monet-dino-full-512k-core/monet-dino-full/test_queries__ref-train-512k/truth.json",
+              "sha256": "2381399abe5aefdbf362b38a4ccb66c04a7b28ba5312deb1fe2767b5a306903c"
+            },
+            "truth_offsets": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/truth-test-v2/monet-dino-full-512k-core/monet-dino-full/test_queries__ref-train-512k/offsets.i64.npy",
+              "sha256": "89b8fb0cbf1423633a2b05fd1b2d9139f03670f34bbbcf8e8581180ca846786f"
+            },
+            "truth_source_cutoff": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/truth-test-v2/monet-dino-full-512k-core/monet-dino-full/test_queries__ref-train-512k/source-cutoff.f32.npy",
+              "sha256": "57e1f21d160691a2d5a6602b326625f74de2f32b45d752f63833f0cb0bc48312"
+            },
+            "truth_weights": {
+              "path": "/data2/latent-basemap-research/benchmark-20261019/truth-test-v2/monet-dino-full-512k-core/monet-dino-full/test_queries__ref-train-512k/weights.f64.npy",
+              "sha256": "60877e8de96ab04129889bac35c68b243aaccd1ecb6d158f9c978d537472bf67"
+            }
+          },
+          "code": [
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/metrics.py",
+              "sha256": "14ffca9867a32dcc68cb9732dc3d4cf7bbd83f8a14f623ef4de5b25f16627a69"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/map_rank_tree.py",
+              "sha256": "b0d727f8cce9d2cb1db0426ba977975913e32ed5a32dfed78611d07aae04677b"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/test_gate.py",
+              "sha256": "f867d2c74b3dd9591e85405c64c1283c2e149c13aa39bb5322a0abde7e9f9c81"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/source_store.py",
+              "sha256": "798c49eee512340a25e81c23676a60be2cff1c1eaf2ff2994552a4a17068a295"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/truth.py",
+              "sha256": "b4b3352dbcaf6da37144aea185577294cfc8faf277588e0e2b5179129524ca9b"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/source_views.py",
+              "sha256": "e193c2a4c1c1df5811de950c9b991cf55d4aec1d7d2a44426fd86e14f0d27cf8"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/truth_roles.py",
+              "sha256": "f88f2764f057ac7068007db2c32a0b364c2ef5148c4774cc0137147cc138675f"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/schema.py",
+              "sha256": "a89326fe58dee2bd66d8012c8f5e844107fe0ff6d61bedd9812755587266893c"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/map_rank_gpu.py",
+              "sha256": "292863e92779e98cb1608cf57ad2a9bcfa85e4005104056a4dd82d35a522856d"
+            },
+            {
+              "path": "/home/enjalot/code/latent-basemap/experiments/benchmark_20261019/truth_gpu.py",
+              "sha256": "78205b2fff5fe1aafdbbda8d6735c5f4a7377b0b629da238f121c8e2184f60ae"
+            }
+          ],
+          "context": {
+            "method": "N2",
+            "reference_panel": "ref-train-512k",
+            "training_size": 524288
+          },
+          "dataset": "monet-dino-full",
+          "id": "monet-dino-full-512k-N2-test-ref-train-512k",
+          "purpose": "score",
+          "query_ids": {
+            "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/test_queries.stable_ids.npy",
+            "sha256": "2421d2d13c2bc3a703c8021697d2b9399352a6e3ac25cc43e6520f2b156413b6"
+          },
+          "query_selector": {
+            "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/test_queries.source_rows.i64.npy",
+            "sha256": "19d47e2568aa0ee92ba01ea710296f9402c34002ff0fe93ba4ef6272b2c08cb8"
+          },
+          "role_audit": {
+            "path": "/data2/latent-basemap-research/benchmark-20261019/reports/dino-paired-rowwise-role-independent-audit-v1.json",
+            "sha256": "6917ae57fe853b3fc839e4fa8a41b2faaad6a48e4b3804651c9c6fe04c33cd5d"
+          },
+          "role_manifest": {
+            "path": "/data2/latent-basemap-research/benchmark-20261019/datasets/monet-dino-full/roles-paired-assignment-rowwise-v3/manifest.json",
+            "sha256": "70b240769d8206ac7627303bc37eea62165f0948fbb93d9b1acf2ce1e4b951aa"
+          }
+        }
+      ],
+      "status": "authorized"
+    },
+    "summary_gate_ref": {
+      "context": {
+        "method": "N2",
+        "reference_panel": "ref-train-512k",
+        "training_size": 524288
+      },
+      "dataset": "monet-dino-full",
+      "freeze_sha256": "794ea32814debe4713223d4cbd1243ae501900826d30d8354aa374db124dab09",
+      "grant_id": "monet-dino-full-512k-N2-test-ref-train-512k",
+      "path": "/data2/latent-basemap-research/benchmark-20261019/test-gates/monet-dino-full-rowwise512k-N2-score-v2/gate.json",
+      "purpose": "score",
+      "role_manifest_sha256": "70b240769d8206ac7627303bc37eea62165f0948fbb93d9b1acf2ce1e4b951aa",
+      "sha256": "e3932567df338a59bbb66f169fe3eafa0bea96042401948d055bf9d1ce9f8e4f",
+      "stage": "frozen_evaluation",
+      "test_query_ids_sha256": "2421d2d13c2bc3a703c8021697d2b9399352a6e3ac25cc43e6520f2b156413b6",
+      "test_query_selector_sha256": "19d47e2568aa0ee92ba01ea710296f9402c34002ff0fe93ba4ef6272b2c08cb8",
+      "verified_utc": "2026-10-20T00:34:41.064351+00:00"
+    },
+    "summary_inference_ref": {
+      "dataset": "monet-dino-full",
+      "method": "N2",
+      "path": "/data2/latent-basemap-research/benchmark-20261019/test-inference-v3/monet-dino-full-rowwise512k-N2/complete.json",
+      "query_coordinates": {
+        "bytes": 32896,
+        "dtype": "float32",
+        "path": "/data2/latent-basemap-research/benchmark-20261019/test-inference-v3/monet-dino-full-rowwise512k-N2/test_queries.coords.f32.npy",
+        "sha256": "7e91a5a84247d19199e51b5825c1f1dc01515701a491fd89601bec86177d5e62",
+        "shape": [
+          4096,
+          2
+        ]
+      },
+      "sha256": "123b06b59bad27119e7cb093e9465880e1adaaa6b36cbe7ca8b6328b5e45bb27",
+      "test_ids_sha256": "2421d2d13c2bc3a703c8021697d2b9399352a6e3ac25cc43e6520f2b156413b6",
+      "training_size": 524288
+    },
+    "summary_ref": {
+      "path": "/data2/latent-basemap-research/benchmark-20261019/scores-test-v2/monet-dino-full/512k/N2/test/ref-train-512k/summary.json",
+      "sha256": "bb39bec00c0e1fd3ea7f8179587eb6c22462bcdd2f1ca95255c1a6bb0bbf33a6"
+    }
+  },
+  "shared_public_examples": [
+    {
+      "comparison_identity": {
+        "map_dimensions": 2,
+        "method": "N2",
+        "query_ids_sha256": "e1d6ce61b203a4fa687f29478bac68a1bb8ea031ed5b675d4799f27fc6c68988",
+        "query_role": "dev_queries",
+        "reference_count": 524288,
+        "reference_ids_set_sha256": "7dc9c8f835d18c9a94a6b6376857d875a94fe7d513cd21ca948086ebcd165fd0",
+        "reference_panel": "ref-train-512k",
+        "training_rows": 524288,
+        "truth_identity_sha256": "21b5161b6d3268e502f5428c5ec47e3e499355906404c6a3dfa407807d99ee81"
+      },
+      "source_role_identity": {
+        "arithmetic_metric": "cosine",
+        "manifest_id": "09c1a61ab168c89c2f76793c9806d8f9c2aa22fb6246284e5de354d2e99b7c36",
+        "manifest_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/manifest.json",
+        "manifest_sha256": "3b39e81b51d4bcbdacb93b4d78c198010bdb066f487f096677a826885675fdec",
+        "query": {
+          "ids_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/dev_queries.stable_ids.npy",
+          "ids_sha256": "14c8efccc3492ef98ec3a5622afcf85a34aa8b285a8c6cac50a45519dba9ca09",
+          "prefix_rows": null,
+          "role": "dev_queries",
+          "rows": 4096,
+          "rows_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/dev_queries.source_rows.i64.npy",
+          "rows_sha256": "5e3353919aca2212e7fe8f14c049e67531a5a72b5636046e57ddcc29b654b966"
+        },
+        "reference_roles": [
+          {
+            "ids_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/train_512k.stable_ids.npy",
+            "ids_sha256": "647b2d2260af6b87e00eb81c71f2ebbb7d5df3426482fd7d9678609ff55b8708",
+            "role": "train_512k",
+            "rows": 524288,
+            "rows_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/train_512k.source_rows.i64.npy",
+            "rows_sha256": "582356c5422a83f2c9398ae1c2d6f0d8efe4881430be505ca4f292b74ae0538b"
+          }
+        ],
+        "source_dtype": "<f2",
+        "source_shape": [
+          24260000,
+          768
+        ],
+        "source_store_identity": {
+          "bytes": 37263360128,
+          "mtime_ns": 1791988218371103292,
+          "path": "/data/openalex-denseon/20261012T073823Z/candidate-pool/embeddings.f16.npy",
+          "sha256": "3405bf0e9992e00e66aae7dd15a5e3ae8636249e587be3cf8ace0c9c26121262",
+          "verification_receipt_path": "/data/openalex-denseon/20261012T073823Z/candidate-pool/complete.json",
+          "verification_receipt_sha256": "f31c13a9a6f758f531d50fb37922bdceb49783da2e9e6117bcff4cd709595815"
+        }
+      },
+      "summary": {
+        "path": "/data2/latent-basemap-research/benchmark-20261019/scores-rowwise-v1/512k/N2/dev/ref-train-512k/summary.json",
+        "sha256": "7bf82cbda5800329466a9c4e69c17c13301c47def4c9713b1a8bf8a0f2f7a4ea"
+      },
+      "user": {
+        "coordinate_sha256": {
+          "query": "60eab74577b7237a2e4b226ffe2e060f8f1917597debd2757b61dbb1d6c4d99d",
+          "reference": "505a0fb6cc76f5d2bc775711c79e125990793004c8fc739a0573d7959db223d8"
+        },
+        "dataset_id": "openalex-denseon",
+        "fit_complete_receipt": "/data2/latent-basemap-research/benchmark-20261019/matrix-templates-v2/openalex-denseon-matrix-09c1a61ab168/512k/N2/N2/complete.json",
+        "fit_complete_receipt_sha256": "7d9089c0585dd9c5af2979b4be688f2d278c7a274f9e47eeaf6563b26b03594f",
+        "fit_review_receipt": "reports/openalex-rowwise512k-N2-manager-fit-review-v2.json",
+        "fit_review_sha256": "58b86af95c8f01d332617d043c6706c878ec9ed1c17c67d4a19de7e1147d9ae3",
+        "method": "N2",
+        "query_role": "dev_queries",
+        "reference_panel": "ref-train-512k",
+        "role_manifest_id": "09c1a61ab168c89c2f76793c9806d8f9c2aa22fb6246284e5de354d2e99b7c36",
+        "training_rows": 524288
+      }
+    },
+    {
+      "comparison_identity": {
+        "map_dimensions": 2,
+        "method": "U2-d",
+        "query_ids_sha256": "e1d6ce61b203a4fa687f29478bac68a1bb8ea031ed5b675d4799f27fc6c68988",
+        "query_role": "dev_queries",
+        "reference_count": 524288,
+        "reference_ids_set_sha256": "7dc9c8f835d18c9a94a6b6376857d875a94fe7d513cd21ca948086ebcd165fd0",
+        "reference_panel": "ref-train-512k",
+        "training_rows": 524288,
+        "truth_identity_sha256": "21b5161b6d3268e502f5428c5ec47e3e499355906404c6a3dfa407807d99ee81"
+      },
+      "source_role_identity": {
+        "arithmetic_metric": "cosine",
+        "manifest_id": "09c1a61ab168c89c2f76793c9806d8f9c2aa22fb6246284e5de354d2e99b7c36",
+        "manifest_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/manifest.json",
+        "manifest_sha256": "3b39e81b51d4bcbdacb93b4d78c198010bdb066f487f096677a826885675fdec",
+        "query": {
+          "ids_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/dev_queries.stable_ids.npy",
+          "ids_sha256": "14c8efccc3492ef98ec3a5622afcf85a34aa8b285a8c6cac50a45519dba9ca09",
+          "prefix_rows": null,
+          "role": "dev_queries",
+          "rows": 4096,
+          "rows_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/dev_queries.source_rows.i64.npy",
+          "rows_sha256": "5e3353919aca2212e7fe8f14c049e67531a5a72b5636046e57ddcc29b654b966"
+        },
+        "reference_roles": [
+          {
+            "ids_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/train_512k.stable_ids.npy",
+            "ids_sha256": "647b2d2260af6b87e00eb81c71f2ebbb7d5df3426482fd7d9678609ff55b8708",
+            "role": "train_512k",
+            "rows": 524288,
+            "rows_path": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles-rowwise-v1/train_512k.source_rows.i64.npy",
+            "rows_sha256": "582356c5422a83f2c9398ae1c2d6f0d8efe4881430be505ca4f292b74ae0538b"
+          }
+        ],
+        "source_dtype": "<f2",
+        "source_shape": [
+          24260000,
+          768
+        ],
+        "source_store_identity": {
+          "bytes": 37263360128,
+          "mtime_ns": 1791988218371103292,
+          "path": "/data/openalex-denseon/20261012T073823Z/candidate-pool/embeddings.f16.npy",
+          "sha256": "3405bf0e9992e00e66aae7dd15a5e3ae8636249e587be3cf8ace0c9c26121262",
+          "verification_receipt_path": "/data/openalex-denseon/20261012T073823Z/candidate-pool/complete.json",
+          "verification_receipt_sha256": "f31c13a9a6f758f531d50fb37922bdceb49783da2e9e6117bcff4cd709595815"
+        }
+      },
+      "summary": {
+        "path": "/data2/latent-basemap-research/benchmark-20261019/scores-rowwise-v1/512k/U2-d/dev/ref-train-512k/summary.json",
+        "sha256": "42faf5e9f9393cc7fd13302a41a78da55fd32b5a91dbf948e19b93b916c8412c"
+      },
+      "user": {
+        "coordinate_sha256": {
+          "query": "69e667a876a4fb05ea1c4a23130f4a64b123ac84d6e4628230ea107c3e39d57d",
+          "reference": "1c1a66ee75d2a6ab14915263e7429cddea47c13b94bf817e73c338e0ef00724d"
+        },
+        "dataset_id": "openalex-denseon",
+        "fit_receipt": "/data2/latent-basemap-research/benchmark-20261019/matrix-templates-v2/openalex-denseon-matrix-09c1a61ab168/512k/U2-d/receipt.json",
+        "fit_receipt_sha256": "1aacafcab0d635c76351057e48a5dcb1ce3f18409a238a55ea4dda9453bd6e34",
+        "fit_review_receipt": "/data2/latent-basemap-research/benchmark-20261019/reports/openalex-rowwise512k-U2-d-manager-fit-review-v1.json",
+        "fit_review_sha256": "766a01e370eb868b37fb7a619b5572b2c249db03958eeeb01f97a9aa4972cf34",
+        "method": "U2-d",
+        "projection_receipt": "/data2/latent-basemap-research/benchmark-20261019/matrix-templates-v2/openalex-denseon-matrix-09c1a61ab168/512k/U2-d/projection-only/receipt.json",
+        "projection_receipt_sha256": "1112af8e7ec2d958df9192ceb488dec7334f7ef312ac78ca4028027d18e0df16",
+        "query_role": "dev_queries",
+        "reference_panel": "ref-train-512k",
+        "role_manifest_id": "09c1a61ab168c89c2f76793c9806d8f9c2aa22fb6246284e5de354d2e99b7c36",
+        "role_manifest_sha256": "3b39e81b51d4bcbdacb93b4d78c198010bdb066f487f096677a826885675fdec",
+        "training_rows": 524288
+      }
+    }
+  ]
+}

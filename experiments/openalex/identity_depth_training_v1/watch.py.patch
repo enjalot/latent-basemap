@@ -1,0 +1,20 @@
+--- nce-kernel-noise-training-code-v1/watch.py
++++ watch.py
+@@ -20,7 +20,7 @@
+ def run():
+     qualify(False)
+     decision = read(STUDY/'decision.json')
+-    assert decision['status'] == 'admit_fixed_eight_case_production'
++    assert decision['status'] == 'admit_fixed_four_case_depth_production'
+     assert decision['contract_sha256'] == sha256(STUDY/'contract.json')
+     assert decision['window_sha256'] == sha256(STUDY/'window.json')
+     window = read(STUDY/'window.json')
+@@ -67,7 +67,7 @@
+         p.wait(timeout=10)
+     for h in handles:
+         h.close()
+-    complete = all(p.returncode==0 for p in CHILDREN.values()) and (STUDY/'summary.json').exists()
++    complete = all(p.returncode==0 for p in CHILDREN.values()) and (STUDY/'summary.json').exists() and (STUDY/'result-audit.json').exists()
+     write_json(STUDY/'terminal.json',{'status':'complete' if complete else 'incomplete','utc':now(),
+         'all_workers_exited':True,'returncodes':{k:p.returncode for k,p in CHILDREN.items()},
+         'peak_worker_RSS_bytes':peaks,'minimum_free_disk_bytes':minimum_free,'minimum_available_host_bytes':minimum_host,

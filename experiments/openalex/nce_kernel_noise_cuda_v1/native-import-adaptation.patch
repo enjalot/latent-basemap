@@ -1,0 +1,12 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/priority-code-v1/native.py
++++ native.py
+@@ -15,8 +15,7 @@
+ import numpy as np
+ import torch
+ 
+-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+-from basemap.pumap.parametric_umap.models.mlp import ResidualBottleneckMLP
++from frozen_mlp import ResidualBottleneckMLP
+ 
+ BATCH = 16384
+ POSITIVES = 1638
