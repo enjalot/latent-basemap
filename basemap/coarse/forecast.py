@@ -26,3 +26,13 @@ def main_horizon(root,profiles,stage_paid,consumer_reserve=1800,followup_reserve
         if forecast<=10800 and stage_paid+forecast+consumer_reserve+followup_reserve<=27000:
             candidates.append(dict(updates=updates,forecast_fit_stage_seconds=forecast))
     return dict(costs=costs,candidates=candidates,selected=candidates[-1] if candidates else None,stage_paid=stage_paid,consumer_reserve=consumer_reserve,followup_reserve=followup_reserve,scope='Cost-only common horizon,20% margin,3h main fit allowance,7.5h planning ceiling; scientific admission is external.')
+
+
+def cost_report(root,roster,spec):
+    """Persist the registered cost rule after every probe fit has completed."""
+    root=Path(root)
+    snapshot=read(root/'status.json')
+    result=main_horizon(root,roster['cells'],snapshot['gpu_stage_seconds'])
+    result['accounting_snapshot']=snapshot
+    result['probe_roster']=bind(spec['roster'])
+    write(root/'reports'/spec['round']/'cost-forecast.json',result)

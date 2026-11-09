@@ -52,9 +52,12 @@ def prepare_pairs(root,roster,spec):
     torch.cuda.synchronize();write(out/'manifest.json',dict(dataset=ds,spec=spec,seconds=time.monotonic()-tick,files={p.stem:bind(p) for p in out.glob('*.npy')},scope='A-only FP32 normalized cosine search against all2M support; sampled anchor set, selected approximate source ranks, fixed distant negative chosen as minimum cosine among16 uniform candidates and required below the2000th cutoff. No query/reference labels.'))
 
 def fit(root,roster,spec):
-    root=Path(root);ds=spec['dataset'];arm=spec['arm'];data=roster['data'][ds];target=read(spec['target_manifest']);out=root/'models'/ds/arm;out.mkdir(parents=True,exist_ok=True)
+    root=Path(root);ds=spec['dataset'];arm=spec['arm'];data=roster['data'][ds]
+    target_path=checked(spec['target_manifest_binding']) if spec.get('target_manifest_binding') else Path(spec['target_manifest'])
+    assert target_path.resolve()==Path(spec['target_manifest']).resolve()
+    target=read(target_path);out=root/'models'/ds/arm;out.mkdir(parents=True,exist_ok=True)
     x=torch.as_tensor(np.array(load(data['source_train']),copy=True),device='cuda');assert x.shape==(2000000,768)
-    y=torch.as_tensor(np.array(load(target['normalized_training']),copy=True),device='cuda')
+    y=torch.as_tensor(np.array(load(checked(target['normalized_training'])),copy=True),device='cuda')
     config={k:spec[k] for k in ['width','dimension','mode']};router_state=torch.load(data['router']['path'],map_location='cpu',weights_only=False)['model'] if spec['mode']=='gated' else None
     torch.manual_seed(spec['model_seed']);model=CoarseStudent(**config,router_state=router_state,device='cuda')
     if spec.get('start_model'):model.load_state_dict(torch.load(spec['start_model'],map_location='cpu',weights_only=False)['model'])
@@ -63,7 +66,10 @@ def fit(root,roster,spec):
     perm=np.random.Generator(np.random.PCG64(spec['anchor_seed'])).permutation(len(x));perm=torch.as_tensor(perm,device='cuda');batch=spec['batch'];sequence=torch.arange(batch,device='cuda')
     pair=None
     if spec['loss']=='rank':
-        pair={k:torch.as_tensor(np.array(load(root/'targets'/ds/'source-pairs'/(k+'.npy')),copy=True),device='cuda') for k in ['anchors','positives','negatives']}
+        graph_path=root/'targets'/ds/'source-pairs/manifest.json'
+        if spec.get('pair_graph_binding'):assert checked(spec['pair_graph_binding']).resolve()==graph_path.resolve()
+        graph=read(graph_path)
+        pair={k:torch.as_tensor(np.array(load(checked(graph['files'][k])),copy=True),device='cuda') for k in ['anchors','positives','negatives']}
         gen=torch.Generator(device='cuda').manual_seed(spec['pair_seed'])
     total=spec['updates'];warmup=spec['rank_warmup_updates'];coefficient=None;calibration=[];trace=[];acc=[];tick=time.monotonic();calibration_seconds=0.;clipped_updates=0
     parameters=[p for p in model.parameters() if p.requires_grad]

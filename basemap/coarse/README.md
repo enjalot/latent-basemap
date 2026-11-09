@@ -31,6 +31,11 @@ materializes A-only target frames, all requested coordinate arrays and serving
 measurements. `trials` scores and verifies completed fits, then writes paired
 reports. Models, heads, restart state and request packages are separate artifacts.
 
+`forecast.probe_cost` separates the final 8,192-update rate from fixed fit
+overhead. `forecast.main_horizon` applies the registered 20% cost margin and
+reserves before choosing a common horizon. A `cost_report` CPU queue task saves
+that calculation and its accounting snapshot; it does not admit new fits.
+
 `scoring.score_coordinates` measures recovered truth mass at the six established
 budgets plus 10%, including fractional distance ties and stable-ID self
 exclusion. `rank` supplies exact FP64 box ranks from saved FP32 map coordinates;
