@@ -58,7 +58,8 @@ def fit(root,roster,spec):
     target=read(target_path);out=root/'models'/ds/arm;out.mkdir(parents=True,exist_ok=True)
     x=torch.as_tensor(np.array(load(data['source_train']),copy=True),device='cuda');assert x.shape==(2000000,768)
     y=torch.as_tensor(np.array(load(checked(target['normalized_training'])),copy=True),device='cuda')
-    config={k:spec[k] for k in ['width','dimension','mode']};router_state=torch.load(data['router']['path'],map_location='cpu',weights_only=False)['model'] if spec['mode']=='gated' else None
+    config={k:spec[k] for k in ['width','dimension','mode']};router_state=torch.load(checked(data['router']),map_location='cpu',weights_only=False)['model'] if spec['mode']=='gated' else None
+    if 'architecture' in spec:config['architecture']=spec['architecture']
     torch.manual_seed(spec['model_seed']);model=CoarseStudent(**config,router_state=router_state,device='cuda')
     if spec.get('start_model'):model.load_state_dict(torch.load(spec['start_model'],map_location='cpu',weights_only=False)['model'])
     torch.save(state_cpu(model),out/'initialization.pt')

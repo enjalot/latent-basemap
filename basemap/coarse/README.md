@@ -19,10 +19,18 @@ coordinates = mapping.place(canonical_vectors)  # float32 [n, 2 or 3]
 
 `CoarseStudent` in `models` has one global coordinate output, or a shared body
 with 16 coarse parent outputs and the frozen classifier. It has no fine head.
+Its default body has two GELU hidden layers. An explicit `architecture="residual"`
+uses a ReLU bottleneck body with two additive residual blocks, preserving the
+historical global model's feature structure. This is an option for separately
+registered comparisons; it does not change existing package configurations.
 Gated placement supports hard routing or a top-two blend when the parent-score
 gap is at most log(3). Exact score ties prefer the lower parent ID. Training
 assigns each endpoint to its own learned hard parent; a blended runner-up head
 can therefore extrapolate outside the points that directly supervised it.
+`routing.routing_exposure` uses the same classifier arithmetic to count boundary
+rows in every query panel and complete training/reference prefix. These are
+descriptive counts, not a conditional quality comparison. Its post-run audit
+checks saved masks, denominators and unchanged nonboundary query coordinates.
 
 Training is in `training`: coordinate MSE, or MSE plus a source-neighbor
 log-distance-ratio objective. `prepare_pairs` searches only the registered
@@ -30,11 +38,27 @@ training support and persists the sampled anchor/endpoint graph. `projection`
 materializes A-only target frames, all requested coordinate arrays and serving
 measurements. `trials` scores and verifies completed fits, then writes paired
 reports. Models, heads, restart state and request packages are separate artifacts.
+`existing.export_global` remaps a historical residual checkpoint into the same
+request package without fitting or changing tensor values. Its audit distinguishes
+unchanged weights from numerical differences between CPU and CUDA coordinate
+realizations. Historical updates and support remain inherited exposure.
 
 `forecast.probe_cost` separates the final 8,192-update rate from fixed fit
 overhead. `forecast.main_horizon` applies the registered 20% cost margin and
 reserves before choosing a common horizon. A `cost_report` CPU queue task saves
 that calculation and its accounting snapshot; it does not admit new fits.
+`evidence.scalar_packet` creates a claims-review packet from named scalar fields
+after the saved model and coordinate audits pass. Its request metadata whitelist
+omits calibration output coordinates and other arrays; independent claim review
+does not substitute for numerical implementation verification.
+`diagnostics.coordinate_generalization` compares saved student/target coordinates
+in a fixed normalized frame, with full-support/reference means and paired query
+family intervals. Its ratio policy preserves point estimates and reports an
+undefined interval if any bootstrap denominator is zero; it never drops draws.
+`relations` constructs registered offline source pairs and measures the same
+surrogate on saved training/query/reference coordinates. It distinguishes FP32
+graph selection from FP64 loss readout and retains population differences; its
+evaluation graph is never available to fitting or request-time placement.
 
 `scoring.score_coordinates` measures recovered truth mass at the six established
 budgets plus 10%, including fractional distance ties and stable-ID self

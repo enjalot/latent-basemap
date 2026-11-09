@@ -9,7 +9,7 @@ class CoarseMap:
     def __init__(self,path,device='cpu',routing='hard'):
         p=torch.load(path,map_location='cpu',weights_only=False)
         self.config=p['config'];self.frame=p['frame'];self.routing=routing;self.device=device
-        self.model=CoarseStudent(self.config['width'],self.config['dimension'],self.config['mode'],device=device)
+        self.model=CoarseStudent(**self.config,device=device)
         self.model.load_state_dict(p['model']);self.model.eval();self.batch=p.get('inference_batch',256)
     @torch.no_grad()
     def place(self,x):

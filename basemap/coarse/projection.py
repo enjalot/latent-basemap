@@ -34,6 +34,9 @@ def project_fit(root,roster,spec):
             for start in range(0,len(x),16384):z[start:start+16384]=m.place(x[start:start+16384])
             z.flush();del z;products[mode][role]=dict(**bind(path),seconds=time.monotonic()-tick)
         write(out/'manifest.json',dict(dataset=ds,arm=arm,routing=mode,package=fit['package'],coordinates=products[mode]))
+        if mode=='hard' and spec.get('routing_diagnostics',False):
+            from .routing import routing_exposure
+            routing_exposure(m,[('query',q['vectors']),('train',load(data['source_train'])),('reference',load(data['source_reference']))],roster['panels'],root/'routing'/ds/arm)
         del m
     write(model/'projection.json',dict(dataset=ds,arm=arm,products=products))
 

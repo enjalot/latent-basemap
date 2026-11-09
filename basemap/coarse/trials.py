@@ -41,6 +41,7 @@ def score_fit(root,roster,spec):
 
 def verify_fit(root,roster,spec):
     from .verification import verify_measurement
+    from .models import parameter_count
     root=Path(root);adapted,task=trial_roster(root,roster,spec)
     verify_measurement(root,adapted,task)
     ds,arm=spec['dataset'],spec['arm'];base=root/'models'/ds/arm
@@ -50,6 +51,7 @@ def verify_fit(root,roster,spec):
     restart=torch.load(base/'restart.pt',map_location='cpu',weights_only=False)
     assert model['updates']==restart['updates']==fit['spec']['updates']==fit['updates']
     assert fit['coordinate_support_coverage']==2000000
+    assert fit['parameters']==parameter_count(**fit['config'])
     assert len(restart['optimizer']['state'])>0
     assert all(int(v['step'])==fit['updates'] for v in restart['optimizer']['state'].values())
     target=read(checked(fit['target']))
@@ -70,7 +72,20 @@ def verify_fit(root,roster,spec):
         right=torch.load(other,map_location='cpu',weights_only=False)
         assert left.keys()==right.keys() and all(torch.equal(left[k],right[k]) for k in left)
         initialization=dict(other=bind(other),all_tensors_equal=True)
-    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
+    router=None
+    if fit['config']['mode']=='gated':
+        router_path=checked(roster['data'][ds]['router'])
+        frozen=torch.load(router_path,map_location='cpu',weights_only=False)['model']
+        assert all(torch.equal(value,model['model']['router.'+name]) for name,value in frozen.items())
+        assert fit['parameters']-fit['trainable_parameters']==sum(v.numel() for v in frozen.values())
+        router=dict(source=bind(router_path),all_tensors_unchanged=True)
+    package_match=None
+    if spec.get('matched_package'):
+        other=root/'models'/ds/spec['matched_package']/'package.pt'
+        relative=serving['package_bytes']/other.stat().st_size-1.
+        assert abs(relative)<=spec['package_match_tolerance'],relative
+        package_match=dict(other=bind(other),relative_byte_difference=relative,tolerance=spec['package_match_tolerance'])
+    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,frozen_router=router,package_match=package_match,parameters_verified=True,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
 
 
 def verify_pairs(root,roster,spec):
