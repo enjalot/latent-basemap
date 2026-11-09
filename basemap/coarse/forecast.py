@@ -36,3 +36,47 @@ def cost_report(root,roster,spec):
     result['accounting_snapshot']=snapshot
     result['probe_roster']=bind(spec['roster'])
     write(root/'reports'/spec['round']/'cost-forecast.json',result)
+
+
+def adaptive_horizons(root, profiles, stage_paid, fit_paid, target_fit_seconds,
+                      planning_ceiling=27000, quantum=32768,
+                      margin=1.2, per_fit_guard=120,
+                      projection_bound=180, serving_bound=60):
+    """Cost candidates for scientifically selected arms; never admits a fit."""
+    costs = [probe_cost(root, p['dataset'], p['arm']) for p in profiles]
+    if not costs or quantum <= 0 or margin < 1:
+        raise ValueError('Need measured arms, a positive horizon quantum and margin >= 1')
+    if not all(math.isfinite(c['steady_seconds_per_update']) and c['steady_seconds_per_update'] > 0
+               and math.isfinite(c['fixed_seconds']) and c['fixed_seconds'] >= 0 for c in costs):
+        raise ValueError('Probe costs must be finite and have a positive update rate')
+    candidates = []
+    updates = 2 * quantum
+    while True:
+        cells = []
+        for cost in costs:
+            expected = cost['steady_seconds_per_update'] * updates + cost['fixed_seconds']
+            forecast = margin * expected
+            cells.append(dict(dataset=cost['dataset'], probe_arm=cost['arm'],
+                              expected_fit_stage_seconds=expected,
+                              forecast_fit_stage_seconds=forecast,
+                              fit_bound_seconds=math.ceil(forecast) + per_fit_guard))
+        maximum = sum(c['fit_bound_seconds'] + projection_bound + serving_bound for c in cells)
+        if stage_paid + maximum > planning_ceiling:
+            break
+        expected = sum(c['expected_fit_stage_seconds'] for c in cells)
+        candidates.append(dict(updates=updates, cells=cells,
+                               expected_fit_stage_seconds=expected,
+                               maximum_new_gpu_stage_seconds=maximum,
+                               projected_cumulative_fit_seconds=fit_paid + expected))
+        updates += quantum
+    reaching = [c for c in candidates
+                if c['projected_cumulative_fit_seconds'] >= target_fit_seconds]
+    selected = reaching[0] if reaching else (candidates[-1] if candidates else None)
+    return dict(costs=costs, candidates=candidates, selected=selected,
+                stage_paid=stage_paid, fit_paid=fit_paid,
+                target_fit_seconds=target_fit_seconds,
+                planning_ceiling=planning_ceiling, margin=margin,
+                per_fit_guard=per_fit_guard, projection_bound=projection_bound,
+                serving_bound=serving_bound,
+                scope='Cost-only candidates for externally chosen scientifically useful arms. '
+                      'The fitting target does not establish scientific value or authorize launch.')

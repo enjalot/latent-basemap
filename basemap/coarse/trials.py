@@ -60,6 +60,26 @@ def verify_fit(root,roster,spec):
     if fit['pair_graph']:checked(fit['pair_graph'])
     if fit.get('pair_calibration_graph'):checked(fit['pair_calibration_graph'])
     if fit.get('loss_transform'):checked(fit['loss_transform'])
+    coordinate_anchor=None
+    if fit.get('coordinate_anchor'):
+        anchor=read(checked(fit['coordinate_anchor']))
+        checked(anchor['normalized_training'])
+        assert anchor['target']==fit['target'] and anchor['alignment']==fit['loss_transform']
+        assert anchor['source_model']==fit['initialization_source']
+        coordinate_anchor=dict(manifest=fit['coordinate_anchor'],training_rows=anchor['training_rows'],fixed_loss_frame_exact=True)
+    fixed_coefficient=None
+    if fit.get('fixed_coefficient_reference'):
+        reference=read(checked(fit['fixed_coefficient_reference']));record=read(base/'calibration.json')
+        multiplier=fit['spec'].get('fixed_coefficient_multiplier',1.)
+        assert fit['coefficient']==reference['coefficient']*multiplier
+        assert not fit['calibration'] and record['records']==[] and record['policy']=='fixed_reference'
+        assert record['reference']==fit['fixed_coefficient_reference'] and record['coefficient']==fit['coefficient']
+        fixed_coefficient=dict(reference=fit['fixed_coefficient_reference'],coefficient=fit['coefficient'],multiplier=multiplier,no_fresh_calibration=True)
+        if fit['spec']['rank_warmup_updates']==0:
+            start=torch.load(base/'initialization.pt',map_location='cpu',weights_only=False)
+            warm=torch.load(base/'warmup.pt',map_location='cpu',weights_only=False)
+            assert start.keys()==warm.keys() and all(torch.equal(start[k],warm[k]) for k in start)
+            fixed_coefficient['zero_warmup_state_exact']=True
     if spec.get('expected_pair_anchors'):assert fit['pair_anchor_count']==spec['expected_pair_anchors']
     for name,value in model['model'].items():
         assert torch.isfinite(value).all() and torch.equal(value,package['model'][name]) and torch.equal(value,restart['model'][name])
@@ -122,7 +142,7 @@ def verify_fit(root,roster,spec):
         relative=serving['package_bytes']/other.stat().st_size-1.
         assert abs(relative)<=spec['package_match_tolerance'],relative
         package_match=dict(other=bind(other),relative_byte_difference=relative,tolerance=spec['package_match_tolerance'])
-    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,source_initialization=source_initialization,matched_coefficient=coefficient_match,frozen_router=router,package_match=package_match,parameters_verified=True,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
+    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,source_initialization=source_initialization,matched_coefficient=coefficient_match,coordinate_anchor=coordinate_anchor,fixed_coefficient=fixed_coefficient,frozen_router=router,package_match=package_match,parameters_verified=True,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
 
 
 def verify_pairs(root,roster,spec):

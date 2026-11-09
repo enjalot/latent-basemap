@@ -9,6 +9,9 @@ description = "Experimental identity-bound reference codec and existing composit
 requires-python = ">=3.10"
 dependencies = ["numpy", "torch", "scipy", "threadpoolctl", "numba"]
 
+[project.optional-dependencies]
+coarse-figures = ["matplotlib"]
+
 [tool.setuptools]
 packages = ["basemap.coarse", "basemap.composite_lens", "basemap.reference_codec", "basemap.residual_projector", "basemap.affine_projector"]
 

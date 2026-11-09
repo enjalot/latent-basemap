@@ -66,7 +66,20 @@ def fit(root,roster,spec):
     assert target_path.resolve()==Path(spec['target_manifest']).resolve()
     target=read(target_path);out=root/'models'/ds/arm;out.mkdir(parents=True,exist_ok=True)
     x=torch.as_tensor(np.array(load(data['source_train']),copy=True),device='cuda');assert x.shape==(2000000,768)
-    y=torch.as_tensor(np.array(load(checked(target['normalized_training'])),copy=True),device='cuda')
+    coordinate_anchor=None
+    if spec.get('coordinate_anchor_binding') or spec.get('coordinate_anchor_manifest'):
+        coordinate_anchor=checked(spec['coordinate_anchor_binding']) if spec.get('coordinate_anchor_binding') else Path(spec['coordinate_anchor_manifest'])
+        anchor_record=read(coordinate_anchor)
+        if spec.get('coordinate_anchor_producer'):
+            producer=next(t for t in roster['cpu_tasks'] if t['id']==spec['coordinate_anchor_producer'])
+            assert producer['operation']=='prepare_anchor'
+            assert all(anchor_record['spec'][key]==value for key,value in producer.items())
+        assert checked(anchor_record['target'])==target_path
+        assert anchor_record['alignment']==spec['loss_transform_binding']
+        assert anchor_record['source_model']==spec['start_model_binding']
+        labels=anchor_record['normalized_training']
+    else:labels=target['normalized_training']
+    y=torch.as_tensor(np.array(load(checked(labels)),copy=True),device='cuda')
     config={k:spec[k] for k in ['width','dimension','mode']};router_state=torch.load(checked(data['router']),map_location='cpu',weights_only=False)['model'] if spec['mode']=='gated' else None
     if 'architecture' in spec:config['architecture']=spec['architecture']
     torch.manual_seed(spec['model_seed']);model=CoarseStudent(**config,router_state=router_state,device='cuda')
@@ -129,14 +142,22 @@ def fit(root,roster,spec):
             # Retain the coordinate-only endpoint for later matched-bank audits.
             torch.save(state_cpu(model),out/'warmup.pt')
             ct=time.monotonic();saved=gen.get_state()
-            for j in range(spec['calibration_batches']):
-                coordinate,ranking=losses(count+j,True)
-                a=torch.autograd.grad(coordinate,parameters,retain_graph=True);b=torch.autograd.grad(ranking,parameters)
-                an=float(torch.sqrt(sum(g.square().sum() for g in a)));bn=float(torch.sqrt(sum(g.square().sum() for g in b)))
-                assert an>0 and bn>0 and math.isfinite(an/bn);calibration.append(dict(coordinate_norm=an,ranking_norm=bn,ratio=an/bn))
-            gen.set_state(saved);raw=float(np.median([z['ratio'] for z in calibration]));base_coefficient=float(np.clip(raw,*spec['coefficient_bounds']));coefficient=base_coefficient*spec.get('rank_weight_multiplier',1.);torch.cuda.synchronize();calibration_seconds=time.monotonic()-ct
-            for z in calibration:z['weighted_ratio']=coefficient*z['ranking_norm']/z['coordinate_norm']
-            write(out/'calibration.json',dict(raw_median=raw,base_coefficient=base_coefficient,weight_multiplier=spec.get('rank_weight_multiplier',1.),coefficient=coefficient,clipped=base_coefficient!=raw,records=calibration,seconds=calibration_seconds,scope='A-only post-warmup gradient norms; no query outcomes. Gradient calls do not update model or advance pair RNG.'))
+            if spec.get('fixed_coefficient_binding'):
+                reference=read(checked(spec['fixed_coefficient_binding']))
+                coefficient=reference['coefficient']*spec.get('fixed_coefficient_multiplier',1.)
+                assert math.isfinite(coefficient) and coefficient>0
+                coefficient_record=dict(policy='fixed_reference',reference=spec['fixed_coefficient_binding'],reference_multiplier=spec.get('fixed_coefficient_multiplier',1.),coefficient=coefficient,records=[],scope='Fixed registered coefficient from a completed A-only calibration; no fresh gradient balancing, clamping or pair-RNG draws.')
+            else:
+                for j in range(spec['calibration_batches']):
+                    coordinate,ranking=losses(count+j,True)
+                    a=torch.autograd.grad(coordinate,parameters,retain_graph=True);b=torch.autograd.grad(ranking,parameters)
+                    an=float(torch.sqrt(sum(g.square().sum() for g in a)));bn=float(torch.sqrt(sum(g.square().sum() for g in b)))
+                    assert an>0 and bn>0 and math.isfinite(an/bn);calibration.append(dict(coordinate_norm=an,ranking_norm=bn,ratio=an/bn))
+                raw=float(np.median([z['ratio'] for z in calibration]));base_coefficient=float(np.clip(raw,*spec['coefficient_bounds']));coefficient=base_coefficient*spec.get('rank_weight_multiplier',1.)
+                for z in calibration:z['weighted_ratio']=coefficient*z['ranking_norm']/z['coordinate_norm']
+                coefficient_record=dict(raw_median=raw,base_coefficient=base_coefficient,weight_multiplier=spec.get('rank_weight_multiplier',1.),coefficient=coefficient,clipped=base_coefficient!=raw,records=calibration,scope='A-only post-warmup gradient norms; no query outcomes. Gradient calls do not update model or advance pair RNG.')
+            gen.set_state(saved);torch.cuda.synchronize();calibration_seconds=time.monotonic()-ct
+            write(out/'calibration.json',dict(coefficient_record,seconds=calibration_seconds))
         lr=spec['lrmin']+(spec['lrmax']-spec['lrmin'])*.5*(1+math.cos(math.pi*count/(total-1)))
         for group in opt.param_groups:group['lr']=lr
         opt.zero_grad(set_to_none=True);coordinate,ranking=losses(count)
@@ -161,4 +182,4 @@ def fit(root,roster,spec):
     torch.cuda.synchronize();audit_seconds=time.monotonic()-audit_tick
     torch.save(dict(model=state,config=config,frame=frame,updates=total,spec=spec),out/'model.pt');torch.save(dict(head=state_cpu(model.head),dimension=config['dimension'],mode=config['mode'],frame=frame),out/'heads.pt')
     torch.save(dict(model=state,config=config,frame=frame,inference_batch=256),out/'package.pt')
-    write(out/'fit.json',dict(dataset=ds,arm=arm,spec=spec,config=config,updates=total,coordinate_anchor_occurrences=total*batch,coordinate_support_coverage=min(len(x),total*batch),parameters=sum(p.numel() for p in model.parameters()),trainable_parameters=sum(p.numel() for p in parameters),optimizer_and_checkpoint_seconds=seconds,calibration_seconds=calibration_seconds,coefficient=coefficient,calibration=calibration,final_gradient_audit=final_gradient_audit,final_gradient_audit_seconds=audit_seconds,clipped_updates=clipped_updates,trace=trace,model=bind(out/'model.pt'),heads=bind(out/'heads.pt'),package=bind(out/'package.pt'),target=bind(spec['target_manifest']),pair_graph=bind(graph_path) if pair is not None else None,pair_calibration_graph=bind(calibration_graph_path) if calibration_graph_path else None,pair_anchor_count=len(pair['anchors']) if pair is not None else 0,initialization_source=bind(initialization_source) if initialization_source else None,inherited_updates=inherited_updates,inherited_support=spec.get('initialization_support',0),loss_frame=target['frame'],request_frame=frame,loss_transform=bind(loss_transform) if loss_transform else None))
+    write(out/'fit.json',dict(dataset=ds,arm=arm,spec=spec,config=config,updates=total,coordinate_anchor_occurrences=total*batch,coordinate_support_coverage=min(len(x),total*batch),parameters=sum(p.numel() for p in model.parameters()),trainable_parameters=sum(p.numel() for p in parameters),optimizer_and_checkpoint_seconds=seconds,calibration_seconds=calibration_seconds,coefficient=coefficient,calibration=calibration,final_gradient_audit=final_gradient_audit,final_gradient_audit_seconds=audit_seconds,clipped_updates=clipped_updates,trace=trace,model=bind(out/'model.pt'),heads=bind(out/'heads.pt'),package=bind(out/'package.pt'),target=bind(spec['target_manifest']),coordinate_anchor=bind(coordinate_anchor) if coordinate_anchor else None,fixed_coefficient_reference=spec.get('fixed_coefficient_binding'),pair_graph=bind(graph_path) if pair is not None else None,pair_calibration_graph=bind(calibration_graph_path) if calibration_graph_path else None,pair_anchor_count=len(pair['anchors']) if pair is not None else 0,initialization_source=bind(initialization_source) if initialization_source else None,inherited_updates=inherited_updates,inherited_support=spec.get('initialization_support',0),loss_frame=target['frame'],request_frame=frame,loss_transform=bind(loss_transform) if loss_transform else None))

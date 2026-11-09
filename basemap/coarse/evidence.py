@@ -64,6 +64,8 @@ def scalar_packet(root, roster, spec):
             pair_anchor_count=fit.get('pair_anchor_count'),
             pair_calibration_graph=fit.get('pair_calibration_graph'),
             loss_transform=fit.get('loss_transform'),
+            coordinate_anchor=fit.get('coordinate_anchor'),
+            fixed_coefficient_reference=fit.get('fixed_coefficient_reference'),
             loss_frame_policy=fit.get('spec',{}).get('loss_frame_policy'),
             rank_weight_multiplier=fit.get('spec',{}).get('rank_weight_multiplier',1.) if fit['coefficient'] is not None else None,
             optimizer_and_checkpoint_seconds=fit['optimizer_and_checkpoint_seconds'],
