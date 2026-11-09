@@ -81,6 +81,26 @@ def verify_fit(root,roster,spec):
             assert start.keys()==warm.keys() and all(torch.equal(start[k],warm[k]) for k in start)
             fixed_coefficient['zero_warmup_state_exact']=True
     if spec.get('expected_pair_anchors'):assert fit['pair_anchor_count']==spec['expected_pair_anchors']
+    active_positive_ranks=None
+    if fit['spec'].get('pair_positive_columns') is not None:
+        graph=read(fit['pair_graph']['path']);columns=fit['spec']['pair_positive_columns']
+        assert columns==spec['expected_positive_columns']
+        ranks=[graph['spec']['positive_ranks'][v] for v in columns]
+        assert ranks==fit['spec']['pair_positive_ranks']==spec['expected_positive_ranks']
+        witness=fit['first_pair_event'];count=fit['spec']['pair_sampling_witness_count']
+        assert count>0 and witness['update']==fit['spec']['rank_warmup_updates']
+        assert all(len(witness[k])==count for k in ['picks','columns','anchors','positives','negatives'])
+        picks=np.asarray(witness['picks'],np.int64);chosen=np.asarray(witness['columns'],np.int64)
+        assert all(int(v) in columns for v in chosen)
+        a=load(checked(graph['files']['anchors']));p=load(checked(graph['files']['positives']));n=load(checked(graph['files']['negatives']))
+        assert np.array_equal(a[picks],witness['anchors'])
+        assert np.array_equal(p[picks,chosen],witness['positives'])
+        assert np.array_equal(n[picks],witness['negatives'])
+        active_positive_ranks=dict(columns=columns,ranks=ranks,pair_graph=fit['pair_graph'],first_training_event_witness_count=count,selected_endpoints_match_graph=True,scope='A first-event execution witness, not an exhaustive sampling audit or statistical uniformity test.')
+        if spec.get('matched_pair_graph'):
+            control_path=root/'models'/ds/spec['matched_pair_graph']/'fit.json';control=read(control_path)
+            assert fit['pair_graph']==control['pair_graph']
+            active_positive_ranks['matched_pair_graph_control']=bind(control_path)
     for name,value in model['model'].items():
         assert torch.isfinite(value).all() and torch.equal(value,package['model'][name]) and torch.equal(value,restart['model'][name])
         if name.startswith('head.'):assert torch.equal(value,heads['head'][name.removeprefix('head.')])
@@ -142,7 +162,7 @@ def verify_fit(root,roster,spec):
         relative=serving['package_bytes']/other.stat().st_size-1.
         assert abs(relative)<=spec['package_match_tolerance'],relative
         package_match=dict(other=bind(other),relative_byte_difference=relative,tolerance=spec['package_match_tolerance'])
-    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,source_initialization=source_initialization,matched_coefficient=coefficient_match,coordinate_anchor=coordinate_anchor,fixed_coefficient=fixed_coefficient,frozen_router=router,package_match=package_match,parameters_verified=True,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
+    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,source_initialization=source_initialization,matched_coefficient=coefficient_match,coordinate_anchor=coordinate_anchor,fixed_coefficient=fixed_coefficient,active_positive_ranks=active_positive_ranks,frozen_router=router,package_match=package_match,parameters_verified=True,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
 
 
 def verify_pairs(root,roster,spec):

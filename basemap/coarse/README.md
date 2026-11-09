@@ -21,7 +21,7 @@ These are coarse outputs; there is no fine coordinate head.
   or boundary top-two placement. `packaging` provides the standalone request API.
 - `training`, `alignment`, `anchors` and `projection` implement coordinate MSE,
   source-pair ranking, fixed training-only frame alignment, coordinate export and
-  request timing. Optional full-support banks, warm starts and ranking doses
+  request timing. Optional full-support banks, positive-rank subsets, warm starts and ranking doses
   require explicit recipe settings; they are not selected automatically. Optional
   initial-map anchors and fixed coefficient references keep a controlled loss frame.
 - `scoring`, `rank`, `inverse` and `protocol` measure fractional source-neighbor
@@ -33,6 +33,8 @@ These are coarse outputs; there is no fine coordinate head.
   forecasts and scalar-only review packets. Optional `figures` renders SVG/PNG
   from published scalar reports (`pip install -e '.[coarse-figures]'`).
   `catalog` inventories persisted outputs against existing audit bindings.
+  `request_profile` adds serialized CPU timing and same-backend request checks
+  on registered calibration vectors, without rescoring quality.
 
 ```sh
 python -m basemap.coarse.controller /absolute/path/controller-config.json

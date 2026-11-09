@@ -135,3 +135,18 @@ useful when comparing coordinate anchors whose initial residuals differ. The
 original gradient-balanced recipe remains the default. Zero-warmup fixed-reference
 fits retain the initial warmup state, coefficient provenance and final sampled
 gradient diagnostics; they do not claim matched fresh calibration norms.
+
+`request_profile.cpu_request_profile` measures the fixed request implementation
+on registered calibration vectors after fitting. It reports single-thread CPU
+hardware/environment, per-point medians and every timing pass. Identical fresh
+CPU execution is checked exactly after timing; reorder/singleton checks use the
+established FP32 request tolerance. Isolated access permits only the package. These
+measurements add no CPU quality estimate or cross-backend equality guarantee.
+
+`pair_positive_columns` optionally restricts ranking to declared columns of an
+existing bank; `pair_positive_ranks` must match that bank's registered ranks.
+Anchors remain uniformly sampled from the full bank and the negative endpoints
+remain unchanged. Optional first-event witnesses retain the realized columns and
+endpoints for post-run checks. They are not an exhaustive sampling audit or a
+statistical uniformity test. A fixed numerical coefficient does not imply equal
+gradient strength across different positive scales.

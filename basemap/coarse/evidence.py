@@ -46,6 +46,9 @@ def scalar_packet(root, roster, spec):
     for key, package in report['packages'].items():
         fit = package['fit']
         serving = package['serving']
+        graph_ranks=read(fit['pair_graph']['path'])['spec']['positive_ranks'] if fit.get('pair_graph') else None
+        positive_columns=fit.get('spec',{}).get('pair_positive_columns')
+        if positive_columns is None and graph_ranks is not None:positive_columns=list(range(len(graph_ranks)))
         diagnostics = {}
         for name in ['calibration', 'final_gradient_audit']:
             rows = fit[name]
@@ -66,6 +69,8 @@ def scalar_packet(root, roster, spec):
             loss_transform=fit.get('loss_transform'),
             coordinate_anchor=fit.get('coordinate_anchor'),
             fixed_coefficient_reference=fit.get('fixed_coefficient_reference'),
+            active_positive_columns=positive_columns,
+            active_positive_ranks=[graph_ranks[i] for i in positive_columns] if positive_columns is not None else None,
             loss_frame_policy=fit.get('spec',{}).get('loss_frame_policy'),
             rank_weight_multiplier=fit.get('spec',{}).get('rank_weight_multiplier',1.) if fit['coefficient'] is not None else None,
             optimizer_and_checkpoint_seconds=fit['optimizer_and_checkpoint_seconds'],

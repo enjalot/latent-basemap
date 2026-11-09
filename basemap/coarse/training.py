@@ -105,7 +105,7 @@ def fit(root,roster,spec):
         torch.save(dict(model=state_cpu(model),config=config,frame=frame,inference_batch=256),out/'initial-package.pt')
     opt=torch.optim.Adam([p for p in model.parameters() if p.requires_grad],lr=spec['lrmax'],betas=(.9,.999),eps=1e-8,weight_decay=0)
     perm=np.random.Generator(np.random.PCG64(spec['anchor_seed'])).permutation(len(x));perm=torch.as_tensor(perm,device='cuda');batch=spec['batch'];sequence=torch.arange(batch,device='cuda')
-    pair=None;calibration_pair=None;graph_path=None;calibration_graph_path=None
+    pair=None;calibration_pair=None;graph_path=None;calibration_graph_path=None;positive_columns=None
     if spec['loss']=='rank':
         graph_path=Path(spec.get('pair_graph_manifest',root/'targets'/ds/'source-pairs/manifest.json'))
         if spec.get('pair_graph_binding'):assert checked(spec['pair_graph_binding']).resolve()==graph_path.resolve()
@@ -116,23 +116,35 @@ def fit(root,roster,spec):
             assert all(graph['spec'][key]==value for key,value in producer.items())
         pair={k:torch.as_tensor(np.array(load(checked(graph['files'][k])),copy=True),device='cuda') for k in ['anchors','positives','negatives']}
         calibration_pair=pair
+        if spec.get('pair_positive_columns') is not None:
+            columns=spec['pair_positive_columns']
+            assert columns and len(set(columns))==len(columns)
+            assert all(isinstance(v,int) and 0<=v<pair['positives'].shape[1] for v in columns)
+            assert [graph['spec']['positive_ranks'][v] for v in columns]==spec['pair_positive_ranks']
+            positive_columns=torch.tensor(columns,dtype=torch.int64,device='cuda')
         if spec.get('pair_calibration_graph_binding'):
             calibration_graph_path=checked(spec['pair_calibration_graph_binding']);calibration_graph=read(calibration_graph_path)
             calibration_pair={k:torch.as_tensor(np.array(load(checked(calibration_graph['files'][k])),copy=True),device='cuda') for k in ['anchors','positives','negatives']}
         gen=torch.Generator(device='cuda').manual_seed(spec['pair_seed'])
     total=spec['updates'];warmup=spec['rank_warmup_updates'];coefficient=None;calibration=[];trace=[];acc=[];tick=time.monotonic();calibration_seconds=0.;clipped_updates=0
-    parameters=[p for p in model.parameters() if p.requires_grad]
+    parameters=[p for p in model.parameters() if p.requires_grad];first_pair_event=None
     def prediction(inputs):
         value=model(inputs)
         if loss_matrix is not None:return value@loss_matrix+loss_shift
         return value if loss_scale is None else value*loss_scale+loss_shift
     def losses(count,calibrate=False):
+        nonlocal first_pair_event
         idx=perm[(sequence+count*batch)%len(x)]
         if pair is None or count<warmup:
             pred=prediction(x[idx]);return (pred-y[idx]).square().mean(),None
         bank=calibration_pair if calibrate else pair
-        picks=torch.randint(len(bank['anchors']),(spec['pair_batch'],),generator=gen,device='cuda');choice=torch.randint(bank['positives'].shape[1],(len(picks),),generator=gen,device='cuda')
+        picks=torch.randint(len(bank['anchors']),(spec['pair_batch'],),generator=gen,device='cuda');choice=torch.randint(bank['positives'].shape[1] if positive_columns is None else len(positive_columns),(len(picks),),generator=gen,device='cuda')
+        if positive_columns is not None:choice=positive_columns[choice]
         ai=bank['anchors'][picks];pi=bank['positives'][picks,choice];ni=bank['negatives'][picks]
+        witness_count=spec.get('pair_sampling_witness_count',0)
+        if witness_count and not calibrate and first_pair_event is None:
+            assert 0<witness_count<=len(picks)
+            first_pair_event=dict(update=count,picks=picks[:witness_count].cpu().tolist(),columns=choice[:witness_count].cpu().tolist(),anchors=ai[:witness_count].cpu().tolist(),positives=pi[:witness_count].cpu().tolist(),negatives=ni[:witness_count].cpu().tolist())
         pred=prediction(x[torch.cat((idx,ai,pi,ni))]);coordinate=(pred[:batch]-y[idx]).square().mean();a,p,n=pred[batch:].chunk(3)
         positive=(a-p).square().sum(1)+spec['rank_epsilon'];negative=(a-n).square().sum(1)+spec['rank_epsilon']
         ranking=torch.nn.functional.softplus(torch.log(positive/negative)+math.log(spec['rank_margin_ratio'])).mean()
@@ -182,4 +194,4 @@ def fit(root,roster,spec):
     torch.cuda.synchronize();audit_seconds=time.monotonic()-audit_tick
     torch.save(dict(model=state,config=config,frame=frame,updates=total,spec=spec),out/'model.pt');torch.save(dict(head=state_cpu(model.head),dimension=config['dimension'],mode=config['mode'],frame=frame),out/'heads.pt')
     torch.save(dict(model=state,config=config,frame=frame,inference_batch=256),out/'package.pt')
-    write(out/'fit.json',dict(dataset=ds,arm=arm,spec=spec,config=config,updates=total,coordinate_anchor_occurrences=total*batch,coordinate_support_coverage=min(len(x),total*batch),parameters=sum(p.numel() for p in model.parameters()),trainable_parameters=sum(p.numel() for p in parameters),optimizer_and_checkpoint_seconds=seconds,calibration_seconds=calibration_seconds,coefficient=coefficient,calibration=calibration,final_gradient_audit=final_gradient_audit,final_gradient_audit_seconds=audit_seconds,clipped_updates=clipped_updates,trace=trace,model=bind(out/'model.pt'),heads=bind(out/'heads.pt'),package=bind(out/'package.pt'),target=bind(spec['target_manifest']),coordinate_anchor=bind(coordinate_anchor) if coordinate_anchor else None,fixed_coefficient_reference=spec.get('fixed_coefficient_binding'),pair_graph=bind(graph_path) if pair is not None else None,pair_calibration_graph=bind(calibration_graph_path) if calibration_graph_path else None,pair_anchor_count=len(pair['anchors']) if pair is not None else 0,initialization_source=bind(initialization_source) if initialization_source else None,inherited_updates=inherited_updates,inherited_support=spec.get('initialization_support',0),loss_frame=target['frame'],request_frame=frame,loss_transform=bind(loss_transform) if loss_transform else None))
+    write(out/'fit.json',dict(dataset=ds,arm=arm,spec=spec,config=config,updates=total,coordinate_anchor_occurrences=total*batch,coordinate_support_coverage=min(len(x),total*batch),parameters=sum(p.numel() for p in model.parameters()),trainable_parameters=sum(p.numel() for p in parameters),optimizer_and_checkpoint_seconds=seconds,calibration_seconds=calibration_seconds,coefficient=coefficient,calibration=calibration,first_pair_event=first_pair_event,final_gradient_audit=final_gradient_audit,final_gradient_audit_seconds=audit_seconds,clipped_updates=clipped_updates,trace=trace,model=bind(out/'model.pt'),heads=bind(out/'heads.pt'),package=bind(out/'package.pt'),target=bind(spec['target_manifest']),coordinate_anchor=bind(coordinate_anchor) if coordinate_anchor else None,fixed_coefficient_reference=spec.get('fixed_coefficient_binding'),pair_graph=bind(graph_path) if pair is not None else None,pair_calibration_graph=bind(calibration_graph_path) if calibration_graph_path else None,pair_anchor_count=len(pair['anchors']) if pair is not None else 0,initialization_source=bind(initialization_source) if initialization_source else None,inherited_updates=inherited_updates,inherited_support=spec.get('initialization_support',0),loss_frame=target['frame'],request_frame=frame,loss_transform=bind(loss_transform) if loss_transform else None))
