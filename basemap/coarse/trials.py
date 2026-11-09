@@ -50,6 +50,7 @@ def verify_fit(root,roster,spec):
     heads=torch.load(checked(fit['heads']),map_location='cpu',weights_only=False)
     restart=torch.load(base/'restart.pt',map_location='cpu',weights_only=False)
     assert model['updates']==restart['updates']==fit['spec']['updates']==fit['updates']
+    assert model['frame']==package['frame']==heads['frame']
     assert fit['coordinate_support_coverage']==2000000
     assert fit['parameters']==parameter_count(**fit['config'])
     assert len(restart['optimizer']['state'])>0
@@ -57,6 +58,9 @@ def verify_fit(root,roster,spec):
     target=read(checked(fit['target']))
     checked(target['teacher_training']);checked(target['normalized_training'])
     if fit['pair_graph']:checked(fit['pair_graph'])
+    if fit.get('pair_calibration_graph'):checked(fit['pair_calibration_graph'])
+    if fit.get('loss_transform'):checked(fit['loss_transform'])
+    if spec.get('expected_pair_anchors'):assert fit['pair_anchor_count']==spec['expected_pair_anchors']
     for name,value in model['model'].items():
         assert torch.isfinite(value).all() and torch.equal(value,package['model'][name]) and torch.equal(value,restart['model'][name])
         if name.startswith('head.'):assert torch.equal(value,heads['head'][name.removeprefix('head.')])
@@ -66,12 +70,45 @@ def verify_fit(root,roster,spec):
     assert serving['package_bytes']==Path(fit['package']['path']).stat().st_size
     assert serving['modes'][spec['routing']]['max_abs_replay_error']<=1e-5+1e-6*np.abs(coords).max()
     initialization=None
+    source_initialization=None
+    if fit.get('initialization_source'):
+        source=torch.load(checked(fit['initialization_source']),map_location='cpu',weights_only=False)
+        initial=torch.load(base/'initialization.pt',map_location='cpu',weights_only=False)
+        assert source['config']==model['config'] and source['frame']==model['frame']
+        assert source['model'].keys()==initial.keys() and all(torch.equal(initial[k],source['model'][k]) for k in initial)
+        assert fit['inherited_updates']==source['updates'] and fit['loss_frame']==target['frame']
+        source_initialization=dict(source=fit['initialization_source'],all_initial_tensors_exact=True,request_frame_unchanged=True,inherited_updates=fit['inherited_updates'],inherited_support=fit['inherited_support'])
+        if spec.get('initial_package_control'):
+            from .packaging import CoarseMap
+            control_path=checked(spec['initial_package_control'])
+            query=np.load(checked(roster['data'][ds]['query_pack']))['vectors'][5632:5696]
+            actual=CoarseMap(base/'initial-package.pt','cpu','none').place(query)
+            expected=CoarseMap(control_path,'cpu','none').place(query)
+            assert np.array_equal(actual,expected)
+            source_initialization.update(initial_package=bind(base/'initial-package.pt'),initial_request_control=spec['initial_package_control'],cpu256_calibration_replay_exact=True,initial_request_witness_count=len(query))
     if spec.get('matched_initialization'):
         left=torch.load(base/'initialization.pt',map_location='cpu',weights_only=False)
         other=root/'models'/ds/spec['matched_initialization']/'initialization.pt'
         right=torch.load(other,map_location='cpu',weights_only=False)
         assert left.keys()==right.keys() and all(torch.equal(left[k],right[k]) for k in left)
         initialization=dict(other=bind(other),all_tensors_equal=True)
+    coefficient_match=None
+    if spec.get('matched_coefficient'):
+        other=root/'models'/ds/spec['matched_coefficient']/'fit.json';control=read(other)
+        ratio=spec.get('coefficient_ratio',1.)
+        assert fit['coefficient']==control['coefficient']*ratio
+        assert len(fit['calibration'])==len(control['calibration'])
+        for left,right in zip(fit['calibration'],control['calibration']):
+            assert all(left[k]==right[k] for k in ['coordinate_norm','ranking_norm','ratio'])
+            assert left['weighted_ratio']==fit['coefficient']*right['ranking_norm']/right['coordinate_norm']
+        if ratio==1.:assert fit['calibration']==control['calibration']
+        coefficient_match=dict(other=bind(other),coefficient=fit['coefficient'],expected_coefficient_ratio=ratio,calibration_unweighted_records_exact=True,weighted_records_match_declared_ratio=True)
+        if spec.get('matched_warmup'):
+            control_warmup=other.parent/'warmup.pt'
+            left=torch.load(base/'warmup.pt',map_location='cpu',weights_only=False)
+            right=torch.load(control_warmup,map_location='cpu',weights_only=False)
+            assert left.keys()==right.keys() and all(torch.equal(left[k],right[k]) for k in left)
+            coefficient_match.update(warmup=bind(base/'warmup.pt'),control_warmup=bind(control_warmup),warmup_tensors_exact=True)
     router=None
     if fit['config']['mode']=='gated':
         router_path=checked(roster['data'][ds]['router'])
@@ -85,13 +122,26 @@ def verify_fit(root,roster,spec):
         relative=serving['package_bytes']/other.stat().st_size-1.
         assert abs(relative)<=spec['package_match_tolerance'],relative
         package_match=dict(other=bind(other),relative_byte_difference=relative,tolerance=spec['package_match_tolerance'])
-    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,frozen_router=router,package_match=package_match,parameters_verified=True,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
+    write(root/'verification'/ds/(arm+'__'+spec['routing'])/'fit-audit.json',dict(status='pass',model=fit['model'],heads=fit['heads'],package=fit['package'],updates=fit['updates'],support=2000000,matched_initialization=initialization,source_initialization=source_initialization,matched_coefficient=coefficient_match,frozen_router=router,package_match=package_match,parameters_verified=True,scope='Post-run root-owned implementation and request witnesses; not independent scientific replication.'))
 
 
 def verify_pairs(root,roster,spec):
-    root=Path(root);ds=spec['dataset'];base=root/'targets'/ds/'source-pairs'
+    root=Path(root);ds=spec['dataset'];base=root/'targets'/ds/spec.get('graph_name','source-pairs')
     manifest=read(base/'manifest.json');a={k:load(checked(v)) for k,v in manifest['files'].items()}
+    count=len(a['anchors'])
+    assert a['positives'].shape==a['positive_cosines'].shape==(count,5)
+    assert all(a[k].shape==(count,) for k in ['anchors','negatives','negative_cosines','rank2000_cosines'])
+    for key in ['anchors','positives','negatives']:assert a[key].min()>=0 and a[key].max()<2000000
+    for key in ['positive_cosines','negative_cosines','rank2000_cosines']:assert np.isfinite(a[key]).all()
     assert len(np.unique(a['anchors']))==len(a['anchors'])
+    prefix_check=None
+    if manifest['spec'].get('prefix_graph_binding'):
+        prefix=read(checked(manifest['spec']['prefix_graph_binding']));count=len(load(prefix['files']['anchors']))
+        assert len(a['anchors'])==2000000 and np.array_equal(np.sort(a['anchors']),np.arange(2000000))
+        for name,value in prefix['files'].items():
+            original=load(checked(value))
+            assert a[name][:count].dtype==original.dtype and np.asarray(a[name][:count]).tobytes()==np.asarray(original).tobytes()
+        prefix_check=dict(manifest=manifest['spec']['prefix_graph_binding'],unchanged_rows=count,all_six_arrays_exact=True,complete_training_anchor_coverage=True)
     assert np.all(a['positive_cosines'][:,:-1]>=a['positive_cosines'][:,1:])
     assert np.all(a['negative_cosines']<a['rank2000_cosines'])
     assert not np.any(a['positives']==a['anchors'][:,None]) and not np.any(a['negatives']==a['anchors'])
@@ -108,7 +158,8 @@ def verify_pairs(root,roster,spec):
             endpoint=int(endpoint);t=sims[endpoint]
             ranks.append(int(np.count_nonzero(sims>t)+np.count_nonzero((sims==t)&(rows<endpoint))+1))
         witness.append(dict(anchor_position=j,anchor_row=ai,declared_ranks=manifest['spec']['positive_ranks'],fp64_ranks=ranks,rank_errors=(np.array(ranks)-manifest['spec']['positive_ranks']).tolist(),negative_fp64_cosine=float(sims[a['negatives'][j]])))
-    write(root/'verification'/f'pairs-{ds}.json',dict(status='pass',graph=bind(base/'manifest.json'),witnesses=witness,scope='FP64 witnesses characterize the declared FP32 training graph. They do not redefine its arithmetic or open query truth.'))
+    suffix='-'+spec['graph_name'] if spec.get('graph_name') else ''
+    write(root/'verification'/f'pairs-{ds}{suffix}.json',dict(status='pass',graph=bind(base/'manifest.json'),anchor_count=len(a['anchors']),frozen_prefix=prefix_check,witnesses=witness,scope='FP64 witnesses characterize the declared FP32 training graph. They do not redefine its arithmetic or open query truth.'))
 
 
 def trial_report(root,roster,spec):

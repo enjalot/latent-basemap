@@ -34,10 +34,29 @@ checks saved masks, denominators and unchanged nonboundary query coordinates.
 
 Training is in `training`: coordinate MSE, or MSE plus a source-neighbor
 log-distance-ratio objective. `prepare_pairs` searches only the registered
-training support and persists the sampled anchor/endpoint graph. `projection`
+training support and persists the registered anchor/endpoint graph. An explicit
+`prefix_graph_binding` preserves every old anchor and endpoint while appending
+the remaining training anchors in a registered order. A separate calibration
+bank can hold the initial gradient-based loss coefficient fixed across a bank
+coverage comparison. These options require their own registrations; defaults
+preserve the original sampled-bank recipe. Post-run checks verify full anchor
+coverage, exact frozen-prefix arrays and, when requested, identical initial
+gradient calibration to a named control. `projection`
 materializes A-only target frames, all requested coordinate arrays and serving
 measurements. `trials` scores and verifies completed fits, then writes paired
 reports. Models, heads, restart state and request packages are separate artifacts.
+Registered warm starts use a bound model with the same configuration. They retain
+its raw output head and request frame, converting predictions into the fixed
+teacher frame only inside the training loss. Initial tensors and request frame
+are checked against the source after fitting; inherited support and updates are
+reported separately from new optimization. Ranking fits also retain `warmup.pt`
+for comparisons that require exact coordinate-only warmup equality.
+`alignment` can construct a fixed orthogonal loss-space transform using only
+registered training coordinates. It preserves the initial request function and
+does not ship the alignment with the package. Its source bindings, FP64 fit and
+FP32 cast are verified after execution. An explicit ranking-weight multiplier
+supports registered dose comparisons; calibration records retain the base and
+effective coefficient, and matched-control audits check the declared ratio.
 `existing.export_global` remaps a historical residual checkpoint into the same
 request package without fitting or changing tensor values. Its audit distinguishes
 unchanged weights from numerical differences between CPU and CUDA coordinate
