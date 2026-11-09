@@ -3,8 +3,25 @@ from pathlib import Path
 import numpy as np
 import torch
 from .io import read,write,bind,checked,load
-from .models import CoarseStudent,global_checkpoint,parameter_count
+from .models import CoarseStudent,global_checkpoint,parameter_count,forward_global
 from .training import state_cpu
+
+
+def source_realization(root,roster,spec):
+    """Replay the historical source under the export's CUDA execution policy."""
+    root=Path(root);ds,arm=spec['dataset'],spec['arm'];base=root/'models'/ds/arm
+    record=read(base/'fit.json')
+    source_path=checked(spec['source']);exported=checked(spec['exported_model']);package=checked(spec['package'])
+    assert source_path==checked(record['source']) and exported==checked(record['model']) and package==checked(record['package'])
+    query=np.load(checked(roster['data'][ds]['query_pack']))
+    source,_=global_checkpoint(source_path,'cuda')
+    replay=forward_global(source,query['vectors'],batch=spec['inference_batch'],input_policy='canonical_float32')
+    actual_path=root/'coordinates'/ds/(arm+'__none')/'query.npy';actual=load(actual_path)
+    error=float(np.max(np.abs(replay.astype(np.float64)-np.asarray(actual,np.float64))))
+    assert np.array_equal(replay,actual),error
+    out=root/'verification'/ds/(arm+'__none');out.mkdir(parents=True,exist_ok=True)
+    np.save(out/'original-query-cuda.npy',replay);torch.cuda.synchronize()
+    write(out/'source-realization.json',dict(status='pass',source=bind(source_path),exported_model=bind(exported),package=bind(package),coordinates=bind(out/'original-query-cuda.npy'),actual_coordinates=bind(actual_path),query_count=len(replay),batch=spec['inference_batch'],original_cuda_vs_export_cuda_exact=True,max_abs_error=error,scope='Original historical source checkpoint replayed directly on CUDA, separately from the remapped export.'))
 
 
 def export_global(root,roster,spec):
@@ -55,5 +72,24 @@ def verify_export(root,roster,spec):
     previous=load(coordinate_paths(root,source_item)['query'])
     actual=load(adapted['maps'][0]['coordinates']['query'])
     error=float(np.max(np.abs(np.asarray(actual,np.float64)-np.asarray(previous,np.float64))))
-    assert np.allclose(actual,previous,atol=spec['coordinate_atol'],rtol=spec['coordinate_rtol']),error
-    write(root/'verification'/ds/(arm+'__none')/'fit-audit.json',dict(status='pass',kind='existing_export_no_fit',source=record['source'],model=record['model'],heads=record['heads'],package=record['package'],all_source_tensors_unchanged=True,parameters_verified=True,inherited_updates=record['updates'],inherited_support=record['coordinate_support_coverage'],new_training_updates=0,cpu_vs_package_query_max_abs_error=error,coordinate_tolerance=dict(atol=spec['coordinate_atol'],rtol=spec['coordinate_rtol']),scope='Root-owned post-run export/scoring/request verification. Existing weights are unchanged, while FP32 execution backend/batch realization can differ; this is not a new fitted model or independent replication.'))
+    historical_tolerance_pass=bool(np.allclose(actual,previous,atol=spec['coordinate_atol'],rtol=spec['coordinate_rtol']))
+    realization_repair=None
+    if spec.get('source_realization'):
+        from .packaging import CoarseMap
+        witness=read(spec['source_realization']);assert witness['status']=='pass'
+        assert checked(witness['source'])==checked(record['source']) and checked(witness['package'])==checked(record['package'])
+        original_cuda=load(checked(witness['coordinates']));assert np.array_equal(original_cuda,actual)
+        query=np.load(checked(roster['data'][ds]['query_pack']))
+        original_cpu4096=forward_global(source,query['vectors'],batch=4096,input_policy='canonical_float32')
+        assert np.array_equal(original_cpu4096,previous),'Historical CPU realization did not replay exactly'
+        original_cpu256=forward_global(source,query['vectors'],batch=256,input_policy='canonical_float32')
+        export_cpu256=CoarseMap(checked(record['package']),'cpu').place(query['vectors'])
+        assert np.array_equal(original_cpu256,export_cpu256),'Original/export CPU functions differ'
+        historical_difference=np.asarray(actual,np.float64)-np.asarray(previous,np.float64)
+        original_difference=np.asarray(original_cuda,np.float64)-original_cpu4096.astype(np.float64)
+        assert np.array_equal(historical_difference,original_difference)
+        outside=np.abs(original_difference)>spec['coordinate_atol']+spec['coordinate_rtol']*np.abs(original_cpu4096)
+        realization_repair=dict(source_cuda_witness=bind(spec['source_realization']),query_count=len(actual),original_cpu4096_vs_historical_exact=True,original_cpu256_vs_export_cpu256_exact=True,original_cuda256_vs_export_cuda256_exact=True,full_historical_difference_exactly_replayed=True,original_cpu4096_vs_cuda256_max_abs_error=float(np.max(np.abs(original_difference))),original_cpu4096_vs_cuda256_rms_error=float(np.sqrt(np.mean(original_difference**2))),coordinates_outside_original_tolerance=int(np.count_nonzero(outside)),scope='The failed historical cross-backend tolerance is not widened or relabeled as passed. Exact same-execution source/export witnesses explain the unchanged-weight realization difference.')
+    else:
+        assert historical_tolerance_pass,error
+    write(root/'verification'/ds/(arm+'__none')/'fit-audit.json',dict(status='pass',kind='existing_export_no_fit',source=record['source'],model=record['model'],heads=record['heads'],package=record['package'],all_source_tensors_unchanged=True,parameters_verified=True,inherited_updates=record['updates'],inherited_support=record['coordinate_support_coverage'],new_training_updates=0,cpu_vs_package_query_max_abs_error=error,coordinate_tolerance=dict(atol=spec['coordinate_atol'],rtol=spec['coordinate_rtol']),historical_coordinate_tolerance_pass=historical_tolerance_pass,realization_repair=realization_repair,scope='Root-owned post-run export/scoring/request verification. Existing weights are unchanged, while FP32 execution backend/batch realization can differ; this is not a new fitted model or independent replication.'))

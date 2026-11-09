@@ -21,11 +21,11 @@ def main():
         snapshot=check_co_tenants(required_free_gb=29.)
         write(root/'admission-snapshots'/f'{spec["id"]}.json',snapshot)
         setup(True)
-        from . import training,projection,relations
+        from . import training,projection,relations,existing
         projection.CHILD_PASS_FDS=lease.pass_fds()
         os.environ['BASEMAP_GPU_LEASE_FD']=str(lease.fileno())
         os.environ['BASEMAP_GPU_LEASE_TOKEN']=lease.token
-        module=relations if spec['operation']=='prepare_query_pairs' else training if spec['operation'] in ['fit','prepare_pairs'] else projection
+        module=existing if spec['operation']=='source_realization' else relations if spec['operation']=='prepare_query_pairs' else training if spec['operation'] in ['fit','prepare_pairs'] else projection
         getattr(module,spec['operation'])(root,roster,spec)
     write(root/'results'/f'{spec["id"]}.json',dict(status='complete',wall_seconds=time.monotonic()-tick,spec=spec,source=bind(__file__)))
 if __name__=='__main__':main()

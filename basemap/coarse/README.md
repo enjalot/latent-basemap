@@ -42,6 +42,10 @@ reports. Models, heads, restart state and request packages are separate artifact
 request package without fitting or changing tensor values. Its audit distinguishes
 unchanged weights from numerical differences between CPU and CUDA coordinate
 realizations. Historical updates and support remain inherited exposure.
+`source_realization` can replay the original historical checkpoint under the
+package's CUDA batch policy. The export audit then checks exact source/export
+agreement under matched execution and separately records any historical CPU
+discrepancy, without widening a failed cross-backend tolerance.
 
 `forecast.probe_cost` separates the final 8,192-update rate from fixed fit
 overhead. `forecast.main_horizon` applies the registered 20% cost margin and
