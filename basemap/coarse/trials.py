@@ -148,7 +148,7 @@ def trial_report(root,roster,spec):
             for key,values in group.items():
                 for metric,v in values.items():writer.writerow([kind,key,metric,v['point'],*v['ci95']])
     def cell(v):return f'{v["point"]*100:.3f} [{v["ci95"][0]*100:.3f}, {v["ci95"][1]*100:.3f}]'
-    lines=[f'# {spec["round"]} — coarse students','',f'Common baseline: {selected}. All values are percentages with pointwise 95% paired-family intervals on the 4096 development families. No protected panel was used.','', '| Dataset / model / routing / references | R0.1% | R1% | Tail10% | Package bytes | Warm singleton ms |','| --- | ---: | ---: | ---: | ---: | ---: |']
+    lines=[f'# {spec["round"]} — coarse students','',f'Common baseline: {selected}. Global-visibility recall and tail metrics recover mass-15 source truth and are percentages, with pointwise 95% paired-family intervals on the 4096 development families. Intervals are not adjusted for exposed target/recipe selection. Package sizes are bytes and request times are milliseconds. No protected panel was used.','', '| Dataset / model / routing / references | R0.1% | R1% | Tail10% | Package bytes | Warm singleton ms |','| --- | ---: | ---: | ---: | ---: | ---: |']
     for p in spec['profiles']:
         ds,arm,mode,n=p['dataset'],p['arm'],p['routing'],p['references'];key=f'{ds}/{arm}__{mode}/{n}';r=records[key];serve=packages[ds+'/'+arm]['serving'];lat=serve['modes'][mode]['timings']['singleton']['median_seconds']*1000
         lines.append('| '+key+' | '+' | '.join(cell(r[k]) for k in ['R0.1%','R1%','tail10%'])+f' | {serve["package_bytes"]:,} | {lat:.3f} |')
