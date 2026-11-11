@@ -184,7 +184,7 @@ def bootstrap_ratio(a, b, reps=2000, seed=20261109):
 def score_map(qm, rm, ref_ids, query_ids, truth, ctx, Qv, Rv, ql=None, rl=None):
     """Everything R1 needs for one map and tier: rank metrics, kNN label and tolerance scores."""
     t = seal_truth(truth, query_ids, ref_ids)
-    arrays, dispatch = score_coordinates(qm, rm, query_ids, ref_ids, t)
+    arrays, dispatch = score_coordinates(qm, rm, query_ids, ref_ids, t, allow_float64=np.asarray(qm).dtype == np.float64)
     I = knn(qm, rm)
     res = per_query_scores(I, ctx, Qv, Rv, ql or {}, rl or {})
     res.update({m: metric_matrix(arrays)[:, i].astype(np.float32) for i, m in enumerate(METRICS)})

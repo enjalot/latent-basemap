@@ -75,10 +75,12 @@ def _flatten(tree, points):
     return tuple(np.asarray([r[i] for r in records],dtype=np.int64 if i<4 else np.float64) for i in range(6))
 
 
-def exact_map_rank_tree(query_map,reference_map,query_ids,reference_ids,truth,*,k=15,dense_candidate_fraction=None):
+def exact_map_rank_tree(query_map,reference_map,query_ids,reference_ids,truth,*,k=15,dense_candidate_fraction=None,allow_float64=False):
     qm=np.asarray(query_map);rm=np.asarray(reference_map)
     if k!=15 or len(rm)<16:raise ValueError('Canonical top15 panels require at least sixteen references.')
-    if qm.dtype!=np.float32 or rm.dtype!=np.float32:
+    # Arithmetic below is float64 either way; allow_float64 admits float64 artifacts (e.g. tile maps) unrounded.
+    allowed=(np.float32,np.float64) if allow_float64 else (np.float32,)
+    if qm.dtype not in allowed or rm.dtype not in allowed or qm.dtype!=rm.dtype:
         raise TypeError('This qualified backend accepts the canonical FP32 coordinate artifacts only.')
     if qm.ndim!=2 or rm.ndim!=2 or qm.shape[1]!=rm.shape[1] or not len(rm):raise ValueError('Map dimensions differ.')
     if not np.isfinite(qm).all() or not np.isfinite(rm).all():raise ValueError('Nonfinite map.')

@@ -7,8 +7,8 @@ from .protocol import _validate_truth
 BUDGET_LABELS=['B15','B250','B2000','R0.01%','R0.1%','R1%','R10%']
 METRICS=BUDGET_LABELS+['tail10%','severe_tail10%']
 
-def score_coordinates(qm,rm,qi,ri,truth):
-    rank=exact_map_rank_tree(qm,rm,qi,ri,truth)
+def score_coordinates(qm,rm,qi,ri,truth,allow_float64=False):
+    rank=exact_map_rank_tree(qm,rm,qi,ri,truth,allow_float64=allow_float64)
     o,ids,w=_validate_truth(truth,qi,ri)
     counts=len(ri)-np.isin(qi,ri).astype(np.int64)
     assert np.array_equal(counts,truth['eligible_counts'])
