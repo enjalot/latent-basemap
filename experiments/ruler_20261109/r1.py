@@ -146,7 +146,7 @@ def truth_for(ds, N, ctx):
 
 
 def coordinates(ds, arm, N):
-    if arm.startswith('DENSE'):
+    if arm.startswith('DENSE') or arm.startswith('P'):
         item = next(m for m in ROSTER['maps'] if m['dataset'] == ds and m['arm'] == arm)
         q, r = (np.load(item['coordinates'][k]['path'], mmap_mode='r') for k in ('query', 'reference'))
     else:
