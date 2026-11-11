@@ -1,6 +1,6 @@
 #!/bin/bash
-# Forecast W4 from the first 5% of updates; stop the unit if the full fit would pass 6 GPU-stage hours.
-inv=$1; unit=ruler-w4-openalex; limit=21600
+# Forecast W4 from the first 5% of updates; stop the unit if the full fit would pass the limit (default 6 GPU-stage hours).
+inv=$1; unit=${2:-ruler-w4-openalex}; limit=${3:-21600}
 start=$(systemctl --user show $unit -p ExecMainStartTimestampMonotonic --value)
 while systemctl --user is-active -q $unit; do
   lines=$(journalctl --user _SYSTEMD_INVOCATION_ID=$inv -o short-unix --no-pager | grep -E "update +[0-9]+/650874")
@@ -16,9 +16,9 @@ while systemctl --user is-active -q $unit; do
     total=${fc% *}; rate=${fc#* }
     echo "W4 at update $u: $rate upd/s, elapsed $elapsed s, forecast total $total s ($(awk -v t=$total 'BEGIN{printf "%.2f", t/3600}') h) at $(TZ=America/New_York date)"
     if awk -v t=$total -v l=$limit 'BEGIN{exit !(t>l)}'; then
-      echo "forecast exceeds 6 GPU-stage hours; stopping"; systemctl --user stop $unit; sleep 5
+      echo "forecast exceeds $limit s; stopping"; systemctl --user stop $unit; sleep 5
       journalctl --user _SYSTEMD_INVOCATION_ID=$inv --no-pager | grep -E "stopped early|Traceback" | tail -2 | cut -c30-200
-    else echo "forecast within 6 h; continuing"; fi
+    else echo "forecast within $limit s; continuing"; fi
     exit 0
   fi
   sleep 30

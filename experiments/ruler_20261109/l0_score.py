@@ -20,6 +20,9 @@ def coordinates(m, N):
     elif m.startswith('L2_'):
         d = Path('/data2/latent-basemap-research/ruler-20261109/l2') / m[3:]
         q = np.load(d / 'query.npy'); r = np.load(d / 'reference.npy')[:N]
+    elif m.startswith('C_'):
+        d = Path('/data2/latent-basemap-research/ruler-20261109/c') / m[2:]
+        q = np.load(d / 'query.npy'); r = np.load(d / 'reference.npy', mmap_mode='r')[:N]
     elif m == 'FROZEN2M_micro_source10':
         q = np.load(WIN / 'dev_queries.00000000-4096.npy')
         r = np.concatenate([np.load(WIN / f'proj_8m.{a:08d}-1000000.npy') for a in range(0, N, 1000000)])[:N]

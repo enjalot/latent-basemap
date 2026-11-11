@@ -131,6 +131,18 @@ def context():
         print(N, 'CPU context reproduces saved truth id fraction', m, 'max mass diff', d, flush=True)
 
 
+def context_small():
+    """Part C: contexts at 1M and 2M references (prefixes of proj_8m), checked against the saved truth."""
+    q = np.load(OUT / 'queries.f32.npy')
+    _, ids = rows('proj_8m')
+    R = unit_refs(2000000)
+    S.build_context(q, R, ids[:2000000], (1000000, 2000000), OUT / 'context')
+    for N in (1000000, 2000000):
+        ctx = np.load(OUT / 'context' / f'context-{N}.npz')
+        m, d = S.check_context_against_truth(ctx, S.load_truth_dir(TRUTH / f'projection-{N}'))
+        print(N, 'CPU context reproduces saved truth id fraction', m, 'max mass diff', d, flush=True)
+
+
 if __name__ == '__main__':
     for step in sys.argv[1:]:
         globals()[step]()
