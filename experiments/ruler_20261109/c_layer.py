@@ -41,6 +41,7 @@ def topk(points, n, D, k=15, chunk=4096, log=None):
     if dev == 'cuda':
         torch.backends.cuda.matmul.allow_tf32 = False  # exact float32 products, same rule as the CPU path
     Dt = torch.from_numpy(np.ascontiguousarray(D, np.float32)).to(dev)
+    chunk = max(256, min(chunk, 2**29 // len(D)))  # score block <= 2 GiB (a 4096 x 1M block ran out of GPU memory)
     I = np.empty((n, k), np.int32); t = time.monotonic()
     for a in range(0, n, chunk):
         b = min(a + chunk, n); x = torch.from_numpy(np.ascontiguousarray(points(np.arange(a, b)), np.float32))
@@ -358,6 +359,8 @@ if __name__ == '__main__':
         c0()
     elif cmd == 'c1':
         c1(*sys.argv[2:])
+    elif cmd == 'build':  # CPU part of a C1 cell (k-means and layout), ahead of the GPU search
+        print('built', build(int(sys.argv[2]))[0], flush=True)
     elif cmd == 'c3':
         c3(*sys.argv[2:])
     elif cmd == 'c3_distance':

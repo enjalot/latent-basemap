@@ -17,9 +17,10 @@ META = '/data/openalex-denseon/20261012T073823Z/candidate-pool/metadata/*.parque
 FULL = 6275644
 MIN_ROW = 2260008  # below this are predecessor reserves and the 255K panel; never read
 TIERS = {'openalex': (1000000, 2000000, 4000000, FULL), 'monet': (1000000, 2000000, 4000000)}
-MAPS = {'openalex': ['UC_W2048_D3', 'UC_W2048_D2', 'UC_W1024_D3', 'UC_W1024_D2', 'EXISTING_W1024_D3__none', 'BENCH_D2', 'BENCH_D3', 'DENSE_L16', 'DENSE_L64', 'W14_SELF_ANCHOR_U458752__none'],
+MAPS = {'openalex': ['UC_W2048_D3', 'UC_W2048_D2', 'UC_W1024_D3', 'UC_W1024_D2', 'EXISTING_W1024_D3__none', 'BENCH_D2', 'BENCH_D3', 'DENSE_L16', 'DENSE_L64', 'W14_SELF_ANCHOR_U458752__none', 'W4_W4096_D3'],
         'monet': ['UC_W2048_D3', 'UC_W2048_D2', 'UC_W1024_D3', 'UC_W1024_D2', 'EXISTING_W1024_D3__none', 'BENCH_D2', 'DENSE_L16', 'DENSE_L64', 'W14_SELF_ANCHOR_U458752__none']}
-FULL_MAPS = ('UC_W2048_D3', 'UC_W2048_D2')
+FULL_MAPS = ('UC_W2048_D3', 'UC_W2048_D2', 'W4_W4096_D3')
+W4FIT = Path('/data2/latent-basemap-research/ruler-20261109/w4/fits/openalex-A4000000-w4096-d3-s42')  # C4 width-4096 fit
 
 
 def truth_dir(ds, n):
@@ -71,16 +72,22 @@ def make_tail():
     print('tail done', time.monotonic() - t0)
 
 
-def project_tail():
-    """Project the 2.28M tail through the two wide global networks; CPU, same path as the roster."""
+def project_tail(*arms):
+    """Project the 2.28M tail through the wide global networks; CPU, same path as the roster."""
     import torch
     torch.set_num_threads(6)
     from basemap.coarse.models import global_checkpoint, forward_global
     tail = np.load(SCR / 'openalex-reference-tail.npy', mmap_mode='r')
-    for arm in FULL_MAPS:
-        item = next(m for m in ROSTER['maps'] if m['dataset'] == 'openalex' and m['arm'] == arm)
+    for arm in arms or FULL_MAPS:
+        if arm == 'W4_W4096_D3':
+            fit = json.loads((W4FIT / 'fit.json').read_text())
+            item = dict(model=dict(path=fit['model']['path']), input_policy='canonical_float32')  # fit_w4 projects with the default policy
+        else:
+            item = next(m for m in ROSTER['maps'] if m['dataset'] == 'openalex' and m['arm'] == arm)
         net, meta = global_checkpoint(item['model']['path'], 'cpu')
         out = OUT / 'coords/openalex' / arm
+        if (out / 'reference-tail.npy').exists():
+            continue
         out.mkdir(parents=True, exist_ok=True)
         z = np.empty((len(tail), meta['dimension']), np.float32)
         t0 = time.monotonic()
@@ -149,6 +156,8 @@ def coordinates(ds, arm, N):
     if arm.startswith('C_'):
         d = Path('/data2/latent-basemap-research/ruler-20261109/c') / arm[2:]
         q, r = np.load(d / 'query.npy', mmap_mode='r'), np.load(d / 'reference.npy', mmap_mode='r')
+    elif arm == 'W4_W4096_D3':
+        q, r = np.load(W4FIT / 'query.npy', mmap_mode='r'), np.load(W4FIT / 'reference.npy', mmap_mode='r')
     elif arm.startswith('DENSE') or arm.startswith('P'):
         item = next(m for m in ROSTER['maps'] if m['dataset'] == ds and m['arm'] == arm)
         q, r = (np.load(item['coordinates'][k]['path'], mmap_mode='r') for k in ('query', 'reference'))
