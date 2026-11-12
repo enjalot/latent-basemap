@@ -84,7 +84,7 @@ def stream():
                 inflight.append(readers.apply_async(_read, (tasks[nxt],))); nxt += 1
             b = a + len(xh); tg = time.monotonic()
             x = torch.from_numpy(xh.astype(np.float32)).cuda(); x /= x.norm(dim=1, keepdim=True)
-            I = torch.cat([torch.topk(x[c:c + 8192] @ Vt.T, 15, dim=1).indices for c in range(0, len(x), 8192)]).int().cpu().numpy()
+            I = torch.cat([torch.topk(x[c:c + 4096] @ Vt.T, 15, dim=1).indices for c in range(0, len(x), 4096)]).int().cpu().numpy()
             sel = (rnd >= a) & (rnd < b); rcols = torch.from_numpy(rnd[sel] - a).cuda() if sel.any() else None
             for q0 in range(0, nq, 256):  # 256 x 1M scores = 1 GB; bins and ones 2 GB each
                 q1 = q0 + 256; s = Qt[q0:q1] @ x.T

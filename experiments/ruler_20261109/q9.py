@@ -78,7 +78,7 @@ def members_big(ds, rng):
         out = {}; Vt = torch.from_numpy(V).cuda()
         for c in pick:
             m = np.flatnonzero(lab == c); X = member_rows(ds, rows, m)
-            I = torch.cat([torch.topk(torch.from_numpy(X[b:b + 65536]).cuda() @ Vt.T, 15, dim=1).indices for b in range(0, len(X), 65536)]).int().cpu().numpy()
+            I = torch.cat([torch.topk(torch.from_numpy(X[b:b + 4096]).cuda() @ Vt.T, 15, dim=1).indices for b in range(0, len(X), 4096)]).int().cpu().numpy()
             out[int(c)] = (X, I)
     finally:
         g.release()

@@ -72,7 +72,7 @@ def prep_big(ds):
         qlab = (torch.from_numpy(Q).cuda() @ Ct.T).argmax(1).cpu().numpy()
         for c in pick:
             m = np.flatnonzero(lab == c); X = Q9.member_rows(ds, rows, m); qi = np.flatnonzero(qlab == c)
-            I = torch.cat([torch.topk(torch.from_numpy(X[b:b + 32768]).cuda() @ Vt.T, 15, dim=1).indices for b in range(0, len(X), 32768)]).int().cpu().numpy()
+            I = torch.cat([torch.topk(torch.from_numpy(X[b:b + 4096]).cuda() @ Vt.T, 15, dim=1).indices for b in range(0, len(X), 4096)]).int().cpu().numpy()
             Iq = torch.topk(torch.from_numpy(Q[qi]).cuda() @ Vt.T, 15, dim=1).indices.int().cpu().numpy() if len(qi) else np.zeros((0, 15), np.int32)
             keep[int(c)] = (m, X, I, qi, Iq)
     finally:

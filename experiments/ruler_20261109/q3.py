@@ -75,7 +75,7 @@ def run(ds):
             leaves = torch.from_numpy(np.load(ROOT / 'e/e3-k262144/live.npz')['vectors']).float().cuda()
         # leaf -> ancestor per level, recovered from F4's 4M assignment: every leaf's ancestor is fixed, so read it off
         R4 = F4.load(ds, 'R'); anc = {}
-        leaf4 = torch.cat([(torch.from_numpy(R4[a:a + 65536]).cuda() @ leaves.T).argmax(1) for a in range(0, len(R4), 65536)]).cpu().numpy(); del R4
+        leaf4 = torch.cat([(torch.from_numpy(R4[a:a + 4096]).cuda() @ leaves.T).argmax(1) for a in range(0, len(R4), 4096)]).cpu().numpy(); del R4  # 4096 x 262K = 4 GB
         for k in F4.TARGETS:
             m = np.full(len(leaves), -1, np.int64); m[leaf4] = tz[f'ref{k}'][:, 0]; anc[k] = m
         nodes = {k: torch.from_numpy(tz[f'nodes{k}']).cuda() for k in F4.TARGETS}
@@ -89,7 +89,7 @@ def run(ds):
                 topi[q0:q0 + 512] = torch.where(i < ntop, old_i, a + (i - ntop)); topv[q0:q0 + 512] = v
             for k, Ck in C.items():
                 labs[k][a:b] = torch.cat([torch.topk(x[c:c + 65536] @ Ck.T, 2, dim=1).indices for c in range(0, len(x), 65536)]).int().cpu().numpy()
-            lf = torch.cat([(x[c:c + 65536] @ leaves.T).argmax(1) for c in range(0, len(x), 65536)]).cpu().numpy()
+            lf = torch.cat([(x[c:c + 4096] @ leaves.T).argmax(1) for c in range(0, len(x), 4096)]).cpu().numpy()
             for k in F4.TARGETS:
                 first = anc[k][lf]; miss = first < 0
                 sq = torch.cat([torch.topk(x[c:c + 65536] @ nodes[k].T, 2, dim=1).indices for c in range(0, len(x), 65536)]).cpu().numpy()
