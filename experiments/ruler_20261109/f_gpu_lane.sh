@@ -1,5 +1,6 @@
 #!/bin/bash
-# Part F GPU lane after F4 prep (OpenAlex): the rest of F4, then F5. Each stage takes the GPU lease itself.
+# Part F GPU lane (relaunched with leased stages): F4 OpenAlex Leiden onward, then F5.
+# The MONET F4 chain runs in its own unit (f4_monet.sh); the GPU lease serializes the two.
 set -uo pipefail
 cd /home/enjalot/code/latent-basemap
 export PYTHONPATH=/home/enjalot/code/latent-basemap
@@ -9,11 +10,10 @@ CG=/data2/latent-basemap-research/ruler-20261109/env/cugraph/run.sh
 CU=/data/latent-basemap/cuml_py
 F=/data2/latent-basemap-research/ruler-20261109/f
 step() { echo "=== $(date -u +%H:%M:%S) $*"; "$@" || echo "FAILED $*"; }
-step $EM -m $M.f4 prep monet
-for ds in openalex monet; do step $CG -m $M.f4 leiden $ds; done
-for ds in openalex monet; do step $EM -m $M.f4 evaluate $ds; done
-for ds in openalex monet; do step $CU -m $M.f4 interiors $ds; done
-for ds in openalex monet; do step $R -m $M.f4 interior_score $ds; done
+step $CG -m $M.f4 leiden openalex
+step $EM -m $M.f4 evaluate openalex
+step $CU -m $M.f4 interiors openalex
+step $R -m $M.f4 interior_score openalex
 step $EM -m $M.f4 scale openalex
 until [ -f $F/f5/roles.json ]; do sleep 30; done
 step $R -m $M.f5 graph

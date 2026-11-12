@@ -91,7 +91,19 @@ def context():
 def lease(tag):
     sys.path.insert(0, '/home/enjalot/code/latent-basemap')
     from basemap.run_controller import GpuLease
-    g = GpuLease(timeout=None, controller_id=f'ruler-f5-{tag}'); g.acquire(); return g
+    g = GpuLease(timeout=None, controller_id=f'ruler-f5-{tag}'); g.acquire(); wait_gpu_free(); return g
+
+
+def wait_gpu_free(need_mib=28000, limit_s=300):
+    """The previous lease holder may release before its process exits and frees its cached memory; wait for it."""
+    import subprocess
+    t = time.monotonic()
+    while time.monotonic() - t < limit_s:
+        free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout.split()[0])
+        if free >= need_mib:
+            return
+        time.sleep(3)
+    print('warning: GPU memory still busy after', limit_s, 's', flush=True)
 
 
 def graph():
@@ -102,8 +114,8 @@ def graph():
         g = lease('graph'); t = time.monotonic()
         try:
             torch.backends.cuda.matmul.allow_tf32 = False; Xt = torch.from_numpy(X).cuda(); ids = np.empty((n, 15), np.int32); sim = np.empty((n, 15), np.float32)
-            for a in range(0, n, 2048):
-                s = Xt[a:a + 2048] @ Xt.T; s[torch.arange(len(s)), torch.arange(a, a + len(s))] = -9
+            for a in range(0, n, 512):  # a 512 x 2M score block is 4 GB
+                s = Xt[a:a + 512] @ Xt.T; s[torch.arange(len(s)), torch.arange(a, a + len(s))] = -9
                 v, i = torch.topk(s, 15, dim=1); ids[a:a + len(s)] = i.int().cpu().numpy(); sim[a:a + len(s)] = v.cpu().numpy()
             rec['knn_gpu_seconds'] = time.monotonic() - t
         finally:
@@ -200,9 +212,9 @@ def emeans():
     out = F5 / f'emeans-k{K}'; out.mkdir(exist_ok=True)
     if (out / 'centroids.npy').exists():
         return
-    X = torch.from_numpy(np.load(F5 / 'train2m.f32.npy')).cuda(); g = lease('emeans')
+    Xh = np.load(F5 / 'train2m.f32.npy'); g = lease('emeans')
     try:
-        t = time.monotonic(); em = Emeans(D, K, nepochs=5, seed=SEED, spherical=True); C, _ = em.train(X); torch.cuda.synchronize(); wall = time.monotonic() - t
+        X = torch.from_numpy(Xh).cuda(); t = time.monotonic(); em = Emeans(D, K, nepochs=5, seed=SEED, spherical=True); C, _ = em.train(X); torch.cuda.synchronize(); wall = time.monotonic() - t
     finally:
         g.release()
     C = C.float().cpu().numpy(); C /= np.linalg.norm(C, axis=1, keepdims=True); np.save(out / 'centroids.npy', C)

@@ -36,11 +36,23 @@ def odir(ds):
 def lease(tag):
     sys.path.insert(0, '/home/enjalot/code/latent-basemap')
     from basemap.run_controller import GpuLease
-    g = GpuLease(timeout=None, controller_id=f'ruler-f4-{tag}'); g.acquire(); return g
+    g = GpuLease(timeout=None, controller_id=f'ruler-f4-{tag}'); g.acquire(); wait_gpu_free(); return g
+
+
+def wait_gpu_free(need_mib=28000, limit_s=300):
+    """The previous lease holder may release before its process exits and frees its cached memory; wait for it."""
+    import subprocess
+    t = time.monotonic()
+    while time.monotonic() - t < limit_s:
+        free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout.split()[0])
+        if free >= need_mib:
+            return
+        time.sleep(3)
+    print('warning: GPU memory still busy after', limit_s, 's', flush=True)
 
 
 def unit(x):
-    x = np.asarray(x, np.float32); x /= np.linalg.norm(x, axis=1, keepdims=True); return x
+    x = np.array(x, np.float32, copy=True); x /= np.linalg.norm(x, axis=1, keepdims=True); return x
 
 
 def load(ds, part):
@@ -101,9 +113,10 @@ def nearest(X, C, chunk=4096):
 def prep(ds):
     import torch
     torch.backends.cuda.matmul.allow_tf32 = False; d = odir(ds); rec = json.loads((d / 'prep.json').read_text()) if (d / 'prep.json').exists() else {}
-    R = torch.from_numpy(load(ds, 'R')).cuda(); Q = torch.from_numpy(load(ds, 'Q')).cuda(); X = torch.from_numpy(load(ds, 'X')).cuda()
+    Rh, Qh, Xh = load(ds, 'R'), load(ds, 'Q'), load(ds, 'X')
     g = lease(f'prep-{ds}'); t0 = time.monotonic()
     try:
+        R = torch.from_numpy(Rh).cuda(); Q = torch.from_numpy(Qh).cuda(); X = torch.from_numpy(Xh).cuda(); del Rh, Xh
         if not (d / 'truth-top4000.npy').exists():
             t = time.monotonic(); I, S = topk_t(Q, R, TOP, 256); np.save(d / 'truth-top4000.npy', I); np.save(d / 'truth-top4000-sim.npy', S); rec['truth_seconds'] = time.monotonic() - t
         if not (d / 'graph15.npy').exists():
@@ -149,32 +162,41 @@ def prep(ds):
 
 # ------------------------------------------------------------------ leiden (cupy / cugraph / leidenalg)
 def balance(lab, vec_sizes, member_vectors_fn, mean_fn, split_fn):
-    """Generic hunt-lab balance on integer labels. vec_sizes: size per member (1 for points, mass for centroids)."""
-    lab = lab.copy(); sizes = np.bincount(lab, weights=vec_sizes); med = np.median(sizes[sizes > 0]); nxt = int(lab.max()) + 1; splits = 0
+    """Hunt-lab balancing, made robust to many tiny communities (OpenAlex's kNN graph has small disconnected families):
+    first dissolve dwarfs below MINR x the mean community size (total / raw count) into the nearest remaining container
+    mean, then split giants above MAXR x the median of the remaining sizes into ceil(size / (PARTR x median)) parts
+    by spherical k-means. vec_sizes: size per member (1 for points, reference mass for centroids)."""
+    lab = lab.copy(); sizes = np.bincount(lab, weights=vec_sizes); live = sizes > 0; mean = sizes[live].sum() / live.sum()
+    small = np.flatnonzero(live & (sizes < MINR * mean)); nxt = int(lab.max()) + 1
+    if len(small) and len(small) < live.sum():
+        keep = np.setdiff1d(np.flatnonzero(live), small); M = mean_fn(lab, nxt)[keep]
+        mv = np.flatnonzero(np.isin(lab, small)); lab[mv] = keep[member_vectors_fn(mv, M)]
+    sizes = np.bincount(lab, weights=vec_sizes, minlength=nxt); med = float(np.median(sizes[sizes > 0])); splits = 0
     for c in np.flatnonzero(sizes > MAXR * med):
-        m = np.flatnonzero(lab == c); parts = max(2, int(np.ceil(sizes[c] / (PARTR * med)))); parts = min(parts, len(m))
+        m = np.flatnonzero(lab == c); parts = min(max(2, int(np.ceil(sizes[c] / (PARTR * med)))), len(m))
         if parts < 2:
             continue
         sub = split_fn(m, parts); lab[m[sub > 0]] = nxt + sub[sub > 0] - 1; nxt += parts - 1; splits += 1
-    sizes2 = np.bincount(lab, weights=vec_sizes, minlength=nxt); small = np.flatnonzero((sizes2 < MINR * med) & (sizes2 > 0))
-    if len(small):
-        keep = np.setdiff1d(np.flatnonzero(sizes2 > 0), small); M = mean_fn(lab, nxt)[keep]
-        mv = np.flatnonzero(np.isin(lab, small)); lab[mv] = keep[member_vectors_fn(mv, M)]
     u, lab = np.unique(lab, return_inverse=True)
-    return lab.astype(np.int32), dict(giants_split=splits, dwarfs_merged=int(len(small)), k=int(len(u)), median_before=float(med))
+    return lab.astype(np.int32), dict(giants_split=splits, dwarfs_merged=int(len(small)), k=int(len(u)), mean_before=float(mean), median_after_merge=med,
+                                      rule='dwarfs < 0.3 x mean dissolved first, then giants > 2.5 x median split')
 
 
 def leiden(ds):
     import cupy as cp, cudf, cugraph
     d = odir(ds); res = json.loads((d / 'leiden.json').read_text()) if (d / 'leiden.json').exists() else {}
-    R = cp.asarray(load(ds, 'R'))
+    Rh = load(ds, 'R'); g = lease(f'leiden-{ds}'); R = cp.asarray(Rh); del Rh
 
-    def spherical_kmeans(Xs, k, iters=25, seed=1):
-        rs = cp.random.RandomState(seed); C = Xs[rs.choice(len(Xs), k, replace=False)].copy()
+    def spherical_kmeans(m, k, iters=25, seed=1, chunk=65536):
+        """Spherical k-means of the rows R[m], streamed in chunks (a giant can hold millions of rows)."""
+        mg = cp.asarray(m); rs = cp.random.RandomState(seed); C = R[mg[rs.choice(len(m), k, replace=False)]].copy()
+        assign = lambda: cp.concatenate([(R[mg[a:a + chunk]] @ C.T).argmax(1) for a in range(0, len(m), chunk)])
         for _ in range(iters):
-            a = (Xs @ C.T).argmax(1); S = cp.zeros_like(C); cp.add.at(S, a, Xs); nrm = cp.linalg.norm(S, axis=1); live = nrm > 0
-            C[live] = S[live] / nrm[live, None]
-        return cp.asnumpy((Xs @ C.T).argmax(1))
+            S = cp.zeros_like(C)
+            for a in range(0, len(m), chunk):
+                xb = R[mg[a:a + chunk]]; cp.add.at(S, (xb @ C.T).argmax(1), xb)
+            nrm = cp.linalg.norm(S, axis=1); live = nrm > 0; C[live] = S[live] / nrm[live, None]
+        return cp.asnumpy(assign())
 
     def means(lab, n):
         S = cp.zeros((n, R.shape[1]), cp.float32); cp.add.at(S, cp.asarray(lab), R); S /= cp.maximum(cp.linalg.norm(S, axis=1, keepdims=True), 1e-12); return S
@@ -185,7 +207,7 @@ def leiden(ds):
             out[a:a + 65536] = cp.asnumpy((R[cp.asarray(mv[a:a + 65536])] @ M.T).argmax(1))
         return out
 
-    g = lease(f'leiden-{ds}'); t0 = time.monotonic()
+    t0 = time.monotonic()
     try:
         # ---- point-level Leiden on the similarity-weighted 15-NN graph (made undirected by cuGraph)
         if 'point' not in res:
@@ -202,7 +224,7 @@ def leiden(ds):
                 t = time.monotonic(); parts, mod = cugraph.leiden(G, resolution=float(r), random_state=seed, max_iter=100)
                 parts = parts.sort_values('vertex'); lab = parts['partition'].to_numpy().astype(np.int64); assert len(lab) == N
                 raw = int(len(np.unique(lab))); _, lab = np.unique(lab, return_inverse=True)
-                bl, info = balance(lab, np.ones(N), near, means, lambda m, p: spherical_kmeans(R[cp.asarray(m)], p))
+                bl, info = balance(lab, np.ones(N), near, means, lambda m, p: spherical_kmeans(m, p))
                 runs[key] = dict(resolution=float(r), seed=seed, raw_k=raw, modularity=float(mod), seconds=time.monotonic() - t, **info, labels=bl)
                 print('leiden', ds, key, raw, info, round(runs[key]['seconds']), 's', flush=True); return runs[key]
 
@@ -303,7 +325,15 @@ def purity(cell, lab):
 
 def evaluate(ds):
     import torch
-    d = odir(ds); R = torch.from_numpy(load(ds, 'R')).cuda(); Q = torch.from_numpy(load(ds, 'Q')).cuda()
+    d = odir(ds); Rh, Qh = load(ds, 'R'), load(ds, 'Q'); g = lease(f'evaluate-{ds}')
+    try:
+        _evaluate(ds, d, torch.from_numpy(Rh).cuda(), torch.from_numpy(Qh).cuda())
+    finally:
+        g.release()
+
+
+def _evaluate(ds, d, R, Q):
+    import torch
     T = np.load(d / 'truth-top4000.npy').astype(np.int64)
     labs = None
     if ds == 'openalex':
