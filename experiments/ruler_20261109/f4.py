@@ -27,6 +27,9 @@ TARGETS = (150, 512, 2048, 8192)
 CTARGETS = (150, 512, 2048)
 D3TREE = Path('/data/latent-basemap/ruler-20261109-overflow/d/d3-bottom-up/tree.npz')
 MAXR, MINR, PARTR = 2.5, 0.3, 1.5
+# Q8 adds a third seed: F4_Q8=1 fits e-means 150/512 seeds 1-2 and 8192 seed 2, and runs Leiden over 8,192 centroids for seed 2
+EXTRA_SETS = [(150, 1), (150, 2), (512, 1), (512, 2), (8192, 2)] if os.environ.get('F4_Q8') else []
+CSEEDS = (0, 1, 2) if os.environ.get('F4_Q8') else (0, 1)
 
 
 def odir(ds):
@@ -122,7 +125,7 @@ def prep(ds):
         if not (d / 'graph15.npy').exists():
             t = time.monotonic(); I, S = topk_t(R, R, 15, 256, exclude_self=True); np.save(d / 'graph15.npy', I); np.save(d / 'graph15-sim.npy', S)
             rec['graph_seconds'] = time.monotonic() - t; print('graph', rec['graph_seconds'], flush=True)
-        sets = [(k, 0) for k in TARGETS] + [(8192, 1), (800, 0), (800, 1)]
+        sets = [(k, 0) for k in TARGETS] + [(8192, 1), (800, 0), (800, 1)] + EXTRA_SETS  # EXTRA_SETS: Q8's extra seeds
         for k, s in sets:
             name = f'emeans-k{k}-s{s}'
             if (d / f'{name}.npz').exists():
@@ -249,7 +252,7 @@ def leiden(ds):
 
         # ---- Leiden over centroids: CPM with centroid reference masses as node sizes
         import igraph as ig, leidenalg as la
-        for per, k, seeds in ((500, 8192, (0, 1)), (5000, 800, (0, 1))):
+        for per, k, seeds in ((500, 8192, CSEEDS), (5000, 800, (0, 1))):
             for s in seeds:
                 key = f'centroid{per}-s{s}'
                 if key in res:
@@ -383,7 +386,7 @@ def _evaluate(ds, d, R, Q):
                 maj = np.array([np.bincount(lab[t]).argmax() for t in T[:, :15]])
                 rows.append(measure(f'leiden-point-s{s}-q15', np.c_[lab, sec], np.c_[maj, maj], k, dict(query_rule='majority container of the query\'s true 15 references')))
         for per, kc in ((500, 8192), (5000, 800)):
-            for s in (0, 1):
+            for s in (CSEEDS if per == 500 else (0, 1)):
                 key = f'centroid{per}-s{s}'
                 if not (d / f'leiden-{key}.npz').exists():
                     continue
