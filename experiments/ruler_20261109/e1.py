@@ -225,20 +225,33 @@ def tiles(k, seed, nref):
     (out / 'cell.json').write_text(json.dumps(rec, indent=1, default=float)); print('cell', name, json.dumps(rec, default=float), flush=True)
 
 
+def similarity(A, B):
+    """Least-squares similarity transform (rotation/reflection, uniform scale, translation) taking A onto B."""
+    ma, mb = A.mean(0), B.mean(0); a, b = A - ma, B - mb
+    U, s, Vt = np.linalg.svd(a.T @ b); R = U @ Vt; scale = s.sum() / (a * a).sum()
+    return lambda X: (X - ma) @ R * scale + mb
+
+
 def distance(cells):
-    """How far each placed query lands from the same network's own position, in that network's 15-NN radius at 4M and 8M."""
+    """How far each placed query lands from the same network's own position, in that network's 15-NN radius at 4M and 8M.
+    Refit layouts are new frames, so they are first mapped onto the network frame by the similarity transform that best
+    takes their centroid positions onto the initializing network's centroid projections. Queries whose network 15-NN
+    radius is zero (duplicate positions) are excluded and counted."""
     from scipy.spatial import cKDTree
     res = {}; trees = {}
     for name in cells:
         arm = name.split('-')[1]; net = 'UC_W2048_D3' if arm.endswith('3') else 'UC_W2048_D2'
-        nq, nr = network(net); q = np.load(E / name / 'query.npy')
+        nq, nr = network(net); q = np.load(E / name / 'query.npy'); align = None
+        if arm.startswith('refit'):
+            k = int(name.split('-k')[1].split('-')[0]); V, _ = centroids(k)
+            T = similarity(np.load(E / name / 'centroid-world.npy'), CL.project(net, V).astype(np.float64)); q = T(q); align = 'similarity transform on centroids'
         for N in (4000000, 8000000):
             if (net, N) not in trees:
                 trees[net, N] = cKDTree(np.asarray(nr[:N], np.float64)).query(nq, k=15, workers=THREADS)[0][:, -1]
-            ratio = np.linalg.norm(q - nq, axis=1) / trees[net, N]
-            res[f'{name}@{N}'] = dict(network=net, median=float(np.median(ratio)), p90=float(np.quantile(ratio, .9)), within_1=float((ratio <= 1).mean()), within_3=float((ratio <= 3).mean()))
+            r15 = trees[net, N]; ok = r15 > 0; ratio = np.linalg.norm(q - nq, axis=1)[ok] / r15[ok]
+            res[f'{name}@{N}'] = dict(network=net, alignment=align, zero_radius_queries=int((~ok).sum()), median=float(np.median(ratio)), p90=float(np.quantile(ratio, .9)),
+                                      within_1=float((ratio <= 1).mean()), within_3=float((ratio <= 3).mean()), within_10=float((ratio <= 10).mean()))
     (E / 'e1-distance.json').write_text(json.dumps(res, indent=1)); print(json.dumps(res, indent=1), flush=True)
-
 
 if __name__ == '__main__':
     cmd = sys.argv[1]
