@@ -146,7 +146,10 @@ def truth_for(ds, N, ctx):
 
 
 def coordinates(ds, arm, N):
-    if arm.startswith('DENSE') or arm.startswith('P'):
+    if arm.startswith('C_'):
+        d = Path('/data2/latent-basemap-research/ruler-20261109/c') / arm[2:]
+        q, r = np.load(d / 'query.npy', mmap_mode='r'), np.load(d / 'reference.npy', mmap_mode='r')
+    elif arm.startswith('DENSE') or arm.startswith('P'):
         item = next(m for m in ROSTER['maps'] if m['dataset'] == ds and m['arm'] == arm)
         q, r = (np.load(item['coordinates'][k]['path'], mmap_mode='r') for k in ('query', 'reference'))
     else:

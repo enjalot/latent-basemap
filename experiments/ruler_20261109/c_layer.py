@@ -206,7 +206,7 @@ def build(keep, seed=42, jitter=0.):
             Cc, a, mass, live = kmeans_tile(X, int(k[t]), rng)
             idx = np.flatnonzero(live); out['vectors'].append(Cc[live].astype(np.float32)); out['mass'].append(mass[live])
             out['initial'].append(np.stack([np.asarray(initial[rows[a == j]], np.float64).mean(0) for j in idx]))
-            out['owner'].append(np.full(len(Cc), t, np.int32))
+            out['owner'].append(np.full(int(live.sum()), t, np.int32))
         sel = {k_: np.concatenate(v) for k_, v in out.items()}; sel_seconds = time.monotonic() - t0
         np.savez(C / f'c1-k{keep}' / 'select.npz', **sel)
     lay_dir = d

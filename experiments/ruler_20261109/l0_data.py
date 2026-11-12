@@ -17,7 +17,7 @@ ROLES = BENCH / 'roles-rowwise-v1'
 PROTECTED = BENCH / 'identity/protected_store_rows.v3.u32.npy'
 META = '/data/openalex-denseon/20261012T073823Z/candidate-pool/metadata/*.parquet'
 TRUTH = Path('/data2/latent-basemap-research/tile-zoom-20261022/truth/openalex-denseon')
-TIERS = (4000000, 8000000)
+TIERS = (1000000, 2000000, 4000000, 8000000)  # contexts: 4M/8M from context(), 1M/2M from context_small()
 NREF = 8000000
 
 
@@ -124,7 +124,7 @@ def context():
     q = np.load(OUT / 'queries.f32.npy')
     _, ids = rows('proj_8m')
     R = unit_refs()
-    S.build_context(q, R, ids, TIERS, OUT / 'context')
+    S.build_context(q, R, ids, (4000000, 8000000), OUT / "context")  # as run on Nov 10
     for N in TIERS:
         ctx = np.load(OUT / 'context' / f'context-{N}.npz')
         m, d = S.check_context_against_truth(ctx, S.load_truth_dir(TRUTH / f'projection-{N}'))
