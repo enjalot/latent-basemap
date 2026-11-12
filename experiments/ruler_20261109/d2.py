@@ -19,7 +19,8 @@ OUT = ROOT / 'd'
 OVERFLOW = Path('/data/latent-basemap/ruler-20261109-overflow/d')  # used only if /data2 is under its 60 GiB floor at save time
 E = '/data/embeddings/{}-chunked-120-all-MiniLM-L6-v2/train'
 CORPORA = [('fineweb-edu-sample-10BT', 33333334), ('RedPajama-Data-V2-sample-10B', 33333333), ('pile-uncopyrighted', 33333333)]
-D = 384; N = 100000000; BLOCK = 65536; SEED = 20261112; BUDGET_H = 3.0
+D = 384; N = 100000000; BLOCK = 65536; PIECE = 1 << 20; SEED = 20261112; BUDGET_H = 3.0
+SPENT_BEFORE_H = 0.13  # GPU time lost to the first 2^21 attempt (OOM in host memory) and the zero-row scan, charged to the budget
 
 
 def zero_rows(rows):
@@ -105,10 +106,14 @@ def fit(k, spent_h=0.0):
     epochs = []; t0 = time.monotonic(); forecast = None
     for ep, nrows in enumerate(em.recipe['epoch_rows']):
         te = time.monotonic(); seen = 0; read_bytes = 0
-        for x in prefetch(batches(rows, B, rng, nrows, zero)):
-            xg = torch.from_numpy(x).pin_memory().cuda(non_blocking=True)
+        P = min(B, PIECE); per = B // P; it = prefetch(batches(rows, P, rng, nrows, zero), depth=3); nxt = next(it, None); j = 0
+        while nxt is not None:  # a batch of B rows arrives as B/P pieces: accumulate each, update after the last
+            x, nxt = nxt, next(it, None); j += 1
+            xg = torch.from_numpy(x).cuda()
             nrm = xg.norm(dim=1, keepdim=True); assert bool(torch.isfinite(xg).all()) and bool((nrm > 0).all())
-            em.update(em.accumulate(xg / nrm)); seen += len(x); read_bytes += x.nbytes
+            r = em.accumulate(xg / nrm); seen += len(x); read_bytes += x.nbytes; del xg
+            if j % per == 0 or nxt is None:
+                em.update(r)
             if ep == 0 and forecast is None and seen >= 0.1 * nrows:
                 torch.cuda.synchronize(); el = time.monotonic() - te
                 forecast = el / (seen / nrows) * len(em.recipe['epoch_rows']) / 3600
@@ -141,8 +146,11 @@ def main():
     from basemap.run_controller import GpuLease
     g = GpuLease(timeout=None, controller_id='ruler-d2'); g.acquire()
     try:
-        spent = 0.0
+        spent = SPENT_BEFORE_H
         for k in (2**18, 2**21):
+            done = [b / f'd2-k{k}' / 'fit.json' for b in (OUT, OVERFLOW) if (b / f'd2-k{k}' / 'fit.json').exists()]
+            if done:
+                spent += json.loads(done[0].read_text())['fit_seconds'] / 3600; continue
             r = fit(k, spent)
             if r.get('status') != 'complete':
                 break
