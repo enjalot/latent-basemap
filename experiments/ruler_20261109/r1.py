@@ -156,6 +156,9 @@ def coordinates(ds, arm, N):
     if arm.startswith('C_'):
         d = Path('/data2/latent-basemap-research/ruler-20261109/c') / arm[2:]
         q, r = np.load(d / 'query.npy', mmap_mode='r'), np.load(d / 'reference.npy', mmap_mode='r')
+    elif arm.startswith('E_'):  # Part E cells
+        d = Path('/data2/latent-basemap-research/ruler-20261109/e') / arm[2:]
+        q, r = np.load(d / 'query.npy', mmap_mode='r'), np.load(d / 'reference.npy', mmap_mode='r')
     elif arm == 'W4_W4096_D3':
         q, r = np.load(W4FIT / 'query.npy', mmap_mode='r'), np.load(W4FIT / 'reference.npy', mmap_mode='r')
     elif arm.startswith('DENSE') or arm.startswith('P'):

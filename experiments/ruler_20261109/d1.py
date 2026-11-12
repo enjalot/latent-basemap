@@ -79,6 +79,7 @@ def centroids(arm, k):
 
 def assign(get, n, C, chunk=16384):
     """Exact nearest centroid (max inner product, float32, TF32 off) on the GPU; returns label and cosine."""
+    chunk = max(256, min(chunk, 2**28 // len(C)))  # score block <= 1 GiB (1M centroids x 16K rows needed 61 GiB)
     import torch
     torch.backends.cuda.matmul.allow_tf32 = False
     Ct = torch.from_numpy(np.ascontiguousarray(C)).cuda(); lab = np.empty(n, np.int64); cos = np.empty(n, np.float32)
