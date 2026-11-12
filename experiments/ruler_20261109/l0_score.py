@@ -26,6 +26,9 @@ def coordinates(m, N):
     elif m.startswith('E_'):  # Part E cells
         d = Path('/data2/latent-basemap-research/ruler-20261109/e') / m[2:]
         q = np.load(d / 'query.npy'); r = np.load(d / 'reference.npy', mmap_mode='r')[:N]
+    elif m.startswith('F_'):  # Part F cells
+        d = Path('/data2/latent-basemap-research/ruler-20261109/f') / m[2:]
+        q = np.load(d / 'query.npy'); r = np.load(d / 'reference.npy', mmap_mode='r')[:N]
     elif m == 'FROZEN2M_micro_source10':
         q = np.load(WIN / 'dev_queries.00000000-4096.npy')
         r = np.concatenate([np.load(WIN / f'proj_8m.{a:08d}-1000000.npy') for a in range(0, N, 1000000)])[:N]
