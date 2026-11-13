@@ -94,9 +94,10 @@ def gpu(ds):
             p = d / f'knn-{name}.npz'
             if not p.exists():
                 X = cp.asarray(c['X']); I = np.empty((len(X), 16), np.int64); S = np.empty((len(X), 16), np.float32)
-                for a in range(0, len(X), 4096):
-                    s = X[a:a + 4096] @ X.T; i = cp.argpartition(-s, 16, axis=1)[:, :16]; v = cp.take_along_axis(s, i, 1); o = cp.argsort(-v, axis=1)
-                    I[a:a + 4096] = cp.asnumpy(cp.take_along_axis(i, o, 1)); S[a:a + 4096] = cp.asnumpy(cp.take_along_axis(v, o, 1))
+                for a in range(0, len(X), 1024):  # 1024 x 210K block; negated in place to avoid a second copy
+                    s = X[a:a + 1024] @ X.T; s *= -1; i = cp.argpartition(s, 16, axis=1)[:, :16]; v = -cp.take_along_axis(s, i, 1); del s; o = cp.argsort(-v, axis=1)
+                    I[a:a + 1024] = cp.asnumpy(cp.take_along_axis(i, o, 1)); S[a:a + 1024] = cp.asnumpy(cp.take_along_axis(v, o, 1))
+                cp.get_default_memory_pool().free_all_blocks()
                 np.savez(p, I=I, D=np.clip(1 - S, 0, 2)); del X
             if name.startswith('big') and not (d / f'fresh-{name}.npz').exists():
                 u = UMAP(n_components=3, n_neighbors=15, min_dist=0.1, metric='cosine', random_state=42, init='spectral'); Y = u.fit_transform(c['X'])

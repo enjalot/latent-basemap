@@ -83,6 +83,8 @@ def evoc(ds):
             row['clusters'] = [int(L.max() + 1) for L in Ls]
             row['noise_mass_share'] = [float(mass[L < 0].sum() / mass.sum()) for L in Ls]
             row['seed_ari_centroids_live'] = [float(ARI(Ls[a][live], Ls[b][live])) for a, b in ((0, 1), (0, 2), (1, 2))]
+            both = lambda a, b: live[(Ls[a][live] >= 0) & (Ls[b][live] >= 0)]
+            row['seed_ari_cores_in_both'] = [float(ARI(Ls[a][both(a, b)], Ls[b][both(a, b)])) for a, b in ((0, 1), (0, 2), (1, 2))]
             L = Ls[0]; core = L >= 0
             if core.any():
                 S = np.zeros((int(L.max()) + 1, C.shape[1])); np.add.at(S, L[core], C[core] * mass[core, None]); S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-12)
@@ -90,7 +92,9 @@ def evoc(ds):
                 pr, qr = L2[ref], L2[q]
                 row['true15_share_noise_to_nearest_core'] = float((pr[T] == qr[:, None]).mean())
                 pc = L[ref]; ok = pc >= 0
-                row['true15_share_core_queries_only'] = float(((pc[T] == pc[q][:, None]) & ok[T])[pc[q] >= 0].mean()) if (pc[q] >= 0).any() else None
+                lq = L[q]; qc = lq >= 0  # queries whose own centroid is a core centroid
+                row['true15_share_core_queries_only'] = float((pc[T[qc]] == lq[qc][:, None]).mean()) if qc.any() else None
+                row['queries_on_core_centroids'] = float(qc.mean())
                 if field is not None:
                     row['field_purity_clustered_refs'] = F4.purity(pc[ok], field[ok])
                     row['field_purity_noise_to_core'] = F4.purity(pr, field)
