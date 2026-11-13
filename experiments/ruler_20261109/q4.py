@@ -168,5 +168,27 @@ def score(m):
     print('scored', m, {k: float(np.nanmean(res[k])) for k in ('in_top_0.1%', 'in_top_1%', 'B15', 'B2000', 'R0.1%', 'R1%')}, round(time.monotonic() - t), 's', flush=True)
 
 
+
+def clip():
+    """R1's CLIP second opinion at 69.7M for the three Q4 maps (paired against the network)."""
+    import csv, importlib.util
+    from experiments.ruler_20261109 import r1
+    spec = importlib.util.spec_from_file_location('mc', '/home/enjalot/code/latent-basemap/experiments/ruler_20261109/monet_clip.py')
+    src = open(spec.origin).read().replace('\nmain()\n', '\n'); ns = {'__name__': 'mc'}; sys.argv = sys.argv[:1]; exec(compile(src, spec.origin, 'exec'), ns)
+    ctx = np.load(OUT / 'context.npz'); rrows = np.load(r1.UC / 'monet/roles/reference_clean.rows.u32.npy', mmap_mode='r'); qrows = r1.queries('monet')[2]
+    tops = {m: np.load(OUT / 'per-query' / f'{m}.npz')['top15'] for m in ('network', 'layer-d50', 'layer-exact')}
+    need = np.unique(np.concatenate([ctx['top_idx'][:, :15].ravel(), ctx['random_rows']] + [t.ravel() for t in tops.values()]))
+    Cr = ns['read'](np.asarray(rrows[need]).astype(np.int64)); Cq = ns['read'](qrows); pos = {int(p): i for i, p in enumerate(need)}
+    look = lambda idx: Cr[np.vectorize(pos.get)(idx)]
+    rand = (Cq @ look(ctx['random_rows']).T).mean(1); mc = lambda top: np.einsum('qd,qkd->qk', Cq, look(top)).mean(1)
+    truth = mc(ctx['top_idx'][:, :15]); b = mc(tops['network']); rows = []
+    for m, t in tops.items():
+        v = mc(t); ix = np.random.Generator(np.random.PCG64(20261111)).integers(0, len(v), size=(2000, len(v))); g = (v - b)[ix].mean(1) / (truth - rand)[ix].mean(1)
+        rows.append(dict(map=m, references=NTOT, clip_retention=float((v - rand).mean() / (truth - rand).mean()), gain_vs_network=float((v - b).mean() / (truth - rand).mean()),
+                         gain_lo=float(np.quantile(g, .025)), gain_hi=float(np.quantile(g, .975)))); print(rows[-1], flush=True)
+    with open(OUT / 'clip.csv', 'w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])
