@@ -410,7 +410,7 @@ def giant(b=21, n=20):
     import pyarrow.parquet as pq
     from experiments.ruler_20261109 import d2
     m = np.load(OUT / f'largest-k{b}-members-d2.u32.npy'); rows = d2.Rows(); rng = np.random.default_rng(1); pick = np.sort(rng.choice(m, min(n, len(m)), replace=False)); out = []
-    x = np.concatenate([rows.read(int(i), int(i) + 1) for i in pick]); xn = x / np.linalg.norm(x, axis=1, keepdims=True); C = unit_centroids(b)[int(np.load(OUT / f'mass-k{b}.npy').argmax())]
+    x = np.concatenate([rows.read(int(i), int(i) + 1) for i in pick]); xn = x / np.linalg.norm(x, axis=1, keepdims=True); cid = json.loads((OUT / 'largest-q1.json').read_text())['centroid'] if (OUT / 'largest-q1.json').exists() and b == 21 else int(np.load(OUT / f'mass-k{b}.npy').argmax()); C = unit_centroids(b)[cid]
     for i, v in zip(pick, xn):
         p = int(np.searchsorted(rows.starts, i, 'right') - 1); s0, mm = rows.parts[p]; fn = Path(mm.filename); local = int(i - s0)
         pf = Path(str(fn.parent).replace('/data/embeddings/', '/data/chunks/').replace('-all-MiniLM-L6-v2', '')) / (fn.stem + '.parquet')
