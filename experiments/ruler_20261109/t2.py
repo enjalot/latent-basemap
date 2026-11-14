@@ -267,8 +267,8 @@ def score(ds, m, tiers=None):
 
 
 # ---------------------------------------------------------------- networks
-def fname(ds, n, updates=UPDATES):
-    return f'{ds}-n{int(n)}-w{WIDTH}-d3-s42' + ('' if int(updates) == UPDATES else f'-u{int(updates)}')
+def fname(ds, n, updates=UPDATES, seed=42):
+    return f'{ds}-n{int(n)}-w{WIDTH}-d3-s{int(seed)}' + ('' if int(updates) == UPDATES else f'-u{int(updates)}')
 
 
 def graph(ds, n):
@@ -316,9 +316,9 @@ def gdir(ds, n):
     return T2 / ds / f'graph-n{int(n)}'
 
 
-def fit(ds, n, updates=UPDATES):
+def fit(ds, n, updates=UPDATES, seed=42):
     """F5.fit with the training rows, graph and update count as arguments."""
-    n, updates = int(n), int(updates)
+    n, updates, seed = int(n), int(updates), int(seed)
     for k, v in dict(GROUPED_NEGATIVES='0', ENDPOINT_REUSE='0', PER_BATCH_EDGE_THRESHOLD='400000000').items():
         os.environ[k] = v
     sys.path.insert(0, '/data/latent-basemap/parametric-umap06-site')
@@ -326,7 +326,7 @@ def fit(ds, n, updates=UPDATES):
     from experiments.scale_explained_20261026.dose_fit import controlled_config, model_state_sha
     from experiments.universality_capacity_20261028 import observed_training
     from basemap.pumap.parametric_umap.core import ParametricUMAP
-    out = T2 / ds / 'fits' / fname(ds, n, updates); out.mkdir(parents=True, exist_ok=True)
+    out = T2 / ds / 'fits' / fname(ds, n, updates, seed); out.mkdir(parents=True, exist_ok=True)
     if (out / 'fit.json').exists():
         print('done', out); return
     fr = json.loads((gdir(ds, n) / 'fuzzy.json').read_text()); g = lease(f'fit-{ds}-{n}'); started = time.monotonic()
@@ -335,19 +335,19 @@ def fit(ds, n, updates=UPDATES):
         torch.backends.cuda.matmul.allow_tf32 = False; torch.backends.cudnn.allow_tf32 = False
         torch.cuda.set_per_process_memory_fraction(26 * 1024**3 / torch.cuda.get_device_properties(0).total_memory); torch.cuda.reset_peak_memory_stats()
         x = X(ds, n); input_sha = hashlib.sha256(memoryview(x).cast('B')).hexdigest(); assert input_sha == fr['input_sha256']
-        recipe = controlled_config(n, fr['edge_count'], 3, DIM[ds], seed=42, target_updates=updates)
+        recipe = controlled_config(n, fr['edge_count'], 3, DIM[ds], seed=seed, target_updates=updates)
         kwargs = dict(recipe['kwargs'], hidden_dim=WIDTH, gpu_resident_data=True, gpu_resident_vram_budget_gb=26,
                       require_graph_manifest=True, graph_manifest_path=fr['manifest'], graph_manifest_sha256=sha(fr['manifest']))
-        policy = dict(clock='successful_updates', refresh_period=29813, rank_seed_base=271028, repulsion_scale=.5**.75, checkpoint_period=50000)
+        policy = dict(clock='successful_updates', refresh_period=29813, rank_seed_base=271028 + 1000 * (seed - 42), repulsion_scale=.5**.75, checkpoint_period=50000)
         f5c = json.loads((ROOT / 'f/f5/fit-minilm-A2000000-w2048-d3-s42/fit.json').read_text())['constructor']
         diff_f5 = {k: (f5c.get(k), kwargs.get(k)) for k in set(f5c) | set(kwargs) if f5c.get(k) != kwargs.get(k)}
-        identity = dict(experiment='ruler-t2', cell=out.name, seed=42, dimension=3, input_sha256=input_sha, fuzzy_graph=fr['edges'])
+        identity = dict(experiment='ruler-t2', cell=out.name, seed=seed, dimension=3, input_sha256=input_sha, fuzzy_graph=fr['edges'])
         observation = dict(curve_updates=[], export_updates=[updates], checkpoint_dir=str(out), model_dir=str(out))
         Model = observed_training.factory(policy, identity, observation)
-        torch.manual_seed(42); torch.cuda.manual_seed_all(42); model = Model(**kwargs)
+        torch.manual_seed(seed); torch.cuda.manual_seed_all(seed); model = Model(**kwargs)
         signal.signal(signal.SIGTERM, lambda *_: setattr(model, '_uc_stop_requested', True))
         resume = sorted(out.glob('ckpt-step*.pt'), key=lambda p: int(p.stem.split('step')[1])); t = time.monotonic()
-        model.fit(x, precomputed_edges_path=fr['edges'], random_state=42, checkpoint_every_epochs=0, checkpoint_dir=str(out),
+        model.fit(x, precomputed_edges_path=fr['edges'], random_state=seed, checkpoint_every_epochs=0, checkpoint_dir=str(out),
                   resume_from=str(resume[-1]) if resume else None, verbose=False)
         torch.cuda.synchronize(); fit_seconds = time.monotonic() - t; stats = model._train_stats
         if int(stats['positive_lr_optimizer_steps']) != updates:
