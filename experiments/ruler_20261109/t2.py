@@ -144,14 +144,28 @@ def emeans(ds, k, n):
     k, n = int(k), int(n); out = cdir(ds, k, n); out.mkdir(parents=True, exist_ok=True)
     if (out / 'centroids.npy').exists():
         print('done', out); return
-    Xh = X(ds, n); g = lease(f'emeans-{ds}-{k}-{n}')
+    Xh = X(ds, n); g = lease(f'emeans-{ds}-{k}-{n}'); stream = Xh.nbytes > 8 * 2**30
     try:
-        Xt = torch.from_numpy(Xh).cuda(); del Xh; t = time.monotonic(); em = Emeans(DIM[ds], k, nepochs=5, seed=SEED, spherical=True); C, _ = em.train(Xt)
+        torch.cuda.reset_peak_memory_stats(); t = time.monotonic(); em = Emeans(DIM[ds], k, nepochs=5, seed=SEED, spherical=True)
+        if not stream:
+            Xt = torch.from_numpy(Xh).cuda(); del Xh; C, _ = em.train(Xt)
+        else:  # rows stay in host memory (D2's streaming API): seeded random start rows, permuted batches in pieces of <= 1M
+            rng = np.random.default_rng(SEED); start = torch.from_numpy(Xh[np.sort(rng.choice(n, k, replace=False))]).cuda()
+            em.begin(n, start); B = em.recipe['batch_size']; P = min(B, 1 << 20 if k * DIM[ds] <= 2**29 else 1 << 16)  # smaller pieces for 2^21 x 768
+            for nrows in em.recipe['epoch_rows']:
+                order = rng.permutation(n)[:nrows]
+                for a in range(0, nrows, B):
+                    idx = order[a:a + B]; r = None
+                    for c in range(0, len(idx), P):
+                        r = em.accumulate(torch.from_numpy(Xh[np.sort(idx[c:c + P])]).cuda())
+                    em.update(r)
+                em.end_epoch()
+            C = em.finalize()
         torch.cuda.synchronize(); wall = time.monotonic() - t; peak = torch.cuda.max_memory_allocated()
     finally:
         g.release()
     C = C.float().cpu().numpy(); C /= np.linalg.norm(C, axis=1, keepdims=True); np.save(out / 'centroids.npy', C)
-    (out / 'fit.json').write_text(json.dumps(dict(dataset=ds, k=k, rows=n, epochs=5, seed=SEED, wall_seconds=wall, peak_bytes=peak, backend=em.recipe['assignment_backend'],
+    (out / 'fit.json').write_text(json.dumps(dict(dataset=ds, k=k, rows=n, epochs=5, seed=SEED, wall_seconds=wall, peak_bytes=peak, backend=em.recipe['assignment_backend'], streamed=bool(stream),
                                                   rows_per_centroid=n / k), indent=1))
     print('emeans', ds, k, n, wall, flush=True)
 

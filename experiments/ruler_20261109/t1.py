@@ -343,7 +343,7 @@ def score(m, n=None):
             continue
         t = time.monotonic(); ctx = dict(np.load(OUT / 'context' / f'context-{n}.npz')); sel = np.sort(T[:n]); rm = np.empty((n, 3), np.float64)
         for a in range(0, n, 1 << 22):  # tier position order, read in d2 order
-            p = T[a:a + (1 << 22)]; o = np.argsort(p); v = np.asarray(rfull[p[o]], np.float64); rm[a + o] = v
+            p = T[a:min(a + (1 << 22), n)]; o = np.argsort(p); v = np.asarray(rfull[p[o]], np.float64); rm[a + o] = v
         ids = np.asarray(d2g)[T[:n]]
         truth = dict(offsets=ctx['truth_offsets'], ids=ctx['truth_ids'], weights=ctx['truth_weights'], eligible_counts=np.full(len(qi), n, np.int64), cutoff=ctx['cutoff'],
                      meta=dict(metric='cosine', tie_policy='gpu-fp32 stream, exact equality, fractional boundary mass', k=15))
@@ -370,6 +370,39 @@ def q13():
                          top15_overlap_with_exact=float(np.mean([len(set(a) & set(c)) for a, c in zip(I, ex)]) / 15))
         print(name, rec[name], flush=True)
     (OUT / 'q13.json').write_text(json.dumps(rec, indent=1))
+
+
+def q14():
+    """Queue Q14: Q8's EVoC cores over T1's 2^18 centroids with population masses (three seeds); true 15 shares at 84.7M."""
+    import evoc as E
+    from sklearn.metrics import adjusted_rand_score as ARI
+    C = unit_centroids(18); mass = np.load(OUT / 'mass-k18.npy').astype(float); live = np.flatnonzero(mass > 0); T = tiers(); n = len(T)
+    ctx = np.load(OUT / 'context' / f'context-{n}.npz'); ids = np.load(OUT / 'top15-k18.i32.npy', mmap_mode='r')
+    t15 = np.asarray(ids[np.sort(T[ctx['top_idx'][:, :15].ravel()])][:, 0]); o = np.argsort(np.argsort(T[ctx['top_idx'][:, :15].ravel()])); t15 = t15[o].reshape(-1, 15)
+    qc = np.load(OUT / 'q-top15-exact-k18.npy')[:, 0]
+    copies = np.clip(np.round(mass[live] / np.median(mass[live])), 1, 8).astype(int); owner = np.repeat(live, copies)
+    rng = np.random.default_rng(0); X = C[owner] + rng.normal(0, 1e-3, (len(owner), C.shape[1])).astype(np.float32); X /= np.linalg.norm(X, axis=1, keepdims=True)
+    runs = []
+    for seed in (0, 1, 2):
+        t = time.monotonic(); m = E.EVoC(random_state=seed); m.fit(X); secs = time.monotonic() - t; layers = []
+        for Lc in m.cluster_layers_:
+            lab = np.full(len(C), -1, np.int64); order = np.lexsort((Lc, owner)); oo, ll = owner[order], np.asarray(Lc)[order]; first = np.r_[0, np.flatnonzero(np.diff(oo)) + 1]
+            for a, b in zip(first, np.r_[first[1:], len(oo)]):
+                v, cnt = np.unique(ll[a:b], return_counts=True); lab[oo[a]] = v[np.argmax(cnt)]
+            layers.append(lab)
+        runs.append(dict(seconds=secs, layers=layers)); print('q14 seed', seed, [int(L.max() + 1) for L in layers], round(secs), 's', flush=True)
+    out = []
+    for li in range(min(len(r['layers']) for r in runs)):
+        Ls = [r['layers'][li] for r in runs]; row = dict(layer=li, clusters=[int(L.max() + 1) for L in Ls], noise_mass_share=[float(mass[L < 0].sum() / mass.sum()) for L in Ls])
+        row['seed_ari_centroids_live'] = [float(ARI(Ls[a][live], Ls[b][live])) for a, b in ((0, 1), (0, 2), (1, 2))]
+        both = lambda a, b: live[(Ls[a][live] >= 0) & (Ls[b][live] >= 0)]
+        row['seed_ari_cores_in_both'] = [float(ARI(Ls[a][both(a, b)], Ls[b][both(a, b)])) for a, b in ((0, 1), (0, 2), (1, 2))]
+        L = Ls[0]; core = L >= 0
+        S = np.zeros((int(L.max()) + 1, C.shape[1])); np.add.at(S, L[core], C[core] * mass[core, None]); S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-12)
+        L2 = L.copy(); nz = np.flatnonzero(~core); L2[nz] = np.concatenate([np.argmax(C[nz[a:a + 65536]] @ S.T, axis=1) for a in range(0, len(nz), 65536)])
+        row['true15_share_noise_to_nearest_core'] = float((L2[t15] == L2[qc][:, None]).mean()); row['queries_on_core_centroids'] = float((L[qc] >= 0).mean())
+        out.append(row); print('q14', json.dumps(row), flush=True)
+    (OUT / 'q14.json').write_text(json.dumps(dict(points_given_to_evoc=int(len(X)), copies_rule='round(mass / median mass), 1..8, jitter 1e-3', seconds=[r['seconds'] for r in runs], layers=out), indent=1))
 
 
 def giant(b=21, n=20):
