@@ -148,8 +148,11 @@ def score(b):
     pt = np.load(OUT / 'population-truth.npz'); lay = np.load(T1.OUT / f'layer-k{b}.f32.npy', mmap_mode='r'); P = T1.pop()
     tree = cKDTree(np.asarray(lay[P], np.float64), balanced_tree=False); off = 0
     for si, s in enumerate(SETS):
-        x, _ = unit(s); samp = np.load(OUT / f'{s}-sample.npy'); n = len(samp); rest = np.setdiff1d(np.arange(len(x)), samp)
-        truth_pop = pt['d2'][off:off + n]; sims_pop = pt['sims'][off:off + n]; off += n
+        x, _ = unit(s); samp = np.load(OUT / f'{s}-sample.npy'); n_all = len(samp)
+        if len(x) - len(samp) < 2000:  # small set (Cebuano): keep 2,000 rows as references so the scorer's 2,000 random references exist
+            samp = samp[:len(x) - 2000]
+        n = len(samp); rest = np.setdiff1d(np.arange(len(x)), samp)
+        truth_pop = pt['d2'][off:off + n]; sims_pop = pt['sims'][off:off + n]; off += n_all
         for lk in ('exact', 'd50'):
             key = f'{s}-{lk}'
             if key in rec:
