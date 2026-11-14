@@ -23,6 +23,18 @@ OVER = Path('/data/latent-basemap/ruler-20261109-overflow/d')
 CENT = {21: OVER / 'd2-k2097152/centroids.npy', 18: OVER / 'd2-k262144/centroids.npy'}
 N = 100000000; D = 384; CH = 1 << 20
 MODEL = F5 / 'fit-minilm-A2000000-w2048-d3-s42/model-u650874.pt'
+QNET = F5 / 'fit-minilm-A2000000-w2048-d3-s42/query.npy'
+# Second build (T2's MiniLM N6 beat N2): T1_BUILD=n6 re-places the same population from the saved neighbor ids with N6.
+# Its folder links the first build's network-independent inputs (population, tiers, neighbor ids, truth, query shortlists).
+BUILD = os.environ.get('T1_BUILD', '')
+if BUILD == 'n6':
+    _F = G / 't2/minilm/fits/minilm-n6000000-w2048-d3-s42'; MODEL = _F / 'model-u650874.pt'; QNET = _F / 'query.npy'; OUT = G / 't1-n6'
+    LINK = ('population-d2.u32.npy', 'tiers-d2.u32.npy', 'd2-global.i64.npy', 'dev-inside-d2.npy', 'top15-k21.i32.npy', 'top15-k18.i32.npy', 'cos1-k21.f16.npy', 'cos1-k18.f16.npy',
+            'mass-k21.npy', 'mass-k18.npy', 'q-top15-exact-k21.npy', 'q-top15-exact-k18.npy', 'q-top50-pq32-k21.npy', 'q-top50-pq32-k18.npy', 'pq32.faiss', 'context', 'population.json', 'masses.json')
+    OUT.mkdir(parents=True, exist_ok=True)
+    for _n in LINK:
+        if not (OUT / _n).exists():
+            os.symlink(G / 't1' / _n, OUT / _n)
 
 
 def lease(tag):
@@ -133,11 +145,35 @@ def masses():
     (OUT / 'masses.json').write_text(json.dumps(rec, indent=1))
 
 
+def net_cpu(X):
+    import torch
+    from basemap.coarse.models import global_checkpoint, forward_global
+    torch.set_num_threads(8); net = global_checkpoint(MODEL, 'cpu')[0]
+    return np.concatenate([forward_global(net, X[a:a + 65536]) for a in range(0, len(X), 65536)])
+
+
+def netpos():
+    """The network position of every d2 row (GPU), for a build whose network is not the search pass's."""
+    import torch
+    from experiments.ruler_20261109 import d2
+    from basemap.coarse.models import global_checkpoint, forward_global
+    if (OUT / 'netpos.json').exists():
+        print('done'); return
+    rows = d2.Rows(); pos = np.lib.format.open_memmap(OUT / 'network.f32.npy', mode='w+', dtype=np.float32, shape=(N, 3)); g = lease('netpos'); t0 = time.monotonic()
+    try:
+        net, _ = global_checkpoint(MODEL, 'cuda')
+        for a, xh in _prefetch(rows, [(a, min(a + CH, N)) for a in range(0, N, CH)]):
+            n = np.linalg.norm(xh, axis=1); ok = n > 1e-6; x = xh[ok] / n[ok, None]; p = np.zeros((len(xh), 3), np.float32)
+            p[ok] = np.concatenate([forward_global(net, x[c:c + 131072]) for c in range(0, len(x), 131072)]); pos[a:a + len(xh)] = p
+    finally:
+        g.release()
+    pos.flush(); (OUT / 'netpos.json').write_text(json.dumps(dict(model=str(MODEL), seconds=time.monotonic() - t0), indent=1))
+
+
 def world(b):
     p = OUT / f'world-k{b}.npy'
     if not p.exists():
-        from experiments.ruler_20261109 import f5 as F5
-        np.save(p, F5.project(unit_centroids(b)).astype(np.float64))
+        np.save(p, net_cpu(unit_centroids(b)).astype(np.float64))
     return np.load(p)
 
 
@@ -328,7 +364,7 @@ EXTRA_MAPS = ('sq8-k18', 'f16-k18')  # Q13
 def map_coords(m):
     from experiments.ruler_20261109 import f5 as F5
     if m == 'network':
-        return np.load(F5.F5 / 'fit-minilm-A2000000-w2048-d3-s42/query.npy'), np.load(OUT / 'network.f32.npy', mmap_mode='r')
+        return np.load(QNET), np.load(OUT / 'network.f32.npy', mmap_mode='r')
     x, b = m.split('-k'); return np.load(OUT / f'query-{x}-k{b}.npy'), np.load(OUT / f'layer-k{b}.f32.npy', mmap_mode='r')
 
 

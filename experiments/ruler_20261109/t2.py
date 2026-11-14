@@ -197,7 +197,7 @@ def search(ds, k, n):
 
 
 def world(ds, k, n, net=None):
-    d = cdir(ds, k, n); p = d / ('world.npy' if net is None else f'world-{net}.npy')
+    d = cdir(ds, k, n); p = d / 'world.npy' if net is None else T2 / ds / 'worlds' / f'k{int(k)}-n{int(n)}-{net}.npy'; p.parent.mkdir(parents=True, exist_ok=True)
     if not p.exists():
         V = np.load(d / 'live.npz')['vectors'].astype(np.float32)
         np.save(p, (base_project(ds, V) if net is None else net_project(ds, net, V)).astype(np.float64))
