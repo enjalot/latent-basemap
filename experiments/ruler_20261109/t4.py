@@ -65,7 +65,11 @@ def build(ds):
             if not p.exists():
                 t = time.monotonic(); u = umap.UMAP(n_components=3, n_neighbors=16, min_dist=0.1, metric='cosine', init=base['ref'].astype(np.float32), n_epochs=E,
                                                      precomputed_knn=(knn[0], knn[1], None), n_jobs=8)
-                Y = u.fit_transform(X); np.savez(p, ref=np.asarray(Y, np.float32), query=base['query']); rec[f'{name}-b{E}'] = time.monotonic() - t
+                Y = np.asarray(u.fit_transform(X), np.float64)
+                # umap-learn rescales its initial embedding; map the result back to a-base's frame (least-squares affine on members) so
+                # new points placed against the refined centroids share the members' frame
+                A = np.c_[Y, np.ones(len(Y))]; M, *_ = np.linalg.lstsq(A, base['ref'].astype(np.float64), rcond=None); Y = A @ M
+                np.savez(p, ref=Y.astype(np.float32), query=base['query'], affine=M); rec[f'{name}-b{E}'] = time.monotonic() - t
         p = d / f'c-ms10-{name}.npz'
         if not p.exists():
             r = np.load(q6d / f'refine200-{name}.npz'); Y = r['ref'].astype(np.float64)
