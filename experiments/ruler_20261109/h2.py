@@ -586,5 +586,161 @@ def score(m, n=None):
         res['top15'] = I[:, :15].astype(np.int32); target.parent.mkdir(parents=True, exist_ok=True); np.savez_compressed(target, **res)
         print('scored', m, n, {k: round(float(np.nanmean(res[k])), 4) for k in ('in_top_0.1%', 'in_top_1%', 'B15', 'B2000', 'R0.1%', 'R1%')}, round(time.monotonic() - t), 's', flush=True)
 
+
+# ---------------------------------------------------------------- Part H extras: H1's arm on this build, occupancy, CLIP kept, Q10 containers
+H1F = H / 'h1' / 'full'; ARM = 'refine-200-md0.5-s42'; ATAG = 'r200'
+
+
+def h1_knn(c):
+    """Pinned env, GPU: H1's inputs for the MONET build at count c (centroids, base positions, exact 16-NN, self first)."""
+    import torch
+    d = H1F / f'monet-k{c}'; d.mkdir(parents=True, exist_ok=True); V = unit_c(c)
+    if not (d / 'centroids.npy').exists():
+        np.save(d / 'centroids.npy', V)
+    if not (d / 'base-world.npy').exists():
+        np.save(d / 'base-world.npy', world(c))
+    p = d / 'knn.npz'
+    if p.exists():
+        print('done'); return
+    n = len(V); g = _lease(f'h1-knn-monet-{c}'); t = time.monotonic()
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = False; Vt = torch.from_numpy(V).cuda(); I = np.empty((n, 16), np.int64); S = np.empty((n, 16), np.float32); blk = max(256, (1 << 30) // n)
+        for a in range(0, n, blk):
+            s = Vt[a:a + blk] @ Vt.T; s[torch.arange(len(s)), torch.arange(a, a + len(s))] = 2.0
+            v, i = torch.topk(s, 16, dim=1); I[a:a + len(s)] = i.cpu().numpy(); S[a:a + len(s)] = v.cpu().numpy(); del s
+        gs = time.monotonic() - t
+    finally:
+        g.release()
+    S[:, 0] = 1.0; np.savez(p, I=I, D=np.clip(1 - S, 0, 2).astype(np.float32)); (d / 'knn.json').write_text(json.dumps(dict(k=c, n=n, gpu_seconds=gs))); print('knn', c, n, round(gs), 's', flush=True)
+
+
+def h1_place(c, procs=12):
+    """References and queries placed at H1's arm positions for count c (tag @r200)."""
+    from experiments.ruler_20261109 import e1 as E1, f1 as F1
+    from experiments.ruler_20261109 import l1_lookup as L
+    W = np.load(H1F / f'monet-k{c}' / ARM / 'world.npy'); assert np.isfinite(W).all()
+    place(c, procs, W=W, tag='-' + ATAG)
+    Qv = queries_v(); L.queries = lambda: Qv; V = unit_c(c); Vx = F1.f16(V); ex = np.load(OUT / f'q-top15-exact-k{c}.npy')
+    Iq = F1.rerank(np.load(OUT / f'q-top50-pq32-k{c}.npy'), lambda s: Qv[s], Vx, len(Qv))
+    np.save(OUT / f'query-exact-k{c}-{ATAG}.npy', E1.place_all(ex, W, V, True).astype(np.float32)); np.save(OUT / f'query-d50-k{c}-{ATAG}.npy', E1.place_all(Iq, W, Vx, True).astype(np.float32))
+
+
+def _c150():
+    """150-container spherical k-means over the 2^18 centroids, weighted by mass (T1's rule); a row's container is its nearest 2^18 centroid's."""
+    p = OUT / 'containers150.u8.npy'
+    if not p.exists():
+        import faiss
+        V = unit_c('18'); mass = np.load(OUT / 'mass-k18.npy').astype(np.float32)
+        km = faiss.Kmeans(D, 150, niter=25, spherical=True, seed=20261114); km.train(V, weights=mass); _, c150 = km.index.search(V, 1); c150 = c150[:, 0]
+        ids = np.load(OUT / 'top15-k18.i32.npy', mmap_mode='r'); lab = np.empty(NTOT, np.uint8)
+        for a in range(0, NTOT, 1 << 22):
+            lab[a:a + (1 << 22)] = c150[np.asarray(ids[a:a + (1 << 22), 0])]
+        np.save(p, lab)
+    return np.load(p)
+
+
+LAYERS = ('network', 'uc', 'q4', 'exact-k18', 'exact-k20', 'exact-k21p', f'exact-k21p@{ATAG}', f'exact-k18@{ATAG}')
+
+
+def occupancy(*maps):
+    """Q7's leaf measures (T1's bisection) on a 20M sample of each reference layer, and inside 20 of 150 containers."""
+    from experiments.ruler_20261109.t1 import grid_occupancy
+    lab = _c150(); sz = np.bincount(lab, minlength=150); pick = np.argsort(sz)[np.linspace(0, 149, 20).round().astype(int)]
+    sub = np.sort(np.random.default_rng(3).choice(NTOT, 20000000, replace=False)); (OUT / 'occupancy').mkdir(exist_ok=True)
+    for m in (maps or LAYERS):
+        p = OUT / 'occupancy' / f'{m.replace("exact-", "layer-")}.json'
+        if p.exists():
+            continue
+        try:
+            Y = map_coords(m)[1]
+        except FileNotFoundError:
+            print('missing', m); continue
+        t = time.monotonic(); rec = dict(full=grid_occupancy(np.asarray(Y[sub], np.float64)), rows=int(len(sub))); rows = []
+        for c in pick:
+            r = grid_occupancy(np.asarray(Y[np.flatnonzero(lab == c)], np.float64)); r['members'] = int(sz[c]); rows.append(r)
+        rec['containers'] = dict(share_in_leaves_over_300=float(np.mean([r['share_in_leaves_over_300'] for r in rows])), largest_leaf_median=float(np.median([r['largest_leaf'] for r in rows])),
+                                 largest_leaf_max=int(max(r['largest_leaf'] for r in rows)), per_container=rows)
+        p.write_text(json.dumps(rec, indent=1)); print('occupancy', m, rec['full'], {k: v for k, v in rec['containers'].items() if k != 'per_container'}, round(time.monotonic() - t), 's', flush=True)
+
+
+def clip(*maps):
+    """R1's CLIP second opinion at 69.7M (Q4's rule): CLIP similarity kept by each map's 15, paired against the 6M network."""
+    import importlib.util
+    from experiments.ruler_20261109 import r1
+    spec = importlib.util.spec_from_file_location('mc', '/home/enjalot/code/latent-basemap/experiments/ruler_20261109/monet_clip.py')
+    src = open(spec.origin).read().replace('\nmain()\n', '\n'); ns = {'__name__': 'mc'}; argv = sys.argv; sys.argv = sys.argv[:1]; exec(compile(src, spec.origin, 'exec'), ns); sys.argv = argv
+    ctx = np.load(OUT / 'context' / f'context-{NTOT}.npz'); rrows = np.load(r1.UC / 'monet/roles/reference_clean.rows.u32.npy', mmap_mode='r'); qrows = r1.queries('monet')[2]
+    maps = maps or sorted(m.name for m in (OUT / 'per-query').iterdir() if (m / f'{NTOT}.npz').exists())
+    tops = {m: np.load(OUT / 'per-query' / m / f'{NTOT}.npz')['top15'] for m in maps}
+    need = np.unique(np.concatenate([ctx['top_idx'][:, :15].ravel(), ctx['random_rows']] + [t.ravel() for t in tops.values()]))
+    Cr = ns['read'](np.asarray(rrows[need]).astype(np.int64)); Cq = ns['read'](qrows); look = lambda idx: Cr[np.searchsorted(need, idx)]
+    rand = (Cq @ look(ctx['random_rows']).T).mean(1); mc = lambda top: np.einsum('qd,qkd->qk', Cq, look(top)).mean(1)
+    truth = mc(ctx['top_idx'][:, :15]); b = mc(tops['network']); rec = {}
+    for m, t in tops.items():
+        v = mc(t); ix = np.random.Generator(np.random.PCG64(20261111)).integers(0, len(v), size=(2000, len(v))); g = (v - b)[ix].mean(1) / (truth - rand)[ix].mean(1)
+        rec[m] = dict(references=NTOT, clip_retention=float((v - rand).mean() / (truth - rand).mean()), gain_vs_network=float((v - b).mean() / (truth - rand).mean()),
+                      gain_lo=float(np.quantile(g, .025)), gain_hi=float(np.quantile(g, .975))); print(m, rec[m], flush=True)
+    (OUT / 'clip.json').write_text(json.dumps(rec, indent=1))
+
+
+Q10D = OUT / 'q10'; PER = 500
+
+
+def q10_fit():
+    """env/emeans, GPU: Q10's rule on MONET at 69.7M: one centroid per 500 population rows, e-means 5 epochs spherical on 2M training rows."""
+    import torch
+    from faiss.contrib.e_means import Emeans
+    d = Q10D / 'monet'; d.mkdir(parents=True, exist_ok=True)
+    if (d / 'centroids.npy').exists():
+        print('done'); return
+    k = int(round(NTOT / PER)); x = np.load(OUT / 'train6m.f16.npy', mmap_mode='r'); X = np.asarray(x[:2000000], np.float32); X /= np.linalg.norm(X, axis=1, keepdims=True)
+    g = _lease('q10-fit-monet69')
+    try:
+        Xt = torch.from_numpy(X).cuda(); del X; t = time.monotonic(); em = Emeans(Xt.shape[1], k, nepochs=5, seed=20261112, spherical=True); C, _ = em.train(Xt); wall = time.monotonic() - t
+        peak = torch.cuda.max_memory_allocated() / 2 ** 30
+    finally:
+        g.release()
+    C = C.float().cpu().numpy(); C /= np.linalg.norm(C, axis=1, keepdims=True); np.save(d / 'centroids.npy', C)
+    (d / 'fit.json').write_text(json.dumps(dict(dataset='monet', population=NTOT, k=k, training_rows=2000000, wall_seconds=wall, peak_gib=peak), indent=1)); print('q10 fit', k, round(wall), 's', flush=True)
+
+
+def q10_stream():
+    """Pinned env, GPU: Q10's pass 2 over the 69.7M (nearest container centroid of every row, masses, per-(query, centroid) top 0.1% counts);
+    the threshold and the true 15 come from Q4's context (same population, queries and order)."""
+    import torch
+    d = Q10D / 'monet'
+    if (d / 'stream.npz').exists():
+        print('done'); return
+    C = np.load(d / 'centroids.npy'); k = len(C); ctx = np.load(OUT / 'context' / f'context-{NTOT}.npz'); t15 = ctx['top_idx'][:, :15]; Qv = queries_v(); nq = len(Qv)
+    ntop = int(NTOT * 0.001); pop = Pop(); g = _lease('q10-stream-monet69'); t0 = time.monotonic()
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = False; Ct = torch.from_numpy(C).cuda(); Qt = torch.from_numpy(Qv.astype(np.float32)).cuda(); thr = torch.from_numpy(ctx['thr'][:, 0].astype(np.float32)).cuda()
+        blk = max(256, (1 << 30) // k); CH = 1 << 20; lab = np.empty(NTOT, np.int32); counts = torch.zeros((nq, k), dtype=torch.int32, device='cuda')
+        for a in range(0, NTOT, CH):
+            x = torch.from_numpy(pop.read(a, min(a + CH, NTOT)).astype(np.float32)).cuda(); x /= x.norm(dim=1, keepdim=True)
+            L = torch.cat([(x[c:c + blk] @ Ct.T).argmax(1) for c in range(0, len(x), blk)]); lab[a:a + len(x)] = L.int().cpu().numpy()
+            for q0 in range(0, nq, 512):
+                s = Qt[q0:q0 + 512] @ x.T; hit = s >= thr[q0:q0 + 512, None]; r, c = torch.nonzero(hit, as_tuple=True)
+                counts[q0:q0 + 512].index_put_((r, L[c]), torch.ones_like(r, dtype=torch.int32), accumulate=True); del s, hit
+            if (a // CH) % 10 == 0:
+                print('q10 stream monet69', a, NTOT, round(time.monotonic() - t0), 's', flush=True)
+        qc = torch.cat([torch.topk(Qt[c:c + 512] @ Ct.T, 2, dim=1).indices for c in range(0, nq, 512)]).cpu().numpy()
+        G = torch.cat([torch.topk(Ct[c:c + blk] @ Ct.T, 16, dim=1).indices for c in range(0, k, blk)]).cpu().numpy()
+        GS = torch.cat([torch.topk(Ct[c:c + blk] @ Ct.T, 16, dim=1).values for c in range(0, k, blk)]).cpu().numpy()
+        counts = counts.cpu().numpy(); gpu_s = time.monotonic() - t0
+    finally:
+        g.release()
+    self_ = G[:, 0] == np.arange(k); G = np.where(self_[:, None], G[:, 1:], G[:, :15]); GS = np.where(self_[:, None], GS[:, 1:], GS[:, :15])
+    mass = np.bincount(lab, minlength=k); np.save(d / 'labels.npy', lab)
+    np.savez_compressed(d / 'stream.npz', true15_centroid=lab[t15], query_centroids=qc, graph=G, graph_sim=GS, mass=mass, ntop=ntop, counts=counts)
+    (d / 'stream.json').write_text(json.dumps(dict(population=NTOT, k=k, ntop=ntop, gpu_seconds=gpu_s, empty_centroids=int((mass == 0).sum()), top01_counted=int(counts.sum()), expected=ntop * nq,
+                                                   threshold='Q4 context thr[:, 0]'), indent=1))
+
+
+def q10_leiden():
+    """env/cugraph: Q10's Leiden (and mass-weighted k-means) at 150, 512 and 2,048 containers, two seeds."""
+    from experiments.ruler_20261109 import q10
+    q10.OUT = Q10D; q10.leiden('monet')
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])

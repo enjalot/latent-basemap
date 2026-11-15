@@ -113,5 +113,51 @@ def occupancy(b, arm):
     p.write_text(json.dumps(rec, indent=1)); print(arm, b, rec, flush=True)
 
 
+
+
+def q17():
+    """Queue Q17: three refinement seeds of the arm at 2^21 on the 84.7M map: scores (outside queries) and axis agreement
+    between seeds (Spearman per axis on 500K population rows, after a similarity transform of one seed's centroids onto the other's)."""
+    from scipy.stats import spearmanr
+    from experiments.ruler_20261109 import t1, h1
+    b = 21; arms = [f'refine-200-md0.5-s{s}' for s in (42, 43, 44)]; o = ~np.load(T1D / 'dev-inside-d2.npy'); n = t1.tier_sizes()[-1]
+    P = t1.pop(); sm = np.sort(np.random.default_rng(5).choice(P, 500000, replace=False)); rec = dict(scores={}, agreement={})
+    for a in arms:
+        z = np.load(fd(b, a) / 'per-query' / f'd50-k{b}' / f'{n}.npz'); rec['scores'][a] = {k: 100 * float(np.nanmean(z[k][o])) for k in ('in_top_0.1%', 'B15', 'B2000', 'R0.1%', 'R1%')}
+        rec['scores'][a]['occupancy'] = json.loads((fd(b, a) / 'occupancy.json').read_text())['full']['share_in_leaves_over_300']
+    for i in range(3):
+        for j in range(i + 1, 3):
+            A, B = arms[i], arms[j]; T = h1.similarity(np.load(fd(b, A) / 'world.npy'), np.load(fd(b, B) / 'world.npy'))
+            YA = T(np.asarray(np.load(fd(b, A) / 'layer.f32.npy', mmap_mode='r')[sm], np.float64)); YB = np.asarray(np.load(fd(b, B) / 'layer.f32.npy', mmap_mode='r')[sm], np.float64)
+            rec['agreement'][f'{A}|{B}'] = [float(spearmanr(YA[:, k], YB[:, k]).correlation) for k in range(3)]
+    base = np.asarray(np.load(T1D / 'layer-k21.f32.npy', mmap_mode='r')[sm], np.float64); Ta = h1.similarity(np.load(fd(b, arms[0]) / 'world.npy'), np.load(fd(b) / 'base-world.npy'))
+    rec['agreement_with_base_s42'] = [float(spearmanr(Ta(np.asarray(np.load(fd(b, arms[0]) / 'layer.f32.npy', mmap_mode='r')[sm], np.float64))[:, k], base[:, k]).correlation) for k in range(3)]
+    (FULL / 'q17.json').write_text(json.dumps(rec, indent=1)); print(json.dumps(rec, indent=1))
+
+
+def pictures(b=21, arm='refine-200-md0.5-s42'):
+    """Static images for base and the arm at 84.7M: three axis-aligned projections of a 2M-row sample as log density, and
+    one projection with 20 containers (T1's 150-level containers, the same 20 as occupancy) colored."""
+    import faiss, matplotlib
+    matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    from experiments.ruler_20261109 import t1
+    b = int(b); out = FULL / 'pictures'; out.mkdir(exist_ok=True); P = t1.pop(); sm = np.sort(np.random.default_rng(7).choice(P, 2000000, replace=False))
+    V = t1.unit_centroids(18); mass = np.load(T1D / 'mass-k18.npy').astype(np.float32)
+    km = faiss.Kmeans(t1.D, 150, niter=25, spherical=True, seed=20261114); km.train(V, weights=mass); _, c150 = km.index.search(V, 1); c150 = c150[:, 0]
+    ids = np.load(T1D / 'top15-k18.i32.npy', mmap_mode='r'); lab = c150[np.asarray(ids[sm, 0])]
+    sz = np.bincount(c150[np.asarray(ids[P[::50], 0])], minlength=150); pick = np.argsort(sz)[np.linspace(0, 149, 20).round().astype(int)]
+    for name in ('base', arm):
+        Y = np.asarray(np.load(fd(b, name) / 'layer.f32.npy', mmap_mode='r')[sm], np.float64)
+        fig, ax = plt.subplots(1, 3, figsize=(18, 6), dpi=110)
+        for k, (i, j) in enumerate(((0, 1), (0, 2), (1, 2))):
+            ax[k].hexbin(Y[:, i], Y[:, j], gridsize=300, bins='log', cmap='magma', mincnt=1); ax[k].set_title(f'axes {i}-{j}'); ax[k].set_aspect('equal'); ax[k].set_xticks([]); ax[k].set_yticks([])
+        fig.suptitle(f'84.7M MiniLM map, 2^{b} centroids, {name}: log density of a 2M-row sample'); fig.tight_layout(); fig.savefig(out / f'density-k{b}-{name}.png'); plt.close(fig)
+        fig, a = plt.subplots(figsize=(9, 9), dpi=110); a.scatter(Y[::4, 0], Y[::4, 1], s=.05, c='#cccccc', lw=0)
+        cm = plt.get_cmap('tab20')
+        for q, c in enumerate(pick):
+            m = lab == c; a.scatter(Y[m, 0], Y[m, 1], s=.3, color=cm(q), lw=0)
+        a.set_aspect('equal'); a.set_xticks([]); a.set_yticks([]); a.set_title(f'2^{b}, {name}: 20 of 150 containers (axes 0-1)'); fig.tight_layout(); fig.savefig(out / f'containers-k{b}-{name}.png'); plt.close(fig)
+    print('pictures', sorted(p.name for p in out.iterdir()))
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])
