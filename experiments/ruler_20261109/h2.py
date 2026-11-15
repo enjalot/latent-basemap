@@ -742,5 +742,42 @@ def q10_leiden():
     from experiments.ruler_20261109 import q10
     q10.OUT = Q10D; q10.leiden('monet')
 
+
+def report():
+    """Tables per tier, paired differences against the network and between counts, the pass line, flat vs parts at 2^20 (16M)."""
+    K = ('in_top_0.1%', 'in_top_1%', 'B15', 'B2000', 'R0.1%', 'R1%'); rng = np.random.default_rng(20261115); out = dict(tables={}, paired={})
+    maps = sorted(m.name for m in (OUT / 'per-query').iterdir() if m.is_dir())
+
+    def pair(a, b, n):
+        za, zb = np.load(OUT / 'per-query' / a / f'{n}.npz'), np.load(OUT / 'per-query' / b / f'{n}.npz'); r = {}
+        for k in K:
+            dd = 100 * (za[k] - zb[k]); dd = dd[~np.isnan(dd)]; ix = rng.integers(0, len(dd), size=(2000, len(dd))); r[k] = [float(dd.mean()), *map(float, np.quantile(dd[ix].mean(1), [.025, .975]))]
+        return r
+    for n in TIERS:
+        z = {m: np.load(OUT / 'per-query' / m / f'{n}.npz') for m in maps if (OUT / 'per-query' / m / f'{n}.npz').exists()}
+        out['tables'][str(n)] = {m: {k: 100 * float(np.nanmean(v[k])) for k in K} for m, v in z.items()}
+        for m in z:
+            if m != 'network':
+                out['paired'][f'{n}|{m}-network'] = pair(m, 'network', n)
+        for a, b in (('d50-k20', 'd50-k18'), ('d50-k21p', 'd50-k20'), ('d50-k21p', 'd50-k18'), ('exact-k20', 'exact-k18'), ('exact-k21p', 'exact-k20'), ('exact-k20', 'exact-k20p'), ('d50-k20', 'd50-k20p'),
+                     ('d50-k21p@r200', 'd50-k21p'), ('d50-k18@r200', 'd50-k18'), ('exact-k21p@r200', 'exact-k21p'), ('exact-k18@r200', 'exact-k18')):
+            if a in z and b in z:
+                out['paired'][f'{n}|{a}-{b}'] = pair(a, b, n)
+    T = out['tables'][str(NTOT)]; net = T['network']; line = {}
+    for c in ('18', '20', '21p'):
+        d, e = T.get(f'd50-k{c}'), T.get(f'exact-k{c}')
+        if d and e:
+            p = out['paired'][f'{NTOT}|d50-k{c}-network']
+            line[c] = dict(top01_gain=p['in_top_0.1%'], kept_of_exact_gain=(d['in_top_0.1%'] - net['in_top_0.1%']) / (e['in_top_0.1%'] - net['in_top_0.1%']), r01_change=p['R0.1%'],
+                           passes=bool(p['in_top_0.1%'][1] > 0 and (d['in_top_0.1%'] - net['in_top_0.1%']) >= .95 * (e['in_top_0.1%'] - net['in_top_0.1%']) and p['R0.1%'][0] >= -2))
+    out['pass_line'] = line
+    for f in ('masses', 'client', 'queries', 'clip', 'search', 'place-k21p', 'truth'):
+        if (OUT / f'{f}.json').exists():
+            out[f] = json.loads((OUT / f'{f}.json').read_text())
+    out['occupancy'] = {p.stem: dict(full=json.loads(p.read_text())['full'], containers={k: v for k, v in json.loads(p.read_text())['containers'].items() if k != 'per_container'}) for p in sorted((OUT / 'occupancy').glob('*.json'))} if (OUT / 'occupancy').exists() else {}
+    if (Q10D / 'monet' / 'leiden.json').exists():
+        out['q10'] = json.loads((Q10D / 'monet' / 'leiden.json').read_text())
+    (OUT / 'report.json').write_text(json.dumps(out, indent=1)); print(json.dumps(out['pass_line'], indent=1))
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])
