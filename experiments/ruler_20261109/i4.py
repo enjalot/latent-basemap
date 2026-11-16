@@ -248,5 +248,57 @@ def report():
     (OUT / 'report.json').write_text(json.dumps(rec, indent=1)); print(json.dumps({b: v['arms'] for b, v in rec.items()}, indent=1))
 
 
+# ---------------------------------------------------------------- revised I4 (November 16): no centroid refinement; leaves cut the global positions
+def score2(b):
+    """Arms a (global base positions) on all 20 and d (T4's server arm) on 5. Members: B_k (map k nearest among members vs true k
+    nearest) and top 0.1% share at k = 15, 100, 400; new items (held-out members): the same against the kept members. Leaves on each
+    interior: uniform grid (Q7), octree splitting cells over 150, Q9's centroid leaves."""
+    from scipy.spatial import cKDTree
+    from experiments.ruler_20261109 import q7 as Q7, q9 as Q9, i3w
+    z = np.load(od(b) / 'members.npz'); ids = lay_ids(b); rows = []; KS = (15, 100, 400)
+    for c in z['pick']:
+        c = int(c); f = np.load(od(b) / f'interior-{c}.npz'); X = unit(z[f'X-{c}'].astype(np.float32)); held = f['held']; keep = np.flatnonzero(~held); hh = np.flatnonzero(held)
+        rng = np.random.default_rng(SEED); sm = np.sort(rng.choice(len(X), min(1000, len(X)), replace=False)); n = len(X)
+        S = X[sm] @ X.T; S[np.arange(len(sm)), sm] = -9; kmax = min(400, n - 1); tm = np.argsort(-S, axis=1)[:, :kmax]; ntm = max(1, int(round(n * .001))); thm = -np.sort(-S, axis=1)[:, ntm - 1]
+        Sh = X[hh] @ X[keep].T; kh = min(400, len(keep)); th = np.argsort(-Sh, axis=1)[:, :kh]; ntop = max(1, int(round(len(keep) * .001))); thr = -np.sort(-Sh, axis=1)[:, ntop - 1]
+        mr = z[f'maprow-{c}']; leaf = np.asarray(ids[np.sort(mr)][:, 0])[np.argsort(np.argsort(mr))]
+        for arm in ('a', 'd'):
+            if arm not in f.files:
+                continue
+            Y = np.asarray(f[arm], np.float64); tree = cKDTree(Y); _, I = tree.query(Y[sm], k=kmax + 1); I = np.stack([r_[r_ != s_][:kmax] for r_, s_ in zip(I, sm)])
+            _, Ih = cKDTree(Y[keep]).query(Y[hh], k=kh); simm = np.take_along_axis(S, I, 1); simh = np.take_along_axis(Sh, Ih, 1)
+            row = dict(container=c, members=n, arm=arm)
+            for k in KS:
+                k_ = min(k, kmax)
+                row[f'member_B{k}'] = float(np.mean([len(set(a_[:k_]) & set(t_[:k_])) / k_ for a_, t_ in zip(I, tm)])); row[f'member_top01_k{k}'] = float((simm[:, :k_] >= thm[:, None]).mean())
+                row[f'new_B{k}'] = float(np.mean([len(set(a_[:k_]) & set(t_[:k_])) / k_ for a_, t_ in zip(Ih, th)])); row[f'new_top01_k{k}'] = float((simh[:, :k_] >= thr[:, None]).mean())
+            tm15 = tm[:, :15]
+            gl, _ = Q9.grid_leaves(Y); ol, _, _, _, oinfo = i3w.leaf_octree(Y, Y[:1]); cl = Q9.centroid_leaves(X, leaf)
+            for name, lab in (('grid', gl), ('octree', ol), ('centroid', cl)):
+                row[f'leaves_{name}'] = Q9.score_leaves(lab, Y, sm, tm15)
+            row['octree_depth_max'] = oinfo['depth_max']; G, occ, cnt = Q7.leaves(Y); row['in_leaves_over_300_grid'] = float((occ > 300).mean())
+            rows.append(row); print(b, c, arm, {k: round(v, 3) for k, v in row.items() if isinstance(v, float)}, flush=True)
+    (od(b) / 'score2.json').write_text(json.dumps(rows, indent=1))
+
+
+def report2():
+    rec = {}
+    for b in CFG:
+        p = od(b) / 'score2.json'
+        if not p.exists():
+            continue
+        rows = json.loads(p.read_text()); srv = sorted({x['container'] for x in rows if x['arm'] == 'd'}); r = rec[b] = dict(level2=json.loads((od(b) / 'level2.json').read_text()), client=json.loads((od(b) / 'client.json').read_text()), arms={})
+        for arm, grp, sel in (('a', 'all20', None), ('a', 'server5', srv), ('d', 'server5', srv)):
+            rr = [x for x in rows if x['arm'] == arm and (sel is None or x['container'] in sel)]
+            e = {k: 100 * float(np.mean([x[k] for x in rr])) for k in rr[0] if k.startswith(('member_', 'new_'))}
+            for name in ('grid', 'octree', 'centroid'):
+                L = [x[f'leaves_{name}'] for x in rr]
+                e[f'{name}_same'] = 100 * float(np.mean([l['same'] for l in L])); e[f'{name}_same_or_adjacent'] = 100 * float(np.mean([l['same_or_adjacent'] for l in L]))
+                e[f'{name}_median_leaf'] = float(np.median([l['median'] for l in L])); e[f'{name}_largest_max'] = int(max(l['largest'] for l in L)); e[f'{name}_over300'] = 100 * float(np.mean([l['members_in_leaves_over_300'] for l in L]))
+                e[f'{name}_leaves_median'] = float(np.median([l['leaves'] for l in L]))
+            e['containers'] = len(rr); r['arms'][f'{arm}-{grp}'] = e
+    (OUT / 'report2.json').write_text(json.dumps(rec, indent=1)); print(json.dumps({b: v['arms'] for b, v in rec.items()}, indent=1))
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])
