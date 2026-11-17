@@ -24,6 +24,7 @@ sys.path.insert(0, '/home/enjalot/code/latent-basemap')
 from experiments.ruler_20261109 import t1, d2, q18  # noqa: E402
 
 ROOT = Path('/data2/latent-basemap-research/ruler-20261109'); OUT = ROOT / 'j' / 'g4'; OUT.mkdir(parents=True, exist_ok=True)
+_ROWS200 = q18.rows200  # the original reader; q18.rows200 is repointed below for Q18's own search and truth code
 Q18 = ROOT / 'i' / 'q18'; T1D = ROOT / 'g' / 't1-n6'; D = 384; N200 = q18.N2; KS = (15, 100, 400, 2000, 10000)
 
 
@@ -47,7 +48,12 @@ def rows_tail():
 class RowsAll:
     """Q18's 200M index followed by the tail."""
     def __init__(self):
-        a = q18.rows200(); b = rows_tail(); self.parts = list(a.parts) + [(s + N200, m) for s, m in b.parts]; self.starts = np.array([p[0] for p in self.parts]); self.n = N200 + b.n
+        n2 = q18.N2; q18.N2 = N200
+        try:
+            a = _ROWS200()  # Q18's reader checks its total against q18.N2, which truth() raises to the unified count
+        finally:
+            q18.N2 = n2
+        b = rows_tail(); self.parts = list(a.parts) + [(s + N200, m) for s, m in b.parts]; self.starts = np.array([p[0] for p in self.parts]); self.n = N200 + b.n
     read = d2.Rows.read
 
 
@@ -224,9 +230,14 @@ def wide(m):
 
 
 def dev_inside():
-    """Dev queries whose rows are in the unified population (scored as outside queries only, as T1)."""
-    RV = Path('/data2/latent-basemap-research/benchmark-20261019/datasets/minilm-mix/roles-v5'); P, _, _ = popall()
-    dev = np.load(RV / 'dev_queries.source_rows.i64.npy').astype(np.int64); np.save(OUT / 'dev-inside.npy', np.isin(dev, gid(P)))
+    """Dev queries 'inside' as T1 defines them: their rows are among D2's rows, which fitted the 2^21 file. Populations already
+    exclude dev components, so a population-membership test is always false (the first version did that)."""
+    from experiments.ruler_20261109 import t1
+    np.save(OUT / 'dev-inside.npy', np.load(t1.OUT / 'dev-inside-d2.npy'))
+    for m in ('c21-18-15', 'network'):
+        p = OUT / 'per-query' / m / 'wide.npz'
+        if p.exists():
+            z = dict(np.load(p)); z['outside'] = ~np.load(OUT / 'dev-inside.npy'); np.savez(p, **z)
 
 
 if __name__ == '__main__':
