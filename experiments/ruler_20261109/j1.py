@@ -439,5 +439,57 @@ def levels(s, m, nq=4096):
     p.write_text(json.dumps(rec, indent=1)); print('levels', s, m, rec, flush=True)
 
 
+# ---------------------------------------------------------------- report
+FINE = {'minilm': 'flat21', 'monet': 'flat20', 'openalex4m': 'flat18', 'monet4m': 'flat18', 'minilm4m': 'flat18'}
+COARSE = {'minilm': 'flat18', 'monet': 'flat18', 'openalex4m': 'flat15', 'monet4m': 'flat15', 'minilm4m': 'flat15'}
+TKEYS = ('in_top_0.1%', 'in_top_1%', 'B15', 'B2000', 'R0.1%', 'R1%')
+
+
+def _pair(a, b, o):
+    d = 100 * (a - b)[o]; d = d[~np.isnan(d)]; m = float(d.mean()); se = float(d.std(ddof=1) / np.sqrt(len(d))); return [m, m - 1.96 * se, m + 1.96 * se]
+
+
+def report():
+    rep = {}
+    for s in ('openalex4m', 'monet4m', 'minilm4m', 'minilm', 'monet'):
+        d = J.sd(s) / 'maps'; R = rep[s] = dict(maps={}, pass_={})
+        if not d.exists():
+            continue
+        W = {m.name: np.load(m / 'wide.npz') for m in sorted(d.iterdir()) if (m / 'wide.npz').exists()}
+        T = {m.name: np.load(m / 'table.npz') for m in sorted(d.iterdir()) if (m / 'table.npz').exists()}
+        emb = None
+        if s == 'openalex4m' and T:
+            from experiments.ruler_20261109 import l0_score as L0
+            emb = L0.embedding(4000000)['vote_topic']
+        for m, w in W.items():
+            o = w['outside']; r = {f'top01_k{k}': 100 * float(w[f'top01_k{k}'][o].mean()) for k in KS} | {f'top1_k{k}': 100 * float(w[f'top1_k{k}'][o].mean()) for k in KS}
+            if m in T:
+                r.update({k: 100 * float(np.nanmean(T[m][k])) for k in TKEYS if k in T[m].files})
+                if emb is not None and 'vote_topic' in T[m].files:
+                    z = T[m]['vote_topic']; ok = ~(np.isnan(z) | np.isnan(emb)); r['topic_retention'] = 100 * float(z[ok].mean() / emb[ok].mean()); r['vote_topic'] = 100 * float(np.nanmean(z))
+            for f in ('sep', 'leafshare', 'levels'):
+                if (d / m / f'{f}.json').exists():
+                    r[f] = json.loads((d / m / f'{f}.json').read_text())
+            R['maps'][m] = r
+        fi, co = FINE[s], COARSE[s]
+        if fi in W and co in W:
+            o = W[fi]['outside']
+            for m in W:
+                if not m.startswith('c'):
+                    continue
+                x = W[m]; pr = dict(k15_vs_fine=_pair(x['top01_k15'], W[fi]['top01_k15'], o), k100_vs_coarse=_pair(x['top01_k100'], W[co]['top01_k100'], o),
+                                    k400_vs_coarse=_pair(x['top01_k400'], W[co]['top01_k400'], o), k2000_vs_fine=_pair(x['top01_k2000'], W[fi]['top01_k2000'], o),
+                                    k2000_vs_coarse=_pair(x['top01_k2000'], W[co]['top01_k2000'], o))
+                if m in T and fi in T:
+                    pr['B15_vs_fine'] = _pair(T[m]['B15'], T[fi]['B15'], np.ones(len(T[m]['B15']), bool))
+                pr['passes'] = bool(pr['k15_vs_fine'][0] >= -1.5 and pr.get('B15_vs_fine', [0])[0] >= -1.5 and pr['k100_vs_coarse'][0] >= -5 and pr['k400_vs_coarse'][0] >= -5
+                                    and pr['k2000_vs_fine'][0] >= 0 and pr['k2000_vs_coarse'][0] >= 0)
+                R['pass_'][m] = pr
+    (J.J / 'j1-report.json').write_text(json.dumps(rep, indent=1))
+    for s, R in rep.items():
+        for m, pr in R['pass_'].items():
+            print(s, m, 'PASS' if pr['passes'] else 'fail', {k: round(v[0], 2) for k, v in pr.items() if k != 'passes'})
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])

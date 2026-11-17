@@ -1,3 +1,10 @@
+minilm c21-18-15@r0.3
+minilm c21-18-15@r0.6
+minilm c21-18-15@K30
+minilm c99-18-15
+monet c20-18-15@r0.3
+monet c20-18-15@r0.6
+monet c20-18-15@K30
 openalex4m c18-15@top=umap-l15-fresh-s0
 openalex4m c18-15@top=umap-l15-fresh-s1
 openalex4m c18-15@top=umap-l15-fresh-s2
@@ -18,9 +25,5 @@ minilm4m c18-15@top=umap-l15-init-s1
 minilm4m c18-15@top=umap-l15-init-s2
 minilm c21-18-15@top=umap-l15-fresh-s0
 monet c20-18-15@top=umap-l15-fresh-s0
-minilm c21-18@top=umap-l18-fresh-s0
-monet c20-18@top=umap-l18-fresh-s0
 minilm c21-18-15@top=umap-l15-init-s0
 monet c20-18-15@top=umap-l15-init-s0
-minilm c21-18@top=umap-l18-init-s0
-monet c20-18@top=umap-l18-init-s0
