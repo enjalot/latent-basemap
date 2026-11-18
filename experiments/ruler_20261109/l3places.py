@@ -231,9 +231,11 @@ def names(s):
     part = sd(s) / 'names.partial.json'
     if part.exists():  # names are deterministic (temperature 0, seed 0): resume from the last checkpoint
         res.update({k: v for k, v in json.loads(part.read_text()).items() if k in res})
+    # L3_NAME_LEVELS=150 names (and tests) only the 150 level: the 2026-11-18 recovery ran under the 30 GPU-hour ceiling
+    levels = tuple(int(v) for v in os.environ.get('L3_NAME_LEVELS', ','.join(map(str, TARGETS))).split(',')); res['levels_named'] = list(levels)
     g = Lz(f'l3-names-{s}')
     try:
-        for lv in TARGETS:
+        for lv in levels:
             for i, x in enumerate(P[lv]):
                 if str(x['id']) in res[str(lv)]:
                     continue
@@ -243,7 +245,7 @@ def names(s):
                 nm, st = parse_name(ask(name_prompt(s, x['A'], parent))); res[str(lv)][str(x['id'])] = dict(name=nm, sentence=st, parent=x['parent'], rows=x['rows'])
             log('names', s, lv, len(res[str(lv)]), round(time.monotonic() - t0), 's')
         # membership: all 150-level places, a seeded sample of 300 at 2,048; floor = a random other place's name
-        for lv in TARGETS:
+        for lv in levels:
             pool = P[lv]; tests = pool if lv == 150 else [pool[i] for i in np.sort(rng.choice(len(pool), min(300, len(pool)), replace=False))]
             for x in tests:
                 others = [y for y in pool if y['id'] != x['id']]; oth = [rng.choice(others)['held'][rng.integers(0, 10)] for _ in range(10)]
