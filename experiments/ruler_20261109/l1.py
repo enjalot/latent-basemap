@@ -375,9 +375,14 @@ def yard(space, n, seeds='0,1'):
         for k in [int(x) for x in str(seeds).split(',')]:
             # cuML takes the seed only with brute-force kNN; at 8M that is too slow (and MONET's does not fit), so 8M runs
             # twice unseeded with nn_descent (rec['knn'] says which)
-            kw = dict(random_state=k) if N < 8000000 else dict(build_algo='nn_descent'); rec['knn'] = 'brute force, seeded' if N < 8000000 else 'nn_descent, unseeded (two runs)'
-            t = time.monotonic(); Y = UMAP(n_components=3, n_neighbors=15, min_dist=.1, metric='cosine', init='spectral', **kw).fit_transform(X)
-            pos[f'umap-s{k}'] = np.asarray(Y, np.float32); rec['seconds'][f'umap-s{k}'] = time.monotonic() - t; log('yard umap', space, n, k, rec['seconds'][f'umap-s{k}'])
+            kw = dict(random_state=k) if N < 8000000 else dict(build_algo='nn_descent'); rec['knn'] = 'brute force, seeded' if N < 8000000 else 'nn_descent, unseeded (two runs), data on host'
+            part = d / f'umap-s{k}.partial.npy'
+            if part.exists():  # a seed finished by an earlier run that failed on a later seed
+                pos[f'umap-s{k}'] = np.load(part); rec['seconds'][f'umap-s{k}'] = 'earlier run'; continue
+            t = time.monotonic(); um = UMAP(n_components=3, n_neighbors=15, min_dist=.1, metric='cosine', init='spectral', **kw)
+            Y = um.fit_transform(X, data_on_host=True) if N >= 8000000 else um.fit_transform(X)
+            pos[f'umap-s{k}'] = np.asarray(Y, np.float32); np.save(part, pos[f'umap-s{k}']); rec['seconds'][f'umap-s{k}'] = time.monotonic() - t; log('yard umap', space, n, k, rec['seconds'][f'umap-s{k}'])
+            del um, Y; import gc, cupy; gc.collect(); cupy.get_default_memory_pool().free_all_blocks()  # seed 1 of MONET 4M ran out of memory without this
     finally:
         g.release()
     np.save(d / 'sel.npy', sel); np.savez(d / 'positions.npz', **{k: np.asarray(v, np.float32) for k, v in pos.items()})
