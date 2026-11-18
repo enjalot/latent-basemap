@@ -100,17 +100,21 @@ GPU_NEED_MIB = 28000  # recall-* services down (2026-11-18 recovery); 26000 only
 def wait_gpu_free(need_mib=GPU_NEED_MIB, limit_s=1800, lease=None):
     """The previous lease holder may release before its process exits and frees its cached memory; wait for it.
     Fails closed (2026-11-18 crash: the old version warned and carried on, and a cuML fit on a full card hung the driver):
-    if need_mib is not free within limit_s, release the lease (when given) so the lane's next step is not blocked, and raise."""
+    if need_mib is not free within limit_s, release the lease (when given) so the lane's next step is not blocked, and raise.
+    Memory this process already holds (its own CUDA context and allocator cache from an earlier step in the same process,
+    e.g. l2fresh.fitall fitting several levels) is reusable by it, so it counts as free here."""
     import subprocess
     t = time.monotonic(); free = -1
     while time.monotonic() - t < limit_s:
         free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'], capture_output=True, text=True, check=True).stdout.split()[0])
-        if free >= need_mib:
+        apps = subprocess.run(['nvidia-smi', '--query-compute-apps=pid,used_memory', '--format=csv,noheader,nounits'], capture_output=True, text=True, check=True).stdout
+        own = sum(int(m) for pid, m in (line.split(',') for line in apps.strip().splitlines() if line.strip()) if int(pid) == os.getpid())
+        if free + own >= need_mib:
             return
         time.sleep(3)
     if lease is not None:
         lease.release()
-    raise RuntimeError(f'GPU memory busy: {free} MiB free < {need_mib} MiB after {limit_s} s; not starting (lease released)')
+    raise RuntimeError(f'GPU memory busy: {free} MiB free (plus this process\'s own) < {need_mib} MiB after {limit_s} s; not starting (lease released)')
 
 
 def graph():
