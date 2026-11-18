@@ -91,19 +91,26 @@ def context():
 def lease(tag):
     sys.path.insert(0, '/home/enjalot/code/latent-basemap')
     from basemap.run_controller import GpuLease
-    g = GpuLease(timeout=None, controller_id=f'ruler-f5-{tag}'); g.acquire(); wait_gpu_free(); return g
+    g = GpuLease(timeout=None, controller_id=f'ruler-f5-{tag}'); g.acquire(); wait_gpu_free(lease=g); return g
 
 
-def wait_gpu_free(need_mib=26000, limit_s=300):  # 26 GB: other services keep ~4.3 GB resident (2026-11-18)
-    """The previous lease holder may release before its process exits and frees its cached memory; wait for it."""
+GPU_NEED_MIB = 28000  # recall-* services down (2026-11-18 recovery); 26000 only while they hold ~4.3 GB resident
+
+
+def wait_gpu_free(need_mib=GPU_NEED_MIB, limit_s=1800, lease=None):
+    """The previous lease holder may release before its process exits and frees its cached memory; wait for it.
+    Fails closed (2026-11-18 crash: the old version warned and carried on, and a cuML fit on a full card hung the driver):
+    if need_mib is not free within limit_s, release the lease (when given) so the lane's next step is not blocked, and raise."""
     import subprocess
-    t = time.monotonic()
+    t = time.monotonic(); free = -1
     while time.monotonic() - t < limit_s:
-        free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout.split()[0])
+        free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'], capture_output=True, text=True, check=True).stdout.split()[0])
         if free >= need_mib:
             return
         time.sleep(3)
-    print('warning: GPU memory still busy after', limit_s, 's', flush=True)
+    if lease is not None:
+        lease.release()
+    raise RuntimeError(f'GPU memory busy: {free} MiB free < {need_mib} MiB after {limit_s} s; not starting (lease released)')
 
 
 def graph():

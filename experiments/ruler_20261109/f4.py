@@ -39,19 +39,10 @@ def odir(ds):
 def lease(tag):
     sys.path.insert(0, '/home/enjalot/code/latent-basemap')
     from basemap.run_controller import GpuLease
-    g = GpuLease(timeout=None, controller_id=f'ruler-f4-{tag}'); g.acquire(); wait_gpu_free(); return g
+    g = GpuLease(timeout=None, controller_id=f'ruler-f4-{tag}'); g.acquire(); wait_gpu_free(lease=g); return g
 
 
-def wait_gpu_free(need_mib=28000, limit_s=300):
-    """The previous lease holder may release before its process exits and frees its cached memory; wait for it."""
-    import subprocess
-    t = time.monotonic()
-    while time.monotonic() - t < limit_s:
-        free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'], capture_output=True, text=True).stdout.split()[0])
-        if free >= need_mib:
-            return
-        time.sleep(3)
-    print('warning: GPU memory still busy after', limit_s, 's', flush=True)
+from experiments.ruler_20261109.f5 import wait_gpu_free  # one fail-closed rule (2026-11-18)
 
 
 def unit(x):

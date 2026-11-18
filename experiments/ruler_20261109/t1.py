@@ -40,7 +40,7 @@ if BUILD == 'n6':
 def lease(tag):
     from experiments.ruler_20261109.f5 import wait_gpu_free
     from basemap.run_controller import GpuLease
-    g = GpuLease(timeout=None, controller_id=f'ruler-t1-{tag}'); g.acquire(); wait_gpu_free(); return g
+    g = GpuLease(timeout=None, controller_id=f'ruler-t1-{tag}'); g.acquire(); wait_gpu_free(lease=g); return g
 
 
 def unit_centroids(b):
