@@ -94,7 +94,7 @@ def lease(tag):
     g = GpuLease(timeout=None, controller_id=f'ruler-f5-{tag}'); g.acquire(); wait_gpu_free(); return g
 
 
-def wait_gpu_free(need_mib=28000, limit_s=300):
+def wait_gpu_free(need_mib=26000, limit_s=300):  # 26 GB: other services keep ~4.3 GB resident (2026-11-18)
     """The previous lease holder may release before its process exits and frees its cached memory; wait for it."""
     import subprocess
     t = time.monotonic()
