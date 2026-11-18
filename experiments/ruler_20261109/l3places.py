@@ -228,10 +228,17 @@ def names(s):
         print('done'); return
     from experiments.ruler_20261109.t2 import lease as Lz
     P = {int(k): v for k, v in json.loads((sd(s) / 'passages.json').read_text()).items()}; rng = np.random.default_rng(SEED + 9); res = {'150': {}, '2048': {}}; t0 = time.monotonic()
+    part = sd(s) / 'names.partial.json'
+    if part.exists():  # names are deterministic (temperature 0, seed 0): resume from the last checkpoint
+        res.update({k: v for k, v in json.loads(part.read_text()).items() if k in res})
     g = Lz(f'l3-names-{s}')
     try:
         for lv in TARGETS:
-            for x in P[lv]:
+            for i, x in enumerate(P[lv]):
+                if str(x['id']) in res[str(lv)]:
+                    continue
+                if i % 100 == 0:
+                    part.write_text(json.dumps(res))
                 parent = res['150'].get(str(x['parent']), {}).get('name') if lv == 2048 and x['parent'] is not None and x['parent'] >= 0 else None
                 nm, st = parse_name(ask(name_prompt(s, x['A'], parent))); res[str(lv)][str(x['id'])] = dict(name=nm, sentence=st, parent=x['parent'], rows=x['rows'])
             log('names', s, lv, len(res[str(lv)]), round(time.monotonic() - t0), 's')
