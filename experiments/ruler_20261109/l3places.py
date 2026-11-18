@@ -183,7 +183,7 @@ def passages(s):
 # ---------------------------------------------------------------- the language model
 def ask(prompt, tries=3):
     import urllib.request
-    body = json.dumps(dict(model=MODEL, prompt=prompt, stream=False, options=dict(temperature=0, num_ctx=8192, seed=0))).encode()
+    body = json.dumps(dict(model=MODEL, prompt=prompt, stream=False, options=dict(temperature=0, num_ctx=4096, seed=0))).encode()
     for t in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:11434/api/generate', data=body, headers={'Content-Type': 'application/json'}), timeout=600) as r:
