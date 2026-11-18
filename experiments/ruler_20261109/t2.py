@@ -42,7 +42,20 @@ def sha(p):
 def lease(tag):
     from experiments.ruler_20261109.f5 import wait_gpu_free
     from basemap.run_controller import GpuLease
-    g = GpuLease(timeout=None, controller_id=f'ruler-t2-{tag}'); g.acquire(); wait_gpu_free(lease=g); return g
+    g = GpuLease(timeout=None, controller_id=f'ruler-t2-{tag}'); g.acquire(); wait_gpu_free(lease=g); cap_gpu(); return g
+
+
+GPU_CAP_GIB = 26  # leaves >= 4 GB of the 32 GB card free (CUDA context and cuBLAS workspace sit outside the cap)
+
+
+def cap_gpu(gib=GPU_CAP_GIB):
+    """Cap torch's allocator (cache included) for this process, as fit() does; past it torch raises an ordinary
+    OutOfMemoryError (the lane records FAILED) instead of filling the card (2026-11-18: an uncapped L2 search reached
+    480 MiB free). Only when torch is already imported, so a lease taken for ollama naming opens no CUDA context."""
+    torch = sys.modules.get('torch')
+    if torch is None or not torch.cuda.is_available():
+        return
+    torch.cuda.set_per_process_memory_fraction(min(1.0, gib * 1024**3 / torch.cuda.get_device_properties(0).total_memory))
 
 
 def tpath(ds):

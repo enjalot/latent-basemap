@@ -244,8 +244,12 @@ def search(s):
             top[a:a + len(x)] = torch.cat([torch.topk(x[c:c + blk] @ Ft.T, 15, dim=1).indices.int() for c in range(0, len(x), blk)]).cpu().numpy()
             if (a // CH) % 8 == 0:
                 log('search', s, a, n, round(time.monotonic() - t0), 's')
-        top.flush(); del top; rec['top15_seconds'] = time.monotonic() - t0
-        knn = lambda A, B_, k: torch.cat([torch.topk(torch.from_numpy(A[c:c + 4096]).cuda() @ torch.from_numpy(B_).cuda().T, k, dim=1).indices for c in range(0, len(A), 4096)]).cpu().numpy()
+        top.flush(); del top, Ft, x; torch.cuda.empty_cache(); rec['top15_seconds'] = time.monotonic() - t0
+
+        def knn(A, B_, k):  # the right-hand matrix goes to the GPU once per call, not once per 4,096-row chunk
+            Bt = torch.from_numpy(np.ascontiguousarray(B_)).cuda()
+            out = torch.cat([torch.topk(torch.from_numpy(np.ascontiguousarray(A[c:c + 4096])).cuda() @ Bt.T, k, dim=1).indices for c in range(0, len(A), 4096)]).cpu().numpy()
+            del Bt; torch.cuda.empty_cache(); return out
         np.save(sd(s) / 'par-18-15.i32.npy', knn(C18, C15, 30).astype(np.int32)); np.save(sd(s) / f'par-{bf}-18.i32.npy', knn(Vf, C18, 30).astype(np.int32))
         Q = np.load(sd(s) / 'queries.f32.npy'); Ck = np.load(sd(s) / 'check.f32.npy')
         np.save(sd(s) / 'q-exact.i32.npy', knn(Q, Vf, 15).astype(np.int32)); ex_c = knn(Ck, Vf, 15)
