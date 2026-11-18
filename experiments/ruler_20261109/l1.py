@@ -169,13 +169,23 @@ def _patch_j1():
 
 
 def mapname(s, arm):
+    if arm in ('flat', 'network'):  # pass-line references, not chains
+        return f'ref={arm}'
     return f'c{FINE[s]}-18-15@top={arm}'
 
 
 def cell(s, arm):
     """Chain world for the arm, then j1.cell: every population row placed against its exact 15 nearest finest centroids
     (saved ids) with the arm's finest positions, and the dev queries through the build's lookup (d50 / pq64-d50)."""
-    j1 = _patch_j1(); chain_world(s, arm)
+    j1 = _patch_j1()
+    ref = {'flat': f'flat{FINE[s]}', 'network': 'network'}  # references for the pass line (J1's maps, read in place, no chain)
+    if arm in ref:
+        out = j1.md(s, mapname(s, arm))
+        if not (out / 'cell.json').exists():
+            src = JJ / s / 'maps' / ref[arm]; np.save(out / 'query.npy', np.load(src / 'query.npy'))
+            (out / 'cell.json').write_text(json.dumps(dict(space=s, map=mapname(s, arm), layer=json.loads((src / 'cell.json').read_text())['layer'], note=f'{ref[arm]} (Part J), read in place; a reference, not a chain'), indent=1))
+        return
+    chain_world(s, arm)
     g2 = {'net-rows': f'c{FINE[s]}-18-15', 'umap-fresh-s0': f'c{FINE[s]}-18-15@top=umap-l15-fresh-s0', 'umap-net-s0': f'c{FINE[s]}-18-15@top=umap-l15-init-s0'}
     if arm in g2:  # the working build and G2's seed-0 maps (the same chain step): read their layers in place
         out = j1.md(s, mapname(s, arm))
