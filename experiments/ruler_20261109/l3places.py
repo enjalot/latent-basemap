@@ -157,7 +157,8 @@ def passages(s):
     p = sd(s) / 'passages.json'
     if p.exists():
         print('done'); return
-    pl, par, lab10 = places(s); C = j2.C10(s); T = Text(s); V = vec(s); rng = np.random.default_rng(SEED); out = {}
+    pl, par, lab10 = places(s); C = j2.C10(s); V = vec(s); rng = np.random.default_rng(SEED); out = {}; want = []
+    # Phase 1: choose rows for every place (same draws, in the same order, as one pass would make).
     for lv in TARGETS:
         L = pl[lv]; o = np.argsort(L, kind='stable'); u, st = np.unique(L[o], return_index=True); st = np.r_[st, len(o)]; res = []
         for j, pid in enumerate(u):
@@ -167,12 +168,15 @@ def passages(s):
             cen = C[np.unique(lab10[samp])].mean(0); cen /= np.linalg.norm(cen)
             sims = V(samp) @ cen; near = samp[np.argsort(-sims)[:30]]; rest = rng.permutation(np.setdiff1d(samp, near))
             A = np.r_[near[:15], rest[:15]]; B = np.r_[near[15:30], rest[15:30]]; H = rest[30:40]
-            ids = np.r_[A, B, H]; tx = T.text(ids)
-            res.append(dict(id=int(pid), parent=int(par[pid]) if lv == 2048 else None, rows=int(len(mem)), A=tx[:len(A)], B=tx[len(A):len(A) + len(B)], held=tx[len(A) + len(B):],
-                            labels=(T.labels(samp[:500]) if s == 'openalex' else None)))
-            if j % 100 == 0:
-                log('passages', s, lv, j, len(u))
+            res.append((pid, mem, samp, A, B, H)); want.append(np.r_[A, B, H])
+            if j % 200 == 0:
+                log('passages rows', s, lv, j, len(u))
         out[lv] = res
+    # Phase 2: read every text once, grouped by file and row group (one pass instead of one row group per row).
+    T = Text(s); ids = np.unique(np.concatenate(want)); tx = dict(zip(ids.tolist(), T.text(ids))); log('passages text', s, len(ids))
+    for lv in TARGETS:
+        out[lv] = [dict(id=int(pid), parent=int(par[pid]) if lv == 2048 else None, rows=int(len(mem)), A=[tx[int(i)] for i in A], B=[tx[int(i)] for i in B], held=[tx[int(i)] for i in H],
+                        labels=(T.labels(samp[:500]) if s == 'openalex' else None)) for pid, mem, samp, A, B, H in out[lv]]
     p.write_text(json.dumps({str(k): v for k, v in out.items()})); log('passages', s, {k: len(v) for k, v in out.items()})
 
 
