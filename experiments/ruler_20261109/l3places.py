@@ -23,7 +23,7 @@ import numpy as np
 os.environ.setdefault('T1_BUILD', 'n6')
 sys.path.insert(0, '/home/enjalot/code/latent-basemap')
 ROOT = Path('/data2/latent-basemap-research/ruler-20261109'); OUT = ROOT / 'l' / 'l3'; J2 = ROOT / 'j' / 'j2'
-SEED = 20261118; TARGETS = (150, 2048); MODEL = 'qwen2.5:32b'
+SEED = 20261118; TARGETS = (150, 2048); MODEL = 'qwen2.5:32b-instruct-q4_K_M'  # the system ollama's tag for qwen2.5 32b
 
 
 def log(*a):
@@ -245,6 +245,11 @@ def names(s):
                     nb, sb = parse_name(ask(name_prompt(s, x['B']))); r['nameB'] = nb; r['sentenceB'] = sb; r['membershipB'] = run_test(s, nb, sb, x['held'], oth, rng)
             log('tests', s, lv, round(time.monotonic() - t0), 's')
     finally:
+        try:  # unload the model before giving the GPU back
+            import urllib.request
+            urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:11434/api/generate', data=json.dumps(dict(model=MODEL, keep_alive=0)).encode(), headers={'Content-Type': 'application/json'}), timeout=120).read()
+        except Exception as e:
+            log('unload failed', e)
         g.release()
     res['seconds'] = time.monotonic() - t0; res['model'] = MODEL; p.write_text(json.dumps(res, indent=1)); log('names', s, 'done', res['seconds'])
 
