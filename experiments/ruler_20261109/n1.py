@@ -662,5 +662,119 @@ def newimg(part='both'):
         (OUT / 'newimg.json').write_text(json.dumps(rec, indent=1)); log('newimg old', rec['old_file_34m'])
 
 
+
+# ---------------------------------------------------------------- N9: world (containers, leaves, travel)
+def global_prov():
+    """Thumbnail key for every global row: (prov_shard_idx, prov_local_row), pool then complement (shard ids are global)."""
+    sh = np.concatenate([np.load(POOL / 'prov_shard_idx.npy'), np.load(COMP / 'prov_shard_idx.npy')]); lr = np.concatenate([np.load(POOL / 'prov_local_row.npy'), np.load(COMP / 'prov_local_row.npy')])
+    assert len(sh) == NALL and len(lr) == NALL; return sh, lr
+
+
+def thumbs():
+    """Per world row (storage order): the length of its 256px thumbnail span in the full store (0 = failed decode)."""
+    p = OUT / 'thumb-len.u32.npy'
+    if p.exists():
+        print('done'); return
+    t = time.monotonic(); sh, lr = global_prov(); rows = np.load(OUT / 'rows.npy'); s = sh[rows].astype(np.int64); l = lr[rows].astype(np.int64); ln = np.zeros(len(rows), np.uint32)
+    o = np.argsort(s, kind='stable'); u, st = np.unique(s[o], return_index=True); st = np.r_[st, len(o)]
+    for i, g in enumerate(u):
+        off = np.fromfile(THUMBS / f'{int(g):04d}.offsets.u64', dtype='<u8'); m = o[st[i]:st[i + 1]]; ln[m] = (off[l[m] + 1] - off[l[m]]).astype(np.uint32)
+    np.save(p, ln); allz = 0
+    rec = dict(world_rows=int(len(rows)), zero_length=int((ln == 0).sum()), shards=int(len(u)), seconds=time.monotonic() - t, store=str(THUMBS),
+               note='manifest-full.json reports 159,617 failed decodes over all 103,816,750 rows; these are zero-length spans, never chosen as pictures')
+    (OUT / 'thumbs.json').write_text(json.dumps(rec, indent=1)); log('thumbs', rec)
+
+
+def containers():
+    """cugraph env: Q10's Leiden over the world's q10 centroids (one per 500 rows; similarity-weighted 15-NN; mass as node
+    size; F4's balance rule) at about 150 and 2,048, two seeds (seed 0 is the world's); then I4's level 2 inside each level-1
+    container. Row labels: the row's q10 centroid's container (M1's C5)."""
+    from experiments.ruler_20261109 import q10, i4
+    d = OUT / 'q10' / 'world'
+    if (OUT / 'labels-l2.i32.npy').exists():
+        print('done'); return
+    t = time.monotonic(); q10.OUT = OUT / 'q10'; q10.TARGETS = (150, 2048); q10.leiden('world')
+    i4.CFG['world'] = dict(q10=d); i4.OUT = OUT / 'i4'; i4.level2('world')
+    lab = np.load(d / 'labels.npy'); L1 = np.load(d / 'leiden-k150-s0.npy'); L2 = np.load(OUT / 'i4' / 'world' / 'level2.npy')
+    r1, r2 = L1[lab], L2[lab]; assert (r1 >= 0).all() and (r2 >= 0).all()
+    pair = np.unique(np.c_[L2[L2 >= 0], L1[L2 >= 0]], axis=0); assert len(np.unique(pair[:, 0])) == len(pair), 'level 2 does not nest'
+    np.save(OUT / 'labels-l1.i32.npy', r1.astype(np.int32)); np.save(OUT / 'labels-l2.i32.npy', r2.astype(np.int32))
+    sz = lambda x: dict(k=int(len(np.unique(x))), median=float(np.median(np.bincount(x)[np.bincount(x) > 0])), largest=int(np.bincount(x).max()), smallest=int(np.bincount(x)[np.bincount(x) > 0].min()))
+    rec = dict(l1=sz(r1), l2=sz(r2), leiden=json.loads((d / 'leiden.json').read_text()), level2=json.loads((OUT / 'i4' / 'world' / 'level2.json').read_text()), seconds=time.monotonic() - t)
+    (OUT / 'containers.json').write_text(json.dumps(rec, indent=1)); log('containers', json.dumps({k: rec[k] for k in ('l1', 'l2', 'seconds')}))
+
+
+def leaves(b):
+    """M1's C6 at 2^b (18 or 20): a row's leaf is (its sub-container, its nearest 2^b centroid); within a sub-container a leaf
+    over 4x the level's mean is split by spherical k-means (25 iterations), one under a quarter of the mean joins its
+    centroid's nearest neighbour's leaf in the same sub-container (else the sub-container's largest). Per leaf: count,
+    sub-container, mean and extent on the map, and the 8 members nearest its mean vector among rows with a thumbnail."""
+    b = str(b); p = OUT / f'leaf-{b}.i32.npy'
+    if p.exists():
+        print('done'); return
+    t = time.monotonic(); pop = Pop(); n = pop.n; L2 = np.load(OUT / 'labels-l2.i32.npy')
+    c = np.load(OUT / 'assign-18.i32.npy') if b == '18' else np.asarray(np.load(OUT / 'top15-20.i32.npy', mmap_mode='r')[:, 0])
+    k = len(cent(b)); mean = n / k; G = np.load(OUT / 'graphs.npz')[f'nn{b}']; nn = np.where(G[:, 0] == np.arange(k), G[:, 1], G[:, 0])
+    key = L2.astype(np.int64) * k + c; u, leaf, cnt = np.unique(key, return_inverse=True, return_counts=True); leaf = leaf.astype(np.int64); del key
+    ul2, uc = u // k, u % k; small = cnt < mean / 4; pos = {int(x): i for i, x in enumerate(u)}; tgt = np.arange(len(u)); big_of = {}
+    for i in np.argsort(-cnt):
+        big_of.setdefault(int(ul2[i]), i)
+    for i in np.flatnonzero(small):
+        j = pos.get(int(ul2[i]) * k + int(nn[uc[i]]))
+        tgt[i] = j if (j is not None and not small[j]) else big_of[int(ul2[i])]
+    leaf = tgt[leaf]; merged = int(small.sum()); del pos
+    _, leaf = np.unique(leaf, return_inverse=True); leaf = leaf.astype(np.int64); cnt = np.bincount(leaf); log('leaves', b, 'merged', merged, round(time.monotonic() - t), 's')
+    giants = np.flatnonzero(cnt > 4 * mean); nxt = len(cnt); order = np.argsort(leaf, kind='stable'); starts = np.r_[0, np.cumsum(cnt)]; split = 0
+    for gi in giants:
+        mem = np.sort(order[starts[gi]:starts[gi + 1]]); X = pop[mem]; parts = int(np.ceil(len(mem) / mean)); rng = np.random.default_rng(SEED + int(gi))
+        K = X[rng.choice(len(X), parts, replace=False)].copy()
+        for _ in range(25):
+            a = (X @ K.T).argmax(1); S = np.zeros_like(K); np.add.at(S, a, X); nr = np.linalg.norm(S, axis=1); lv = nr > 0; K[lv] = S[lv] / nr[lv, None]
+        a = (X @ K.T).argmax(1); _, a = np.unique(a, return_inverse=True); leaf[mem[a > 0]] = nxt + a[a > 0] - 1; nxt += int(a.max()); split += 1
+    del order; _, leaf = np.unique(leaf, return_inverse=True); leaf = leaf.astype(np.int32); nl = int(leaf.max()) + 1; cnt = np.bincount(leaf, minlength=nl)
+    sub = np.zeros(nl, np.int64); sub[leaf] = L2; assert np.array_equal(sub[leaf], L2), 'leaves do not nest in level 2'
+    log('leaves', b, 'split', split, 'leaves', nl, round(time.monotonic() - t), 's')
+    import scipy.sparse as sp
+    S = np.zeros((nl, D), np.float32); CH = 1 << 20
+    for a in range(0, n, CH):
+        x = pop.read(a, min(n, a + CH)); A = sp.csr_matrix((np.ones(len(x), np.float32), (leaf[a:a + len(x)], np.arange(len(x)))), shape=(nl, len(x))); S += A @ x
+    S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-12); cs = np.empty(n, np.float32)
+    for a in range(0, n, CH):
+        x = pop.read(a, min(n, a + CH)); cs[a:a + len(x)] = np.einsum('nd,nd->n', x, S[leaf[a:a + CH]])
+    del S; has = np.load(OUT / 'thumb-len.u32.npy') > 0; cs[~has] = -9.0                     # never a picture
+    o = np.lexsort((-cs, leaf)); st = np.r_[0, np.cumsum(cnt)]; rows = np.load(OUT / 'rows.npy'); hc = np.bincount(leaf, weights=has, minlength=nl).astype(np.int64)
+    pick = [rows[o[st[i]:st[i] + min(8, hc[i])]].tolist() for i in range(nl)]
+    M = np.load(OUT / 'map' / 'coords3d.f32.npy'); mp = np.zeros((nl, 3)); np.add.at(mp, leaf, M); mp /= cnt[:, None]
+    lo = np.full((nl, 3), np.inf); hi = np.full((nl, 3), -np.inf); np.minimum.at(lo, leaf, M); np.maximum.at(hi, leaf, M)
+    np.save(p, leaf)
+    js = dict(level=int(b), rows_per_centroid=mean, leaves=nl, merged_small=merged, split_giants=split, no_picture=int((hc == 0).sum()),
+              sizes=dict(median=float(np.median(cnt)), max=int(cnt.max()), min=int(cnt.min()), over300=int((cnt > 300).sum()), rows_in_over300=float(cnt[cnt > 300].sum() / n)),
+              note='pictures are global MONET rows (thumbnail key: prov_shard_idx / prov_local_row of pool then complement); rows without a thumbnail are never pictures; mean/extent on map/coords3d ([0,1]^3)',
+              leaf=[dict(id=i, sub=int(sub[i]), count=int(cnt[i]), mean=[round(float(x), 5) for x in mp[i]], lo=[round(float(x), 5) for x in lo[i]], hi=[round(float(x), 5) for x in hi[i]], pictures=pick[i]) for i in range(nl)])
+    (OUT / f'leaves-{b}.json').write_text(json.dumps(js, separators=(',', ':'))); log('leaves', b, {k_: js[k_] for k_ in ('leaves', 'merged_small', 'split_giants', 'no_picture', 'sizes')}, round(time.monotonic() - t), 's')
+
+
+def travel():
+    """C8 (m_travel.py) on this map: travel to the container centre in container spacings, spread, home, for ~150 and ~2,048."""
+    from scipy.spatial import cKDTree
+    p = OUT / 'scores' / 'travel.json'; p.parent.mkdir(exist_ok=True)
+    if p.exists():
+        print('done'); return
+    Y = np.load(OUT / 'map' / 'coords3d.f32.npy').astype(np.float64); out = dict(definition='as m_travel.py (M1 C8)', rows=int(len(Y)), cells={})
+    for ln, lab in (('leiden150', np.load(OUT / 'labels-l1.i32.npy')), ('leiden2048', np.load(OUT / 'labels-l2.i32.npy'))):
+        k = int(lab.max()) + 1; order = np.argsort(lab, kind='stable'); start = np.searchsorted(lab[order], np.arange(k + 1))
+        C = np.stack([np.median(Y[order[start[c]:start[c + 1]]], axis=0) if start[c + 1] > start[c] else np.full(3, 1e9) for c in range(k)])
+        live = start[1:] > start[:-1]; tree = cKDTree(C[live]); ids = np.flatnonzero(live)
+        gap = tree.query(C[live], k=2)[0][:, 1]; unit = float(np.median(gap)); gapc = np.zeros(k); gapc[ids] = gap
+        d = np.linalg.norm(Y - C[lab], axis=1); near = ids[tree.query(Y, k=1, workers=12)[1]]; home = near == lab; per = []
+        for c in ids:
+            m = order[start[c]:start[c + 1]]; per.append(dict(id=int(c), rows=int(len(m)), travel_median=float(np.median(d[m]) / unit), spread=float(np.median(d[m]) / gapc[c]), home=float(home[m].mean())))
+        tt = d / unit
+        out['cells'][f'chain/{ln}'] = dict(containers=int(live.sum()), spacing_unit=unit, travel_median=float(np.median(tt)), travel_p90=float(np.quantile(tt, .9)), beyond_one_spacing=float((tt > 1).mean()),
+                                          home=float(home.mean()), spread_median=float(np.median([q['spread'] for q in per])), home_worst_decile=float(np.quantile([q['home'] for q in per], .1)), per_container=per)
+        log('travel', ln, {k_: round(v, 3) for k_, v in out['cells'][f'chain/{ln}'].items() if isinstance(v, float)})
+    p.write_text(json.dumps(out))
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])
