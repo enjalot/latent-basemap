@@ -411,8 +411,8 @@ def search():
             mm.flush()
         del top15, cos1, netpos; rec['assign_seconds'] = time.monotonic() - t1
 
-        def knn(A, Bm, k, blk=4096):
-            I_ = []; V_ = []
+        def knn(A, Bm, k, blk=None):
+            I_ = []; V_ = []; blk = blk or max(64, min(4096, (1 << 29) // len(Bm)))  # score block <= 2 GiB
             for c in range(0, len(A), blk):
                 v, i = torch.topk(A[c:c + blk] @ Bm.T, k, dim=1); I_.append(i); V_.append(v)
             return torch.cat(I_).cpu().numpy(), torch.cat(V_).cpu().numpy()
@@ -434,6 +434,69 @@ def search():
     np.savez(qd / 'stream.npz', true15_centroid=lab['q10'][t15], query_centroids=qc, graph=Gq, graph_sim=Sq, mass=mass, ntop=ntop, counts=counts)
     rec.update(q10_k=kq, q10_empty=int((mass == 0).sum()), top01_counted=int(counts.sum()), expected=int(ntop * NQ), thr1_bins=NB,
                sizes={k: dict(k=len(C[k]), empty=int((np.bincount(lab[k], minlength=len(C[k])) == 0).sum())) for k in lab})
+    (OUT / 'search.json').write_text(json.dumps(rec, indent=1)); log('search', rec)
+
+
+def search_rest():
+    """Resume of search() after its first run (2026-11-19 20:03 to 22:25 UTC) finished the truth pass and the 2^20 top 15,
+    top-1 cosines and network positions (all flushed and checked complete), then failed in the graph step (a 16 GiB score
+    block against the 2^20 centroids; the torch cap raised OutOfMemoryError with 19.7 GB of the card free). One lease: a pass
+    for the top 1 at 2^18, 2^15 and q10 and the Q10 counts (saved before anything else), then the graphs in <= 2 GiB blocks."""
+    import torch
+    if (OUT / 'search.json').exists():
+        print('done'); return
+    for f in ('true-top.i32.npy', 'true-thr.npy', 'true-thr1.npy', 'top15-20.i32.npy', 'cos1-20.f16.npy', 'network.f32.npy'):
+        assert (OUT / f).exists(), f
+    pop = Pop(); n = pop.n; qpos = np.load(OUT / 'queries-pos.npy'); ntop = n // 1000; CH = 1 << 20; Qv = np.load(OUT / 'queries.f32.npy')
+    C = {k: cent(k) for k in ('15', '18', '20', 'q10')}; kq = len(C['q10']); lab = {k: np.empty(n, np.int32) for k in ('15', '18', 'q10')}
+    g = lease('search-rest'); t0 = time.monotonic(); rec = dict(rows=n, ntop=ntop, n1pct=n // 100, precision='float32, TF32 off', first_run='truth and 2^20 pass 20:03-22:25 UTC; graph step failed (16 GiB block), resumed here')
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = False; Qt = torch.from_numpy(Qv).cuda(); qp = torch.from_numpy(qpos).cuda(); thr = torch.from_numpy(np.load(OUT / 'true-thr.npy')).cuda()
+        Ct = {k: torch.from_numpy(v).cuda() for k, v in C.items()}; counts = torch.zeros((NQ, kq), dtype=torch.int32, device='cuda'); B = 1024
+        for k_, (a, xh) in enumerate(_prefetch(pop, n, CH)):
+            x = torch.from_numpy(xh).cuda(); x /= x.norm(dim=1, keepdim=True); m = len(x)
+            for k in ('15', '18', 'q10'):
+                bk = max(B, (1 << 29) // len(C[k])); out = []
+                for c in range(0, m, bk):
+                    out.append((x[c:c + bk] @ Ct[k].T).argmax(1).int())
+                L = torch.cat(out); lab[k][a:a + m] = L.cpu().numpy()
+                if k == 'q10':
+                    Lq = L.long()
+            for q0 in range(0, NQ, 256):
+                s_ = Qt[q0:q0 + 256] @ x.T; me = qp[q0:q0 + 256] - a; ok = (me >= 0) & (me < m)
+                if ok.any():
+                    s_[torch.nonzero(ok)[:, 0], me[ok]] = -9.0
+                hit = s_ >= thr[q0:q0 + 256, None]; r_, c_ = torch.nonzero(hit, as_tuple=True)
+                counts[q0:q0 + 256].index_put_((r_, Lq[c_]), torch.ones_like(r_, dtype=torch.int32), accumulate=True); del s_, hit, r_, c_
+            if k_ % 8 == 0:
+                el = time.monotonic() - t0; log('assign-rest', a + m, n, round(el), 's', f'forecast {el / (a + m) * n / 3600:.2f} h')
+        counts = counts.cpu().numpy(); rec['assign_seconds'] = time.monotonic() - t0
+        for k, v in lab.items():
+            np.save(OUT / f'assign-{k}.i32.npy', v)
+        np.save(OUT / 'q10-counts.i32.npy', counts)
+
+        def knn(A, Bm, k):
+            blk = max(64, min(4096, (1 << 29) // len(Bm))); I_ = []; V_ = []
+            for c in range(0, len(A), blk):
+                v, i = torch.topk(A[c:c + blk] @ Bm.T, k, dim=1); I_.append(i.cpu()); V_.append(v.cpu())
+            return torch.cat(I_).numpy(), torch.cat(V_).numpy()
+        G15, _ = knn(Ct['15'], Ct['15'], 17); p18, _ = knn(Ct['18'], Ct['15'], 30); p20, _ = knn(Ct['20'], Ct['18'], 30)
+        Gq, Sq = knn(Ct['q10'], Ct['q10'], 16); qc, _ = knn(Qt, Ct['q10'], 2); G18, _ = knn(Ct['18'], Ct['18'], 2); G20, _ = knn(Ct['20'], Ct['20'], 2)
+        rec['gpu_seconds'] = time.monotonic() - t0
+    finally:
+        g.release()
+    self_ = G15[:, 0] == np.arange(len(G15)); G15 = np.where(self_[:, None], G15[:, 1:], G15[:, :16])
+    np.savez(OUT / 'graphs.npz', knn15=G15, par18_15=p18, par20_18=p20, nn18=G18, nn20=G20)
+    selfq = Gq[:, 0] == np.arange(kq); Gq = np.where(selfq[:, None], Gq[:, 1:], Gq[:, :15]); Sq = np.where(selfq[:, None], Sq[:, 1:], Sq[:, :15])
+    t15 = np.load(OUT / 'true-top.i32.npy', mmap_mode='r')[:, :15]; mass = np.bincount(lab['q10'], minlength=kq)
+    qd = OUT / 'q10' / 'world'; qd.mkdir(parents=True, exist_ok=True)
+    if not (qd / 'centroids.npy').exists():
+        os.symlink(OUT / 'levels' / 'q10' / 'centroids.npy', qd / 'centroids.npy')
+    np.save(qd / 'labels.npy', lab['q10'])
+    np.savez(qd / 'stream.npz', true15_centroid=lab['q10'][t15], query_centroids=qc, graph=Gq, graph_sim=Sq, mass=mass, ntop=ntop, counts=counts)
+    rec.update(q10_k=kq, q10_empty=int((mass == 0).sum()), top01_counted=int(counts.sum()), expected=int(ntop * NQ), thr1_bins=NB,
+               sizes={k: dict(k=len(C[k]), empty=int((np.bincount(lab[k], minlength=len(C[k])) == 0).sum())) for k in lab},
+               k20_empty=int((np.bincount(np.asarray(np.load(OUT / 'top15-20.i32.npy', mmap_mode='r')[:, 0]), minlength=1 << 20) == 0).sum()))
     (OUT / 'search.json').write_text(json.dumps(rec, indent=1)); log('search', rec)
 
 
