@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2M fineweb chunks in three embedding spaces</title>
+<style>
+:root{--surface:#fcfcfb;--page:#f9f9f7;--ink:#0b0b0b;--ink2:#52514e;--line:#e3e2dd}
+@media (prefers-color-scheme:dark){:root{--surface:#1a1a19;--page:#0d0d0d;--ink:#f0efec;--ink2:#c3c2b7;--line:#383835}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:20px 16px 40px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 4px}p{color:var(--ink2);margin:0 0 12px;max-width:84ch}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 10px}
+select,input,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}label{color:var(--ink2)}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#gl{display:block;width:100%;height:74vh;min-height:440px;cursor:grab;touch-action:none}
+#legend{display:flex;flex-wrap:wrap;gap:4px 16px}#legend button{border:0;background:none;padding:2px 0;display:flex;align-items:center;gap:6px;cursor:pointer;text-align:left}
+#legend button.off{opacity:.35}#legend i{flex:none;width:10px;height:10px;border-radius:50%;display:inline-block}#legend span{color:var(--ink2)}
+#tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:340px;box-shadow:0 2px 10px rgba(0,0,0,.25);display:none}
+#tip b{display:flex;align-items:center;gap:6px}#tip i{width:10px;height:10px;border-radius:50%;display:inline-block}#tip div{color:var(--ink2);margin-top:4px}
+#status{color:var(--ink2)}table{border-collapse:collapse;margin-top:6px}td,th{padding:3px 14px 3px 0;text-align:right;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}th{color:var(--ink2);font-weight:500}
+</style></head><body><main>
+<h1>2M fineweb chunks in three embedding spaces</h1>
+<p>The same 2,000,000 text chunks, placed by a UMAP of each model's vectors. Colour comes from MiniLM in every view: either the MiniLM topic group a chunk belongs to (8 groups from k-means), or its position in the MiniLM 3D map. If a static model keeps MiniLM's topics together, the colours stay in patches. Drag to rotate (3D) or pan (2D), scroll to zoom, hover for text on a sample of 40,000 chunks.</p>
+<div class="row">
+ <label>Space <select id="space"><option value="minilm">MiniLM (transformer)</option><option value="blink-8M">blink-8M (static)</option><option value="potion-base-8M">potion-base-8M (static)</option></select></label>
+ <label>View <select id="dim"><option value="3">3D</option><option value="2">2D</option></select></label>
+ <label>Colour <select id="color"><option value="group">MiniLM topic group</option><option value="pos">position in the MiniLM 3D map</option></select></label>
+ <label>Point size <input id="size" type="range" min="0.6" max="4" step="0.1" value="1.4"></label>
+ <button id="reset">Reset view</button><span id="status">loading…</span>
+</div>
+<div class="row" id="legend"></div>
+<div class="card"><canvas id="gl"></canvas><div id="tip"></div></div>
+<h2>How well each map keeps neighbors</h2>
+<p>4,096 query chunks, exact neighbors. "Own" is the share of a space's true nearest neighbors found among the same number of nearest points on its map. "MiniLM 15" is the share of MiniLM's true 15 nearest found among the map's nearest 15, 100 or 2,000. "Same group" is the share of a chunk's 15 map neighbors that are in its MiniLM topic group.</p>
+<div id="tablewrap"></div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const N=2000000,LIGHT=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'],DARK=['#3987e5','#d95926','#199e70','#c98500','#d55181','#0ca30c','#9085e9','#e66767'];
+const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches,pal=()=>dark()?DARK:LIGHT,$=id=>document.getElementById(id),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cv=$('gl'),tip=$('tip'),ren=new THREE.WebGLRenderer({canvas:cv,antialias:false}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.01,50);
+const geo=new THREE.BufferGeometry(),pos=new Float32Array(N*3),colr=new Uint8Array(N*4);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(colr,4,true));
+const mat=new THREE.PointsMaterial({size:1.4,sizeAttenuation:false,vertexColors:true,transparent:true,alphaTest:.05,depthWrite:false});scene.add(new THREE.Points(geo,mat));
+const mark=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3)),new THREE.PointsMaterial({size:11,sizeAttenuation:false,depthTest:false}));mark.visible=false;scene.add(mark);
+let group,mpos,hrows,htext,meta,off=new Set(),orb={a:.6,b:.3,r:2.1,x:0,y:0},cache={},busy=false;
+const get=async(u,T)=>new T(await (await fetch(u)).arrayBuffer());
+function place(){const three=$('dim').value==='3';if(three){cam.position.set(orb.r*Math.sin(orb.a)*Math.cos(orb.b)+orb.x,orb.r*Math.sin(orb.b)+orb.y,orb.r*Math.cos(orb.a)*Math.cos(orb.b));cam.lookAt(orb.x,orb.y,0)}else{cam.position.set(orb.x,orb.y,orb.r);cam.lookAt(orb.x,orb.y,0)}}
+function render(){const r=cv.getBoundingClientRect();if(cv.width!==Math.round(r.width*devicePixelRatio)){ren.setPixelRatio(devicePixelRatio);ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+ ren.setClearColor(css('--surface'));mark.material.color.set(css('--ink'));place();ren.render(scene,cam)}
+function paint(){const P=pal().map(h=>new THREE.Color(h)),byGroup=$('color').value==='group';
+ for(let i=0;i<N;i++){const g=group[i],j=i*4;if(byGroup){const c=P[g];colr[j]=c.r*255;colr[j+1]=c.g*255;colr[j+2]=c.b*255}else{colr[j]=mpos[i*3];colr[j+1]=mpos[i*3+1];colr[j+2]=mpos[i*3+2]}colr[j+3]=off.has(g)?0:200}
+ geo.attributes.color.needsUpdate=true;render()}
+async function load(){if(busy)return;busy=true;const s=$('space').value,d=$('dim').value,k=s+'-'+d;$('status').textContent='loading '+k+'…';tip.style.display='none';mark.visible=false;
+ if(!cache[k])cache[k]=await get(k+'d.u16',Uint16Array);const u=cache[k],D=+d;for(let i=0;i<N;i++){pos[i*3]=u[i*D]/65535-.5;pos[i*3+1]=u[i*D+1]/65535-.5;pos[i*3+2]=D===3?u[i*3+2]/65535-.5:0}
+ geo.attributes.position.needsUpdate=true;geo.computeBoundingSphere();const m=meta.maps[s+' '+d+'D'];$('status').textContent='2,000,000 chunks · same group '+m.same_group_15.toFixed(1)+'% (chance '+meta.same_group_chance.toFixed(1)+'%)';busy=false;render()}
+function legend(){const L=$('legend');L.replaceChildren();if($('color').value!=='group'){const s=document.createElement('span');s.textContent='Red, green and blue are the chunk’s x, y and z in the MiniLM 3D map: nearby colours were neighbors on that map.';L.append(s);return}
+ meta.groups.forEach(g=>{const b=document.createElement('button');b.className=off.has(g.id)?'off':'';const i=document.createElement('i');i.style.background=pal()[g.id];const s=document.createElement('span');s.textContent=(g.id+1)+' · '+g.words+' · '+g.share.toFixed(1)+'%';b.append(i,s);b.onclick=()=>{off.has(g.id)?off.delete(g.id):off.add(g.id);legend();paint()};L.append(b)})}
+function table(){const w=$('tablewrap');w.replaceChildren();const t=document.createElement('table'),h=t.insertRow();['Map','Own 15','Own 100','Own 2,000','MiniLM 15 in 15','in 100','in 2,000','Same group'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
+ for(const[k,m]of Object.entries(meta.maps)){const r=t.insertRow();[k,m.own[15],m.own[100],m.own[2000],m.minilm15_within[15],m.minilm15_within[100],m.minilm15_within[2000],m.same_group_15].forEach((x,i)=>r.insertCell().textContent=i?x.toFixed(1):x)}
+ const r=t.insertRow();r.insertCell().textContent='chance';for(let i=0;i<6;i++)r.insertCell().textContent='';r.insertCell().textContent=meta.same_group_chance.toFixed(1);w.append(t)}
+const v=new THREE.Vector3();
+function hover(mx,my){const r=cv.getBoundingClientRect();let best=-1,bd=14*14;cam.updateMatrixWorld();for(let n=0;n<hrows.length;n++){const i=hrows[n];if(off.has(group[i]))continue;v.set(pos[i*3],pos[i*3+1],pos[i*3+2]).project(cam);if(v.z>1)continue;const dx=(v.x+1)/2*r.width-mx,dy=(1-v.y)/2*r.height-my,d=dx*dx+dy*dy;if(d<bd){bd=d;best=n}}
+ if(best<0){tip.style.display='none';mark.visible=false;render();return}const i=hrows[best],g=meta.groups[group[i]];mark.geometry.attributes.position.setXYZ(0,pos[i*3],pos[i*3+1],pos[i*3+2]);mark.geometry.attributes.position.needsUpdate=true;mark.visible=true;
+ tip.replaceChildren();const b=document.createElement('b'),sw=document.createElement('i');sw.style.background=pal()[g.id];b.append(sw,document.createTextNode('group '+(g.id+1)+' · '+g.words));const t=document.createElement('div');t.textContent=htext[best]+'…';tip.append(b,t);
+ tip.style.display='block';tip.style.left=Math.min(mx+14,r.width-350)+'px';tip.style.top=Math.min(my+14,r.height-150)+'px';render()}
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,{...orb}];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;cv.onpointerleave=()=>{tip.style.display='none';mark.visible=false;render()};
+cv.onpointermove=e=>{const r=cv.getBoundingClientRect();if(drag){const dx=e.clientX-drag[0],dy=e.clientY-drag[1],o=drag[2];if($('dim').value==='3'&&!e.shiftKey){orb.a=o.a-dx*.006;orb.b=Math.max(-1.5,Math.min(1.5,o.b+dy*.006))}else{const s=orb.r*.73/r.height;orb.x=o.x-dx*s;orb.y=o.y+dy*s}tip.style.display='none';render()}else if(hrows)hover(e.clientX-r.left,e.clientY-r.top)};
+cv.onwheel=e=>{e.preventDefault();orb.r=Math.max(.05,Math.min(6,orb.r*Math.exp(e.deltaY*.0015)));render()};
+$('space').onchange=load;$('dim').onchange=()=>{orb={a:.6,b:.3,r:$('dim').value==='3'?2.1:1.5,x:0,y:0};load()};$('color').onchange=()=>{legend();paint()};$('size').oninput=e=>{mat.size=+e.target.value;render()};
+$('reset').onclick=()=>{orb={a:.6,b:.3,r:$('dim').value==='3'?2.1:1.5,x:0,y:0};render()};addEventListener('resize',render);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{legend();paint()});
+(async()=>{[meta,group,mpos,hrows,htext]=await Promise.all([fetch('maps.json').then(r=>r.json()),get('group.u8',Uint8Array),get('minilm-pos.u8',Uint8Array),get('hover-rows.u32',Uint32Array),fetch('hover-text.json').then(r=>r.json())]);legend();table();await load();paint();window.__ready=true})();
+</script></main></body></html>
