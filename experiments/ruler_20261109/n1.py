@@ -756,7 +756,7 @@ def containers():
     d = OUT / 'q10' / 'world'
     if (OUT / 'labels-l2.i32.npy').exists():
         print('done'); return
-    t = time.monotonic(); q10.OUT = OUT / 'q10'; q10.TARGETS = (150, 2048); q10.leiden('world')
+    t = time.monotonic(); q10.OUT = OUT / 'q10'; q10.TARGETS = (150, 2048); q10.SEEDS = (0,); q10.leiden('world')  # seed 1 (stability) not run: ~13 min per Leiden run at 207K centroids
     i4.CFG['world'] = dict(q10=d); i4.OUT = OUT / 'i4'; i4.level2('world')
     lab = np.load(d / 'labels.npy'); L1 = np.load(d / 'leiden-k150-s0.npy'); L2 = np.load(OUT / 'i4' / 'world' / 'level2.npy')
     r1, r2 = L1[lab], L2[lab]; assert (r1 >= 0).all() and (r2 >= 0).all()

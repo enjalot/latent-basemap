@@ -22,6 +22,7 @@ import numpy as np
 
 sys.path.insert(0, '/home/enjalot/code/latent-basemap')
 ROOT = Path('/data2/latent-basemap-research/ruler-20261109'); OUT = ROOT / 'g' / 'q10'; PER = 500; SEED = 20261112
+SEEDS = (0, 1)  # Leiden seeds; the 104M world (n1.containers) runs seed 0 only, for wall time
 TARGETS = (150, 512, 2048)
 
 
@@ -134,7 +135,7 @@ def leiden(ds):
     def near(mv, M):
         return np.concatenate([(C[idx[mv[a:a + 65536]]] @ M.T).argmax(1) for a in range(0, len(mv), 65536)])
 
-    for s in (0, 1):
+    for s in SEEDS:
         runs = {}
 
         def crun(gamma):
