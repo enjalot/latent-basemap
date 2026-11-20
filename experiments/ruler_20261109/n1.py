@@ -622,39 +622,47 @@ KS = (15, 100, 400, 2000, 10000)
 MAPS = {'chain-d50': ('map/layer.f32.npy', 'query-d50.npy'), 'chain-exact': ('map/layer.f32.npy', None), 'network': ('network.f32.npy', None)}
 
 
-def score():
+def score(test=None):
     """Per map, per query (its own row excluded everywhere): wide@k (share of the k nearest map rows in the true top 0.1%),
     B15, share at 0.1% (true top 0.1% within the map's nearest 0.1%), share at 1% (true top 1% by the histogram threshold,
     within the map's nearest 1%, from one stream over the vectors). Queries placed by the client path (chain-d50) or at their
-    own row's position (chain-exact, network)."""
+    own row's position (chain-exact, network). Each map pass is saved as it ends (scores/<map>-pass.npz); the 1% stream then
+    runs for every map that lacks a final file. test=1: plumbing test on the first 12M rows and 64 queries, into scores-test/."""
     import torch
-    out = OUT / 'scores'; out.mkdir(exist_ok=True); maps = [m for m in MAPS if not (out / f'{m}.npz').exists()]
+    out = OUT / ('scores-test' if test else 'scores'); out.mkdir(exist_ok=True); maps = [m for m in MAPS if not (out / f'{m}.npz').exists()]
     if not maps:
         print('done'); return
-    pop = Pop(); n = pop.n; K = n // 1000; K1 = n // 100; qpos = np.load(OUT / 'queries-pos.npy'); true = np.load(OUT / 'true-top.i32.npy', mmap_mode='r'); thr1 = np.load(OUT / 'true-thr1.npy')
-    Qv = np.load(OUT / 'queries.f32.npy'); g = lease('score'); t0 = time.monotonic(); res = {}
+    pop = Pop(); n = pop.n; qpos = np.load(OUT / 'queries-pos.npy'); true = np.load(OUT / 'true-top.i32.npy', mmap_mode='r'); thr1 = np.load(OUT / 'true-thr1.npy'); Qv = np.load(OUT / 'queries.f32.npy'); nq = NQ
+    qsel = np.arange(NQ)
+    if test:
+        n = 12000000; qsel = np.flatnonzero(qpos < n)[:64]; nq = len(qsel); assert nq > 8
+    K = n // 1000; K1 = n // 100; qpos_s = qpos[qsel]; Qv_s = Qv[qsel]; thr1_s = thr1[qsel]
+    lay = lambda f: np.ascontiguousarray(np.load(OUT / f, mmap_mode='r')[:n], np.float32)
+    qry = lambda m, R: torch.from_numpy(np.load(OUT / MAPS[m][1])[qsel].astype(np.float32)).cuda() if MAPS[m][1] else R[torch.from_numpy(qpos_s).cuda()].clone()
+    g = lease('score-test' if test else 'score'); t0 = time.monotonic()
     try:
-        torch.backends.cuda.matmul.allow_tf32 = False; qp = torch.from_numpy(qpos).cuda()
+        torch.backends.cuda.matmul.allow_tf32 = False; qp = torch.from_numpy(qpos_s).cuda()
         for m in maps:
-            R = torch.from_numpy(np.ascontiguousarray(np.load(OUT / MAPS[m][0], mmap_mode='r'), np.float32)).cuda()
-            Q = torch.from_numpy(np.load(OUT / MAPS[m][1]).astype(np.float32)).cuda() if MAPS[m][1] else R[qp].clone()
-            wide = np.zeros((NQ, len(KS)), np.float32); r01 = np.zeros(NQ, np.float32); b15 = np.zeros(NQ, np.float32); mthr = np.zeros(NQ, np.float32); B = 4
-            for q0 in range(0, NQ, B):
+            if (out / f'{m}-pass.npz').exists():
+                continue
+            R = torch.from_numpy(lay(MAPS[m][0])).cuda(); Q = qry(m, R)
+            wide = np.zeros((nq, len(KS)), np.float32); r01 = np.zeros(nq, np.float32); b15 = np.zeros(nq, np.float32); mthr = np.zeros(nq, np.float32); B = 4
+            for q0 in range(0, nq, B):
                 qb = Q[q0:q0 + B]; d = (qb[:, 0, None] - R[None, :, 0]) ** 2; d += (qb[:, 1, None] - R[None, :, 1]) ** 2; d += (qb[:, 2, None] - R[None, :, 2]) ** 2  # 4 x n, 1.7 GB per term
                 d[torch.arange(len(d)), qp[q0:q0 + B]] = float('inf')
                 v, i = torch.topk(d, K, dim=1, largest=False); mthr[q0:q0 + B] = torch.kthvalue(d, K1, dim=1).values.cpu().numpy(); del d, v
-                tb = torch.from_numpy(np.asarray(true[q0:q0 + B])).cuda()
+                tb = torch.from_numpy(np.asarray(true[qsel[q0:q0 + B]])).cuda()
                 for j in range(len(i)):
                     hit = torch.isin(i[j], tb[j]); c = torch.cumsum(hit.float(), 0)
                     wide[q0 + j] = [float(c[k - 1]) / k for k in KS]; r01[q0 + j] = float(c[-1]) / K; b15[q0 + j] = float(torch.isin(i[j, :15], tb[j, :15]).float().mean())
                 if q0 % 1024 == 0:
                     log('score map', m, q0, round(time.monotonic() - t0), 's')
-            res[m] = dict(wide=wide, r01=r01, b15=b15, mthr=mthr); del R, Q; torch.cuda.empty_cache()
+            np.savez(out / f'{m}-pass.npz', wide=wide, r01=r01, b15=b15, mthr=mthr); del R, Q; torch.cuda.empty_cache()
             log('score map', m, {k: round(100 * float(wide[:, i].mean()), 1) for i, k in enumerate(KS)})
-        Rs = {m: torch.from_numpy(np.ascontiguousarray(np.load(OUT / MAPS[m][0], mmap_mode='r'), np.float32)).cuda() for m in {MAPS[x][0] for x in maps}}
-        Qs = {m: (torch.from_numpy(np.load(OUT / MAPS[m][1]).astype(np.float32)).cuda() if MAPS[m][1] else Rs[MAPS[m][0]][qp].clone()) for m in maps}
-        Mt = {m: torch.from_numpy(res[m]['mthr']).cuda() for m in maps}; T1 = torch.from_numpy(thr1).cuda(); Qt = torch.from_numpy(Qv).cuda()
-        both = {m: torch.zeros(NQ, dtype=torch.int64, device='cuda') for m in maps}; tc = torch.zeros(NQ, dtype=torch.int64, device='cuda')
+        res = {m: dict(np.load(out / f'{m}-pass.npz')) for m in maps}; files = sorted({MAPS[m][0] for m in maps})
+        Rs = {f: torch.from_numpy(lay(f)).cuda() for f in files}; Qs = {m: qry(m, Rs[MAPS[m][0]]) for m in maps}
+        Mt = {m: torch.from_numpy(res[m]['mthr']).cuda() for m in maps}; T1 = torch.from_numpy(thr1_s).cuda(); Qt = torch.from_numpy(Qv_s).cuda()
+        both = {m: torch.zeros(nq, dtype=torch.int64, device='cuda') for m in maps}; tc = torch.zeros(nq, dtype=torch.int64, device='cuda')
         for a, xh in _prefetch(pop, n, 1 << 20):
             x = torch.from_numpy(xh).cuda(); x /= x.norm(dim=1, keepdim=True)
             for c in range(0, len(x), 131072):
@@ -664,7 +672,7 @@ def score():
                 tc += tm.sum(1)
                 for m in maps:
                     r = Rs[MAPS[m][0]][a + c:a + c + len(xs)]; q = Qs[m]
-                    dd = (q[:, None, 0] - r[None, :, 0]) ** 2 + (q[:, None, 1] - r[None, :, 1]) ** 2 + (q[:, None, 2] - r[None, :, 2]) ** 2
+                    dd = (q[:, None, 0] - r[None, :, 0]) ** 2; dd += (q[:, None, 1] - r[None, :, 1]) ** 2; dd += (q[:, None, 2] - r[None, :, 2]) ** 2
                     both[m] += (tm & (dd <= Mt[m][:, None])).sum(1); del dd
                 del tm
             if (a // (1 << 20)) % 16 == 0:
@@ -681,7 +689,7 @@ def score():
     for m in MAPS:
         z = np.load(out / f'{m}.npz'); summary[m] = {**{str(k): round(100 * float(z['wide'][:, i].mean()), 2) for i, k in enumerate(KS)}, 'share0.1': round(100 * float(z['r01'].mean()), 2),
                                                     'share1': round(100 * float(z['r1'].mean()), 2), 'B15': round(100 * float(z['b15'].mean()), 2), 'true1_count_median': int(np.median(z['true1_count']))}
-    (OUT / 'scores.json').write_text(json.dumps(dict(queries=NQ, rows=n, maps=summary, seconds=sec), indent=1)); log('score', summary)
+    (out.parent / ('scores-test.json' if test else 'scores.json')).write_text(json.dumps(dict(queries=nq, rows=n, maps=summary, seconds=sec, test=bool(test)), indent=1)); log('score', summary)
 
 
 # ---------------------------------------------------------------- N8: new images
