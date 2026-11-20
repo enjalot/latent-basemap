@@ -638,9 +638,10 @@ def score():
         for m in maps:
             R = torch.from_numpy(np.ascontiguousarray(np.load(OUT / MAPS[m][0], mmap_mode='r'), np.float32)).cuda()
             Q = torch.from_numpy(np.load(OUT / MAPS[m][1]).astype(np.float32)).cuda() if MAPS[m][1] else R[qp].clone()
-            wide = np.zeros((NQ, len(KS)), np.float32); r01 = np.zeros(NQ, np.float32); b15 = np.zeros(NQ, np.float32); mthr = np.zeros(NQ, np.float32); B = 8
+            wide = np.zeros((NQ, len(KS)), np.float32); r01 = np.zeros(NQ, np.float32); b15 = np.zeros(NQ, np.float32); mthr = np.zeros(NQ, np.float32); B = 4
             for q0 in range(0, NQ, B):
-                d = ((Q[q0:q0 + B, None, :] - R[None]) ** 2).sum(-1); d[torch.arange(len(d)), qp[q0:q0 + B]] = float('inf')   # 8 x n, 3.3 GB
+                qb = Q[q0:q0 + B]; d = (qb[:, 0, None] - R[None, :, 0]) ** 2; d += (qb[:, 1, None] - R[None, :, 1]) ** 2; d += (qb[:, 2, None] - R[None, :, 2]) ** 2  # 4 x n, 1.7 GB per term
+                d[torch.arange(len(d)), qp[q0:q0 + B]] = float('inf')
                 v, i = torch.topk(d, K, dim=1, largest=False); mthr[q0:q0 + B] = torch.kthvalue(d, K1, dim=1).values.cpu().numpy(); del d, v
                 tb = torch.from_numpy(np.asarray(true[q0:q0 + B])).cuda()
                 for j in range(len(i)):
