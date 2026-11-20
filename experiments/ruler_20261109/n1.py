@@ -203,7 +203,8 @@ def n2(procs=6):
 class Pop:
     """World rows as float32 PCA-768 (unit up to float16 rounding), storage order, read in place from A, B and C."""
     def __init__(self):
-        self.a = np.load(OUT / 'seg-a-rolepos.npy', mmap_mode='r'); self.b = np.load(OUT / 'seg-b-m1pos.npy', mmap_mode='r'); self.c = np.load(OUT / 'seg-c-filepos.npy', mmap_mode='r')
+        # index arrays in RAM (830 MB): __getitem__ indexes them per call, and a memmap would be re-read from disk every time
+        self.a = np.load(OUT / 'seg-a-rolepos.npy'); self.b = np.load(OUT / 'seg-b-m1pos.npy'); self.c = np.load(OUT / 'seg-c-filepos.npy')
         self.na, self.nb, self.nc = len(self.a), len(self.b), len(self.c); self.n = self.na + self.nb + self.nc; self.dim = D
         self.head = np.load(ROOT / 'f/q3/monet-ref19m.f16.npy', mmap_mode='r'); self.tail = np.load(H2 / 'ref-tail.f16.npy', mmap_mode='r'); self.HEAD = len(self.head)
         self.B = np.load(M1 / 'pca768.f16.npy', mmap_mode='r'); self.C = np.load(OUT / 'pca768-c.f16.npy', mmap_mode='r')
