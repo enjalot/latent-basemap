@@ -30,7 +30,36 @@ def vec_chunks(sp, n=None):
 
 
 def thr1_of(s):
-    return np.load(WIKI / 'true-thr1.npy') if s == 'wiki' else np.load(OUT / 'truth' / 'monet-thr1.npy')
+    return np.load(WIKI / 'true-thr1.npy') if s == 'wiki' else np.load(OUT / 'truth' / f'{s}-thr1.npy')
+
+
+def truthx(s):
+    """Exact truth for a space with outside queries (LAION): each query's true top 0.1% (ids by descending cosine) and its
+    top-1% threshold (65,536-bin histogram, L2's rule); one float32 GPU pass."""
+    import torch
+    p = OUT / 'truth' / f'{s}-top.i32.npy'; p.parent.mkdir(exist_ok=True)
+    if p.exists():
+        print('done'); return
+    sp = space(s); n = sp.n; ntop = n // 1000; Qt = torch.from_numpy(sp.queries()).cuda(); NB = 1 << 16; c = Cost(f'truthx-{s}')
+    g = lease(f'truthx-{s}'); t0 = time.monotonic()
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = False
+        tv = torch.full((NQ, ntop), -9.0, device='cuda'); ti = torch.zeros((NQ, ntop), dtype=torch.int32, device='cuda'); hist = torch.zeros((NQ, NB), dtype=torch.int64, device='cuda')
+        for a, x in vec_chunks(sp):
+            xt = torch.from_numpy(unit(x)).cuda(); ids = torch.arange(a, a + len(xt), device='cuda', dtype=torch.int32)
+            for q0 in range(0, NQ, 256):
+                sm = Qt[q0:q0 + 256] @ xt.T; b = ((sm.clamp(-1, 1) + 1) / 2 * (NB - 1)).long(); hist[q0:q0 + 256].scatter_add_(1, b, torch.ones_like(b))
+                v, i = torch.topk(torch.cat([tv[q0:q0 + 256], sm], 1), ntop, dim=1); del sm, b
+                old = torch.gather(ti[q0:q0 + 256], 1, i.clamp(max=ntop - 1)); new = ids[(i - ntop).clamp(min=0)]
+                ti[q0:q0 + 256] = torch.where(i < ntop, old, new); tv[q0:q0 + 256] = v
+            if (a // CH) % 8 == 0:
+                log('truthx', s, a, n, round(time.monotonic() - t0), 's')
+        cum = torch.cumsum(hist.flip(1), 1); bb = torch.argmax((cum >= n // 100).int(), 1); thr = 2 * (NB - 1 - bb).float() / (NB - 1) - 1
+        np.save(OUT / 'truth' / f'{s}-thr1.npy', thr.cpu().numpy()); np.save(p, ti.cpu().numpy()); sec = time.monotonic() - t0
+    finally:
+        g.release()
+    gold = sp.gold(); T = np.load(p, mmap_mode='r'); agree = float(np.mean([len(set(gold[i, :100]) & set(np.asarray(T[i, :100]))) / 100 for i in range(NQ)]))
+    gpu_ledger(f'truthx-{s}', sec, 'one vector pass'); log('truthx', c.done(gpu_s=sec, gold_top100_agreement=agree))
 
 
 def truth1(s):
@@ -91,7 +120,7 @@ def near(s, tag, mode='vec'):
             if (a // CH) % 8 == 0:
                 log('near', s, tag, mode, a, n, round(time.monotonic() - t0), 's')
         out.flush(); del out
-        if s == 'wiki':
+        if sp.query_rows() is None:
             Q = torch.from_numpy(sp.queries()).cuda(); np.save(d / 'near15-query.u16.npy', torch.topk(2 * Q @ Ct.T - cn[None], 15, dim=1).indices.cpu().numpy().astype(np.uint16))
         sec = time.monotonic() - t0
     finally:
@@ -115,7 +144,7 @@ def positions(s, m):
     else:
         j = json.loads((d / 'i0.json').read_text()); R = np.load(j['top']).astype(np.float32)[np.load(j['assign'])]
     sp = space(s); assert R.shape == (sp.n, 3) and np.isfinite(R).all(), (m, R.shape)
-    if s == 'wiki':
+    if sp.query_rows() is None:
         Q = np.load(d / 'query.f32.npy').astype(np.float32)
     else:
         Q = R[sp.query_rows()]

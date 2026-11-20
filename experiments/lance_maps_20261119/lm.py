@@ -78,7 +78,7 @@ def rowid_to_phys(rid, fs):
 # ---------------------------------------------------------------- indexes
 def our_centroids(s):
     from common import WIKI, MONET
-    p = WIKI / 'level15' / 'centroids.npy' if s.startswith('wiki') else MONET / 'levels' / '15' / 'centroids.npy'
+    p = WIKI / 'level15' / 'centroids.npy' if s.startswith('wiki') else (OUT / 'fits' / 'laion' / 'k2^15' / 'centroids.npy' if s == 'laion' else MONET / 'levels' / '15' / 'centroids.npy')
     return np.load(p).astype(np.float32)
 
 
@@ -325,6 +325,12 @@ def meancent(s, idx='ivfpq_e32k'):
     C0 = np.load(OUT / 'idx' / s / idx / 'centroids.f32.npy'); M = np.where(cnt[:, None] > 0, S / np.maximum(cnt, 1)[:, None], C0 * 0.5).astype(np.float32)
     np.save(OUT / 'idx' / s / idx / 'centroids-mean.npy', M); rec = dict(norm_median=float(np.median(np.linalg.norm(M, axis=1))), cos_to_unit_median=float(np.median((unit(M) * unit(C0)).sum(1))), **c.done(passes=1))
     (OUT / 'idx' / s / idx / 'centroids-mean.json').write_text(json.dumps(rec, indent=1)); log('meancent', rec)
+
+
+def drop(s, name):
+    """Delete a hard-link clone after its measurements (frees only its own index files)."""
+    g = curi(s, name); nb = sum(p.stat().st_size for p in (g / '_indices').rglob('*') if p.is_file()) if (g / '_indices').exists() else 0
+    shutil.rmtree(g); log('drop', s, name, 'index bytes freed', nb)
 
 
 if __name__ == '__main__':

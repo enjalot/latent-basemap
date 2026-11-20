@@ -35,7 +35,7 @@ def knn_unit(C, k, blk=4096):
 
 def query_parts(s, idx, A):
     d = OUT / 'idx' / s / idx; sp = space(s)
-    if s == 'wiki':
+    if s in ('wiki', 'laion'):
         return np.load(d / 'near15-query.u16.npy')[:, :2].astype(np.int64)
     qr = sp.query_rows(); return np.c_[A[qr], np.load(d / 'near15-vec.u16.npy', mmap_mode='r')[qr, 1].astype(np.int64)]
 
@@ -142,7 +142,7 @@ def compare(s, idx, p2):
     res['seed_agreement_ari_rows'] = ari(L0[A[smp]], L1[A[smp]])
     if (out / f'sub-{p2}.npy').exists():
         Sb = np.load(out / f'sub-{p2}.npy'); fo = np.load(d2 / 'fine-offsets.i64.npy')
-        if s == 'wiki':
+        if s in ('wiki', 'laion'):
             qf = None
         qlab = Sb[lab[sp.query_rows()]] if s != 'wiki' else None
         if qlab is None:   # wiki queries: the sub-container of the query's nearest fine centroid among its 8 nearest partitions' fine centroids

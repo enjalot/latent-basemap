@@ -75,9 +75,45 @@ class Monet:
         return np.load(MONET / 'queries-pos.npy')
 
 
+class Laion:
+    """SISAP LAION2B-en CLIP-768 30M (float16, stored order), read by np.memmap of the HDF5 file's contiguous dataset
+    (offset 647, checked with h5py in the Lance env), so every env can read it. Queries = the first 4,096 public queries
+    (outside the table); truth = our exact top 0.1% (OUT/truth/laion-*); the SISAP gold standard is for search recall."""
+    name = 'laion'; dim = 768; N = 30369256; OFF = 647
+
+    def __init__(self, sub=None):
+        self.X = np.memmap(LAION_H5 / 'laion2B-en-clip768v2-n=30M.h5', '<f2', 'r', offset=self.OFF, shape=(self.N, self.dim)); self.n = self.N if sub is None else int(sub)
+
+    def take(self, pos):
+        return np.asarray(self.X[np.asarray(pos)])
+
+    def queries(self):
+        return np.load(OUT / 'truth' / 'laion-queries.f32.npy')
+
+    def gold(self):
+        return np.load(OUT / 'truth' / 'laion-gold.i64.npy')
+
+    def truth(self):
+        return np.load(OUT / 'truth' / 'laion-top.i32.npy', mmap_mode='r')
+
+    def query_rows(self):
+        return None
+
+
+def laion_prep():
+    """Lance env (h5py): check the memmap offset against h5py, write the 4,096 unit queries and the 0-based gold ids."""
+    import h5py
+    D = LAION_H5; h = h5py.File(D / 'laion2B-en-clip768v2-n=30M.h5', 'r')['emb']; assert h.id.get_offset() == Laion.OFF and h.shape == (Laion.N, 768) and h.chunks is None
+    L = Laion(); rng = np.random.default_rng(1); r = np.sort(rng.choice(L.N, 50, replace=False)); assert np.array_equal(np.asarray(h[r]), L.take(r))
+    (OUT / 'truth').mkdir(exist_ok=True); np.save(OUT / 'truth' / 'laion-queries.f32.npy', unit(h5py.File(D / 'public-queries-10k-clip768v2.h5', 'r')['emb'][:NQ]))
+    np.save(OUT / 'truth' / 'laion-gold.i64.npy', np.asarray(h5py.File(D / 'laion2B-en-public-gold-standard-v2-30M.h5', 'r')['knns'][:NQ], np.int64) - 1); print('laion_prep ok')
+
+
 def space(s):
     if s.startswith('wiki'):
         return Wiki(None if s == 'wiki' else int(s[4:].rstrip('m')) * 1048576)
+    if s == 'laion':
+        return Laion()
     if s.startswith('monet'):
         return Monet(None if s == 'monet' else int(s[5:].rstrip('m')) * 1048576)
     raise KeyError(s)

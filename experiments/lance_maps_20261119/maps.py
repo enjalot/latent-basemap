@@ -73,13 +73,13 @@ def place(s, idx, top, arm):
     sp = space(s); W = np.load(d / f'top-{top}.npy').astype(np.float64); C = np.load(d / 'centroids.f32.npy'); c = Cost(f'place-{s}-{m}'); passes = 0
     if arm == 'I0':
         (out / 'i0.json').write_text(json.dumps(dict(top=str(d / f'top-{top}.npy'), assign=str(d / 'assign.i32.npy'))))
-        if s == 'wiki':
+        if s in ('wiki', 'laion'):
             np.save(out / 'query.f32.npy', W[np.load(d / 'near15-query.u16.npy')[:, 0].astype(np.int64)].astype(np.float32))
     else:
         mode = 'vec' if arm == 'I1' else 'code'; I = np.load(d / f'near15-{mode}.u16.npy', mmap_mode='r')
         vec = (lambda r: unit(sp.take(np.arange(int(r[0]), int(r[-1]) + 1)))) if arm == 'I1' else decoded(d)
         Ii = _I32(I); R = t3.place_all(Ii, vec, W, C, {}); assert R.shape == (sp.n, 3) and np.isfinite(R).all(); np.save(out / 'layer.f32.npy', R.astype(np.float32)); passes = 1 if arm == 'I1' else 0
-        if s == 'wiki':
+        if s in ('wiki', 'laion'):
             Q = sp.queries(); q = t3.place_all(np.load(d / 'near15-query.u16.npy').astype(np.int32), lambda r: Q[r], W, C, {}); np.save(out / 'query.f32.npy', q.astype(np.float32))
     (out / 'place.json').write_text(json.dumps(dict(space=s, map=m, arm=arm, top=top, idx=idx, query_rule='wiki queries placed by the same rule from their vectors (exact nearest centroids); MONET queries are rows',
                                                     **c.done(passes=passes)), indent=1)); log('place', s, m)
@@ -100,7 +100,7 @@ class _I32:
 def ref(s):
     """The reference maps already on record, linked in place (nothing copied)."""
     out = sd('maps', s, 'ref')
-    if s == 'wiki':
+    if s in ('wiki', 'laion'):
         (out / 'layer.path').write_text(str(WIKI / 'layer-top-15.f32.npy')); np.save(out / 'query.f32.npy', np.load(WIKI / 'query-top-15.npy').astype(np.float32))
         note = "L2's frozen recipe (e-means 2^15 / 2^18 / 2^20, cuML UMAP top, chain, exact 15 at 2^20, pq32-d50 query lookup), read in place"
     else:

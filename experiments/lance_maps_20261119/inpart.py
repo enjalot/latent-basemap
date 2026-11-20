@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, '/home/enjalot/code/latent-basemap')
 from common import OUT, Cost, log, sd, space, unit, SEED  # noqa: E402
 
-FINE_ROWS = 64; MID_ROWS = 1024; K = 15; RAD = .45; NEAR_PARTS = 8
+FINE_ROWS = int(os.environ.get('LM_FINE_ROWS', '64')); MID_ROWS = 1024; K = 15; RAD = .45; NEAR_PARTS = 8
 _G = {}
 
 
@@ -134,7 +134,7 @@ def run(s, idx, top, seed=0, table=None):
     """table: a hard-link clone name (e.g. 'grow' for the growth half); rows not in it stay NaN in the layers."""
     import lance
     from scipy.spatial import cKDTree
-    seed = int(seed); out = sd('p2', s, f'{idx}.{top}.s{seed}'); d = OUT / 'idx' / s / idx
+    seed = int(seed); ftag = '' if FINE_ROWS == 64 else f'.f{FINE_ROWS}'; out = sd('p2', s, f'{idx}.{top}{ftag}.s{seed}'); d = OUT / 'idx' / s / idx
     if (out / 'done.json').exists():
         print('done'); return
     tname = f'{s}-{table}' if table else s
@@ -187,11 +187,11 @@ def run(s, idx, top, seed=0, table=None):
     for arm in ('N1', 'N1x', 'N2'):
         L = np.load(out / f'{arm}-layer.f32.npy', mmap_mode='r'); assert np.isfinite(L[order[::997]]).all()
     # queries (wiki, outside the table): the same rules from the query vector and its exact nearest partitions
-    if s == 'wiki':
+    if s in ('wiki', 'laion'):
         Q = sp.queries(); qn = np.load(d / 'near15-query.u16.npy').astype(np.int64)
         q1 = np.empty((len(Q), 3)); qx = np.empty((len(Q), 3)); q2 = np.empty((len(Q), 3))
         for i in range(len(Q)):
-            p = qn[i, 0]; f = np.arange(fo[p], fo[p + 1]); I = f[l2near(Q[i:i + 1], FS[f], K)]
+            p = next(u for u in qn[i] if fo[u + 1] > fo[u]); f = np.arange(fo[p], fo[p + 1]); I = f[l2near(Q[i:i + 1], FS[f], K)]   # nearest non-empty partition
             q1[i] = place(I, Q[i:i + 1], WF, FS, cKDTree(np.unique(WF[f], axis=0)) if len(f) > 1 else _G['tree'])[0]
             cols = np.concatenate([np.arange(fo[u], fo[u + 1]) for u in qn[i, :NEAR_PARTS]]); I = cols[l2near(Q[i:i + 1], FS[cols], K)]
             qx[i] = place(I, Q[i:i + 1], WF, FS, _G['tx'])[0]; q2[i] = place(I, Q[i:i + 1], W2, FS, _G['t2'])[0]
@@ -200,8 +200,8 @@ def run(s, idx, top, seed=0, table=None):
     rec['bytes'] = sum(p.stat().st_size for p in out.iterdir() if p.is_file())
     (out / 'done.json').write_text(json.dumps(rec, indent=1)); log('p2 done', json.dumps(rec)[:2000])
     for arm in ('N1', 'N1x', 'N2'):
-        m = sd('maps', s, f'{idx}.{top}.{arm}.s{seed}'); (m / 'layer.path').write_text(str(out / f'{arm}-layer.f32.npy'))
-        if s == 'wiki':
+        m = sd('maps', s, f'{idx}.{top}{ftag}.{arm}.s{seed}'); (m / 'layer.path').write_text(str(out / f'{arm}-layer.f32.npy'))
+        if s in ('wiki', 'laion'):
             os.symlink(out / f'{arm}-query.f32.npy', m / 'query.f32.npy') if not (m / 'query.f32.npy').exists() else None
 
 
@@ -216,13 +216,13 @@ def g1(s, idx, top):
     if (m / 'place.json').exists():
         print('done'); return
     sp = space(s); c = Cost(f'g1-{s}-{idx}-{top}'); C = np.load(d / 'centroids.f32.npy'); W = np.load(d / f'top-{top}.npy').astype(np.float64)
-    if s == 'wiki':
+    if s in ('wiki', 'laion'):
         V = np.load(WIKI / 'level20' / 'centroids.npy').astype(np.float32); I = np.load(WIKI / 'top15-20.i32.npy', mmap_mode='r')
     else:
         V = np.load(MONET / 'levels' / '18' / 'centroids.npy').astype(np.float32); I = np.load(MONET / 'top15-18.i32.npy', mmap_mode='r')
     Ip = np.concatenate([l2near(V[a:a + 8192], C, K) for a in range(0, len(V), 8192)]); WV = place(Ip, V, W, C, cKDTree(np.unique(W, axis=0))); np.save(m / 'fine-pos.f64.npy', WV)
     R = t3.place_all(I, lambda r: unit(sp.take(np.arange(int(r[0]), int(r[-1]) + 1))), WV, V, {}); assert R.shape == (sp.n, 3) and np.isfinite(R).all(); np.save(m / 'layer.f32.npy', R.astype(np.float32))
-    if s == 'wiki':
+    if s in ('wiki', 'laion'):
         Q = sp.queries(); Iq = np.concatenate([np.argsort(-(Q[a:a + 256] @ V.T), axis=1)[:, :K] for a in range(0, len(Q), 256)]).astype(np.int32)
         np.save(m / 'query.f32.npy', t3.place_all(Iq, lambda r: Q[r], WV, V, {}).astype(np.float32))
     (m / 'place.json').write_text(json.dumps(dict(space=s, arm='G1', fine=len(V), note='fine level and row ids from the ruler builds (read in place); queries by exact cosine top 15 over the fine level', **c.done(passes=1)), indent=1)); log('g1', s, idx, top)
@@ -256,7 +256,7 @@ def grow_place(s, prev, table='grow'):
     (out / 'done.json').write_text(json.dumps(rec, indent=1)); log('grow_place', rec)
     for arm in arms:
         m = sd('maps', s, f'{prev}.grown.{arm}'); (m / 'layer.path').write_text(str(out / f'{arm}-layer.f32.npy'))
-        if s == 'wiki':
+        if s in ('wiki', 'laion'):
             q = d0 / f'{arm}-query.f32.npy'
             if q.exists() and not (m / 'query.f32.npy').exists():
                 os.symlink(q, m / 'query.f32.npy')
@@ -314,15 +314,38 @@ def run3(s, idx, top, seed=0, table=None):
     for p, rows, I, rx, r2 in bimap(pool, _pass2, batches(ds, sp, A, inv, P), 3 * T):
         R[rows] = rx; seen += len(rows)
     pool.close(); pool.join(); assert seen == nt; R.flush(); del R; rec['pass2'] = c2.done(passes=1)
-    if s == 'wiki':
+    if s in ('wiki', 'laion'):
         Q = sp.queries(); qn = np.load(d / 'near15-query.u16.npy').astype(np.int64); FS = _G['FS']; fo = _G['fo']; q = np.empty((len(Q), 3))
         for i in range(len(Q)):
             cols = np.concatenate([np.arange(fo[u], fo[u + 1]) for u in qn[i, :NEAR_PARTS]]); I = cols[l2near(Q[i:i + 1], FS[cols], K)]; q[i] = place(I, Q[i:i + 1], _G['Wx'], FS, _G['tx'])[0]
         np.save(out / 'N3-query.f32.npy', q.astype(np.float32))
     (out / 'done.json').write_text(json.dumps(rec, indent=1)); log('p2 done n3', json.dumps(rec)[:1500])
     m = sd('maps', s, f'{idx}.{top}.N3.s{seed}'); (m / 'layer.path').write_text(str(out / 'N3-layer.f32.npy'))
-    if s == 'wiki' and not (m / 'query.f32.npy').exists():
+    if s in ('wiki', 'laion') and not (m / 'query.f32.npy').exists():
         os.symlink(out / 'N3-query.f32.npy', m / 'query.f32.npy')
+
+
+def finish_queries(s, idx, top, seed=0, pass1_s=None, pass2_s=None):
+    """Recovery after a run whose passes finished but whose query step failed (empty nearest partition): place the
+    queries from the saved levels and write done.json; pass timings come from the run's log (given as arguments)."""
+    from scipy.spatial import cKDTree
+    out = OUT / 'p2' / s / f'{idx}.{top}.s{int(seed)}'; d = OUT / 'idx' / s / idx; sp = space(s)
+    FS = np.load(out / 'fine.f32.npy'); fo = np.load(out / 'fine-offsets.i64.npy'); WF = np.load(out / 'fine-pos-N1.f64.npy'); W2 = np.load(out / 'fine-pos-N2.f64.npy')
+    C = np.load(d / 'centroids.f32.npy'); W = np.load(d / f'top-{top}.npy').astype(np.float64); tree = cKDTree(np.unique(W, axis=0)); tx = cKDTree(np.unique(WF, axis=0)); t2 = cKDTree(np.unique(W2, axis=0))
+    Q = sp.queries(); qn = np.load(d / 'near15-query.u16.npy').astype(np.int64); q1 = np.empty((len(Q), 3)); qx = np.empty((len(Q), 3)); q2 = np.empty((len(Q), 3))
+    for i in range(len(Q)):
+        p = next(u for u in qn[i] if fo[u + 1] > fo[u]); f = np.arange(fo[p], fo[p + 1]); I = f[l2near(Q[i:i + 1], FS[f], K)]
+        q1[i] = place(I, Q[i:i + 1], WF, FS, cKDTree(np.unique(WF[f], axis=0)) if len(f) > 1 else tree)[0]
+        cols = np.concatenate([np.arange(fo[u], fo[u + 1]) for u in qn[i, :NEAR_PARTS]]); I = cols[l2near(Q[i:i + 1], FS[cols], K)]
+        qx[i] = place(I, Q[i:i + 1], WF, FS, tx)[0]; q2[i] = place(I, Q[i:i + 1], W2, FS, t2)[0]
+    for arm, q in (('N1', q1), ('N1x', qx), ('N2', q2)):
+        np.save(out / f'{arm}-query.f32.npy', q.astype(np.float32))
+        m = sd('maps', s, f'{idx}.{top}.{arm}.s{int(seed)}'); (m / 'layer.path').write_text(str(out / f'{arm}-layer.f32.npy'))
+        if not (m / 'query.f32.npy').exists():
+            os.symlink(out / f'{arm}-query.f32.npy', m / 'query.f32.npy')
+    rec = dict(space=s, idx=idx, top=top, seed=int(seed), fine=len(FS), recovered=True, pass1=dict(wall_s=float(pass1_s) if pass1_s else None, passes=1), pass2=dict(wall_s=float(pass2_s) if pass2_s else None, passes=1),
+               note='queries placed by finish_queries after the run failed in its query step (a query whose nearest partition is empty); passes complete; pass timings from the log', bytes=sum(p.stat().st_size for p in out.iterdir() if p.is_file()))
+    (out / 'done.json').write_text(json.dumps(rec, indent=1)); log('finish_queries', rec)
 
 
 if __name__ == '__main__':

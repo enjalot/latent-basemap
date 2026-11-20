@@ -27,6 +27,8 @@ def truth(s, nq, subset=None):
     if subset == 'A':
         from common import halves
         A, _ = halves(sp.n); inA = np.zeros(sp.n, bool); inA[A] = True; full = np.asarray(sp.truth()[:nq]); T = np.array([r[inA[r]][:100] for r in full])
+    elif s == 'laion':
+        T = sp.gold()[:nq, :100]                      # the SISAP public gold standard (0-based)
     else:
         T = np.asarray(sp.truth()[:nq, :100])
     return sp, sp.queries()[:nq], T, sp.query_rows()
@@ -64,7 +66,7 @@ def lance(s, table, idxname, sweep, subset='', tag=''):
     elif sweep == 'pqshort':
         grid = [dict(nprobes=p, refine_factor=r) for p in (4, 16, 64) for r in (None, 20)]
     elif sweep == 'hnsw':
-        grid = [dict(nprobes=p, ef=e) for p in (1, 2, 4) for e in (40, 100, 300)]
+        grid = [dict(nprobes=1, ef=128), dict(nprobes=2, ef=128), dict(nprobes=4, ef=300)]   # ef >= k; each query reads a 1M-row HNSW partition (cold: ~1 to 2 s)
     else:
         raise KeyError(sweep)
     run_lance(ds, Q[:20], qr, 100, **grid[len(grid) // 2])          # warm the index cache once
@@ -96,7 +98,7 @@ def cent(s, kind, arg=''):
         for i, q in enumerate(Q):
             t = time.perf_counter()
             if route:
-                C, cn, fo_ = route; ps = np.argsort(-(2 * C @ q - cn))[:g['probes']]; cand = np.concatenate([np.arange(fo_[p], fo_[p + 1]) for p in ps]); sc = V[cand] @ q
+                C, cn, fo_ = route; ps = np.argsort(-(2 * C @ q - cn)); ps = ps[np.diff(fo_)[ps] > 0][:g['probes']]; cand = np.concatenate([np.arange(fo_[p], fo_[p + 1]) for p in ps]); sc = V[cand] @ q
                 top = cand[np.argsort(-sc)[:g['centroids']]]
             else:
                 sc = V @ q; top = np.argpartition(-sc, g['centroids'])[:g['centroids']]
