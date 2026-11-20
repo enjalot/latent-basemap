@@ -314,5 +314,18 @@ def exactcheck(s, nq=1000, batch=100):
     sd('p0'); (OUT / 'p0' / f'exactcheck-{s}.json').write_text(json.dumps(rec, indent=1)); np.save(OUT / 'p0' / f'exactcheck-{s}-rows.npy', got); log('exactcheck', rec)
 
 
+def meancent(s, idx='ivfpq_e32k'):
+    """Mean (not unit) vectors of each partition's rows under index `idx` (one pass over the vectors): our e-means
+    centroids rescaled to the radius Lance's own cosine centroids have, so PQ residuals carry no radial offset."""
+    sp = space(s); A = np.load(OUT / 'idx' / s / idx / 'assign.i32.npy'); P = len(np.load(OUT / 'idx' / s / idx / 'centroids.f32.npy')); c = Cost(f'meancent-{s}')
+    S = np.zeros((P, sp.dim)); cnt = np.bincount(A, minlength=P)
+    for a in range(0, sp.n, 1 << 20):
+        b = min(sp.n, a + (1 << 20)); X = unit(sp.take(np.arange(a, b))); L = A[a:b]; o = np.argsort(L, kind='stable'); u, st = np.unique(L[o], return_index=True)
+        S[u] += np.add.reduceat(X[o].astype(np.float64), st, axis=0)
+    C0 = np.load(OUT / 'idx' / s / idx / 'centroids.f32.npy'); M = np.where(cnt[:, None] > 0, S / np.maximum(cnt, 1)[:, None], C0 * 0.5).astype(np.float32)
+    np.save(OUT / 'idx' / s / idx / 'centroids-mean.npy', M); rec = dict(norm_median=float(np.median(np.linalg.norm(M, axis=1))), cos_to_unit_median=float(np.median((unit(M) * unit(C0)).sum(1))), **c.done(passes=1))
+    (OUT / 'idx' / s / idx / 'centroids-mean.json').write_text(json.dumps(rec, indent=1)); log('meancent', rec)
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])

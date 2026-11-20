@@ -57,7 +57,7 @@ def centroids(s, idx, p2):
     db = lancedb.connect(str(OUT / 'tables')); tb = db.create_table(f'{s}-centroids', t, mode='overwrite'); t0 = time.monotonic(); tb.create_index(metric='cosine', vector_column_name='vector'); ti = time.monotonic() - t0
     ds = lance.dataset(str(uri)); ds.create_scalar_index('level', 'BITMAP')
     nb = sum(p.stat().st_size for p in uri.rglob('*') if p.is_file())
-    rec = dict(space=s, rows=P + nf, partitions=P, fine=nf, bytes=nb, index_s=ti, index=ds.index_statistics(ds.describe_indices()[0].name)['segments'][0]['num_partitions'], **c.done())
+    rec = dict(space=s, rows=P + nf, partitions=P, fine=nf, bytes=nb, index_s=ti, index=[ds.index_statistics(i.name)['segments'][0]['num_partitions'] for i in ds.describe_indices() if 'vector' in list(i.field_names)][0], **c.done())
     (OUT / 'p3' / s / 'centroid-table.json').write_text(json.dumps(rec, indent=1, default=str)); log('centroids', rec)
 
 

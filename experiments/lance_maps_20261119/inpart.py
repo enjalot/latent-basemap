@@ -30,6 +30,11 @@ _G = {}
 def _init(cfg):
     """Worker initializer (spawned workers: no Lance state crosses a fork): arrays from files, trees rebuilt."""
     from scipy.spatial import cKDTree
+    try:
+        import faiss
+        faiss.omp_set_num_threads(1)          # one core per worker (faiss's OpenMP pool otherwise starts RULER_THREADS threads)
+    except ImportError:
+        pass
     _G.update(seed=cfg['seed'])
     C = np.load(cfg['C']); W = np.load(cfg['W']).astype(np.float64); _G.update(C=C, cn=(C ** 2).sum(1), W=W, tree=cKDTree(np.unique(W, axis=0)))
     if 'FS' in cfg:
@@ -99,6 +104,19 @@ def _pass2(job):
     return p, rows, I.astype(np.int32), Rx.astype(np.float32), R2.astype(np.float32)
 
 
+def bimap(pool, fn, it, depth):
+    """pool.imap with at most `depth` tasks in flight (imap_unordered drains the generator eagerly: N3's slower workers let
+    the whole table queue up in memory and the unit was OOM-killed at its 60 GB cap)."""
+    from collections import deque
+    pend = deque()
+    for item in it:
+        pend.append(pool.apply_async(fn, (item,)))
+        while len(pend) >= depth:
+            yield pend.popleft().get()
+    while pend:
+        yield pend.popleft().get()
+
+
 def batches(ds, sp, assign, inv, P, per=64):
     """(partition, rows, float16 vectors) for every partition, read with one Lance take per `per` partitions."""
     live = np.flatnonzero(assign >= 0); order = live[np.argsort(assign[live], kind='stable')]; st = np.r_[0, np.cumsum(np.bincount(assign[live], minlength=P))]
@@ -126,9 +144,9 @@ def run(s, idx, top, seed=0, table=None):
     T = int(os.environ.get('RULER_THREADS', '8')); cfg = dict(seed=seed, C=str(d / 'centroids.f32.npy'), W=str(d / f'top-{top}.npy')); _init(cfg)
     rec = dict(space=s, idx=idx, top=top, seed=seed, table=tname, partitions=P, rows=nt, fine_rows=FINE_ROWS, mid_rows=MID_ROWS, workers=T)
     # ---- pass 1
-    c1 = Cost(f'p2-pass1-{s}-{idx}'); pool = get_context('spawn').Pool(T, _init, (cfg,)); ds = lance.dataset(str(OUT / 'tables' / f'{tname}.lance'))
+    c1 = Cost(f'p2-pass1-{s}-{idx}'); pool = get_context('spawn').Pool(T, _init, (cfg,), maxtasksperchild=16); ds = lance.dataset(str(OUT / 'tables' / f'{tname}.lance'))
     Fs = [None] * P; Wfs = [None] * P; Ms = [None] * P; R1 = np.lib.format.open_memmap(out / 'N1-layer.f32.npy', 'w+', np.float32, (n, 3)); R1[:] = np.nan; seen = 0
-    for p, rows, F, Wf, Mi, Wr in pool.imap_unordered(_pass1, batches(ds, sp, A, inv, P), chunksize=1):
+    for p, rows, F, Wf, Mi, Wr in bimap(pool, _pass1, batches(ds, sp, A, inv, P), 3 * T):
         Fs[p] = F; Wfs[p] = Wf; Ms[p] = Mi; R1[rows] = Wr; seen += len(rows)
         if p % 512 == 0:
             log('pass1', s, p, P, seen, round(time.monotonic() - c1.t0), 's')
@@ -155,10 +173,10 @@ def run(s, idx, top, seed=0, table=None):
     c2 = Cost(f'p2-pass2-{s}-{idx}'); near = np.load(d / 'near15-vec.u16.npy', mmap_mode='r')
     np.save(out / 'fine-offsets.i64.npy', fo)
     cfg2 = dict(cfg, FS=str(out / 'fine.f32.npy'), fo=str(out / 'fine-offsets.i64.npy'), near=str(d / 'near15-vec.u16.npy'), Wx=str(out / 'fine-pos-N1.f64.npy'), W2=str(out / 'fine-pos-N2.f64.npy'))
-    _init(cfg2); pool = get_context('spawn').Pool(T, _init, (cfg2,)); ds = lance.dataset(str(OUT / 'tables' / f'{tname}.lance'))
+    _init(cfg2); pool = get_context('spawn').Pool(T, _init, (cfg2,), maxtasksperchild=16); ds = lance.dataset(str(OUT / 'tables' / f'{tname}.lance'))
     Rx = np.lib.format.open_memmap(out / 'N1x-layer.f32.npy', 'w+', np.float32, (n, 3)); R2 = np.lib.format.open_memmap(out / 'N2-layer.f32.npy', 'w+', np.float32, (n, 3)); Rx[:] = np.nan; R2[:] = np.nan
     Ix = np.lib.format.open_memmap(out / 'N1x-near15.i32.npy', 'w+', np.int32, (n, K)); Ix[:] = -1; seen = 0
-    for p, rows, I, rx, r2 in pool.imap_unordered(_pass2, batches(ds, sp, A, inv, P), chunksize=1):
+    for p, rows, I, rx, r2 in bimap(pool, _pass2, batches(ds, sp, A, inv, P), 3 * T):
         Ix[rows] = I; Rx[rows] = rx; R2[rows] = r2; seen += len(rows)
         if p % 512 == 0:
             log('pass2', s, p, P, seen, round(time.monotonic() - c2.t0), 's')
@@ -218,21 +236,25 @@ def grow_place(s, prev, table='grow'):
     d0 = OUT / 'p2' / s / prev; out = sd('p2', s, prev + '.grown'); idx = prev.split('.')[0]; d = OUT / 'idx' / s / idx
     if (out / 'done.json').exists():
         print('done'); return
-    sp = space(s); n = sp.n; c = Cost(f'p4-place-{s}-{prev}'); Lx = np.load(d0 / 'N1x-layer.f32.npy'); L2 = np.load(d0 / 'N2-layer.f32.npy')
+    n3 = '.n3.' in prev; arms = ('N3',) if n3 else ('N1x', 'N2')
+    sp = space(s); n = sp.n; c = Cost(f'p4-place-{s}-{prev}'); Lx = np.load(d0 / f'{arms[0]}-layer.f32.npy'); L2 = np.load(d0 / f'{arms[-1]}-layer.f32.npy')
     ds = lance.dataset(str(OUT / 'tables' / f'{s}-{table}.lance')); order = ds.to_table(columns=['row'])['row'].to_numpy(); inv = np.full(n, -1, np.int64); inv[order] = np.arange(len(order))
     new = order[~np.isfinite(Lx[order, 0])]; near = np.load(d / 'near15-vec.u16.npy', mmap_mode='r'); P = len(np.load(d / 'centroids.f32.npy'))
     lab = np.full(n, -1, np.int32); lab[new] = np.asarray(near[new][:, 0]).astype(np.int32)
     cfg = dict(seed=0, C=str(d / 'centroids.f32.npy'), W=str(d / 'top-umap-s0.npy') if (d / 'top-umap-s0.npy').exists() else str(next(d.glob('top-*.npy'))),
-               FS=str(d0 / 'fine.f32.npy'), fo=str(d0 / 'fine-offsets.i64.npy'), near=str(d / 'near15-vec.u16.npy'), Wx=str(d0 / 'fine-pos-N1.f64.npy'), W2=str(d0 / 'fine-pos-N2.f64.npy'))
-    T = int(os.environ.get('RULER_THREADS', '8')); pool = get_context('spawn').Pool(T, _init, (cfg,)); seen = 0; Ix = np.full((n, K), -1, np.int32)
-    for p, rows, I, rx, r2 in pool.imap_unordered(_pass2, batches(ds, sp, lab, inv, P), chunksize=1):
+               FS=str(d0 / ('level2.f32.npy' if n3 else 'fine.f32.npy')), fo=str(d0 / ('level2-offsets.i64.npy' if n3 else 'fine-offsets.i64.npy')), near=str(d / 'near15-vec.u16.npy'),
+               Wx=str(d0 / ('level2-pos.f64.npy' if n3 else 'fine-pos-N1.f64.npy')), W2=str(d0 / ('level2-pos.f64.npy' if n3 else 'fine-pos-N2.f64.npy')))
+    T = int(os.environ.get('RULER_THREADS', '8')); pool = get_context('spawn').Pool(T, _init, (cfg,), maxtasksperchild=16); seen = 0; Ix = np.full((n, K), -1, np.int32)
+    for p, rows, I, rx, r2 in bimap(pool, _pass2, batches(ds, sp, lab, inv, P), 3 * T):
         Lx[rows] = rx; L2[rows] = r2; Ix[rows] = I; seen += len(rows)
     pool.close(); pool.join(); assert seen == len(new) and np.isfinite(Lx[order]).all() and np.isfinite(L2[order]).all()
-    old = np.setdiff1d(order, new); L0 = np.load(d0 / 'N1x-layer.f32.npy', mmap_mode='r'); moved = int((np.asarray(L0[old]) != Lx[old]).any(1).sum())
-    np.save(out / 'N1x-layer.f32.npy', Lx); np.save(out / 'N2-layer.f32.npy', L2); np.save(out / 'N1x-near15-new.i32.npy', Ix[new]); np.save(out / 'new-rows.i64.npy', new)
+    old = np.setdiff1d(order, new); L0 = np.load(d0 / f'{arms[0]}-layer.f32.npy', mmap_mode='r'); moved = int((np.asarray(L0[old]) != Lx[old]).any(1).sum())
+    np.save(out / f'{arms[0]}-layer.f32.npy', Lx)
+    if not n3:
+        np.save(out / 'N2-layer.f32.npy', L2); np.save(out / 'N1x-near15-new.i32.npy', Ix[new]); np.save(out / 'new-rows.i64.npy', new)
     rec = dict(space=s, prev=prev, table=table, old_rows=int(len(old)), new_rows=int(len(new)), old_rows_moved=moved, **c.done(passes=0.5, note='one read of the new rows only'))
     (out / 'done.json').write_text(json.dumps(rec, indent=1)); log('grow_place', rec)
-    for arm in ('N1x', 'N2'):
+    for arm in arms:
         m = sd('maps', s, f'{prev}.grown.{arm}'); (m / 'layer.path').write_text(str(out / f'{arm}-layer.f32.npy'))
         if s == 'wiki':
             q = d0 / f'{arm}-query.f32.npy'
@@ -251,7 +273,7 @@ def _pass1_n3(job):
         X = unit(X); n = len(X); return p, [emeans(X, max(1, int(round(n / r))), seed + 11 * j) for j, r in enumerate(N3_ROWS)]
 
 
-def run3(s, idx, top, seed=0):
+def run3(s, idx, top, seed=0, table=None):
     """N3: three levels inside each partition at one per 1,280 / 160 / 40 rows (the working chain's ratios). Level 1 placed
     among its 15 nearest partition centroids, each finer level among its 15 nearest of the level above within the
     partition's 8 nearest partitions, rows as N1x (15 nearest finest across their 8 nearest partitions). Two passes."""
@@ -260,13 +282,14 @@ def run3(s, idx, top, seed=0):
     seed = int(seed); out = sd('p2', s, f'{idx}.{top}.n3.s{seed}'); d = OUT / 'idx' / s / idx
     if (out / 'done.json').exists():
         print('done'); return
+    tname = f'{s}-{table}' if table else s
     sp = space(s); A = np.load(d / 'assign.i32.npy'); C = np.load(d / 'centroids.f32.npy'); P = len(C); W = np.load(d / f'top-{top}.npy').astype(np.float64)
-    order = lance.dataset(str(OUT / 'tables' / f'{s}.lance')).to_table(columns=['row'])['row'].to_numpy(); n = sp.n; inv = np.full(n, -1, np.int64); inv[order] = np.arange(n)
+    order = lance.dataset(str(OUT / 'tables' / f'{tname}.lance')).to_table(columns=['row'])['row'].to_numpy(); n = sp.n; nt = len(order); inv = np.full(n, -1, np.int64); inv[order] = np.arange(nt)
     T = int(os.environ.get('RULER_THREADS', '8')); cfg = dict(seed=seed, C=str(d / 'centroids.f32.npy'), W=str(d / f'top-{top}.npy')); _init(cfg)
-    rec = dict(space=s, idx=idx, top=top, seed=seed, partitions=P, rows=n, levels_rows=N3_ROWS, workers=T)
-    c1 = Cost(f'p2-n3-pass1-{s}-{idx}'); pool = get_context('spawn').Pool(T, _init, (cfg,)); ds = lance.dataset(str(OUT / 'tables' / f'{s}.lance'))
+    rec = dict(space=s, idx=idx, top=top, seed=seed, table=tname, partitions=P, rows=nt, levels_rows=N3_ROWS, workers=T)
+    c1 = Cost(f'p2-n3-pass1-{s}-{idx}'); pool = get_context('spawn').Pool(T, _init, (cfg,), maxtasksperchild=16); ds = lance.dataset(str(OUT / 'tables' / f'{tname}.lance'))
     Ls = [[np.zeros((0, sp.dim), np.float32)] * P for _ in N3_ROWS]
-    for p, lv in pool.imap_unordered(_pass1_n3, batches(ds, sp, A, inv, P), chunksize=1):
+    for p, lv in bimap(pool, _pass1_n3, batches(ds, sp, A, inv, P), 3 * T):
         for j in range(len(N3_ROWS)):
             Ls[j][p] = lv[j]
     pool.close(); pool.join(); rec['pass1'] = c1.done(passes=1)
@@ -286,11 +309,11 @@ def run3(s, idx, top, seed=0):
         np.save(out / f'level{j}.f32.npy', V); np.save(out / f'level{j}-offsets.i64.npy', o); np.save(out / f'level{j}-pos.f64.npy', Wj); prevW, prevV, prevo = Wj, V, o
     rec['between'] = cb.done(passes=0); rec['centroids'] = [int(len(np.load(out / f'level{j}.f32.npy', mmap_mode='r'))) for j in range(len(N3_ROWS))]
     jl = len(N3_ROWS) - 1; cfg2 = dict(cfg, FS=str(out / f'level{jl}.f32.npy'), fo=str(out / f'level{jl}-offsets.i64.npy'), near=str(d / 'near15-vec.u16.npy'), Wx=str(out / f'level{jl}-pos.f64.npy'), W2=str(out / f'level{jl}-pos.f64.npy'))
-    _init(cfg2); c2 = Cost(f'p2-n3-pass2-{s}-{idx}'); pool = get_context('spawn').Pool(T, _init, (cfg2,)); ds = lance.dataset(str(OUT / 'tables' / f'{s}.lance'))
-    R = np.lib.format.open_memmap(out / 'N3-layer.f32.npy', 'w+', np.float32, (n, 3)); seen = 0
-    for p, rows, I, rx, r2 in pool.imap_unordered(_pass2, batches(ds, sp, A, inv, P), chunksize=1):
+    _init(cfg2); c2 = Cost(f'p2-n3-pass2-{s}-{idx}'); pool = get_context('spawn').Pool(T, _init, (cfg2,), maxtasksperchild=16); ds = lance.dataset(str(OUT / 'tables' / f'{tname}.lance'))
+    R = np.lib.format.open_memmap(out / 'N3-layer.f32.npy', 'w+', np.float32, (n, 3)); R[:] = np.nan; seen = 0
+    for p, rows, I, rx, r2 in bimap(pool, _pass2, batches(ds, sp, A, inv, P), 3 * T):
         R[rows] = rx; seen += len(rows)
-    pool.close(); pool.join(); assert seen == n; R.flush(); del R; rec['pass2'] = c2.done(passes=1)
+    pool.close(); pool.join(); assert seen == nt; R.flush(); del R; rec['pass2'] = c2.done(passes=1)
     if s == 'wiki':
         Q = sp.queries(); qn = np.load(d / 'near15-query.u16.npy').astype(np.int64); FS = _G['FS']; fo = _G['fo']; q = np.empty((len(Q), 3))
         for i in range(len(Q)):

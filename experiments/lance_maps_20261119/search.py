@@ -73,7 +73,7 @@ def lance(s, table, idxname, sweep, subset='', tag=''):
         r = dict(config=g, recall10=recall(got, T, 10), recall100=recall(got, T, 100), latency_ms_mean=1000 * float(lat.mean()), latency_ms_p95=1000 * float(np.quantile(lat, .95)),
                  bytes_read_mean=float(br.mean()), iops_mean=float(io.mean()), reranked=(100 * g['refine_factor'] if g.get('refine_factor') else 0))
         res.append(r); log('p5', s, table, idxname, json.dumps(r))
-    rec = dict(space=s, table=table, index=idxname, partitions=P, queries=NQS, threads=os.environ.get('LANCE_CPU_THREADS'), results=res, **c.done())
+    rec = dict(space=s, table=table, index=idxname, partitions=P, queries=NQS, results=res, **c.done())
     sd('p5', s); (OUT / 'p5' / s / f'lance-{table}-{idxname}{tag}.json').write_text(json.dumps(rec, indent=1))
 
 

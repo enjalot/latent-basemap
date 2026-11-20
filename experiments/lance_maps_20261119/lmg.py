@@ -201,10 +201,10 @@ def scoresub(s, m, subset):
                 for j in range(len(d)):
                     if qs[q0 + j] >= 0:
                         d[j, int(qs[q0 + j])] = float('inf')
-            v, i = torch.topk(d, K, dim=1, largest=False); del d
+            v, i = torch.topk(d, max(K, max(KS)), dim=1, largest=False); del d
             for j in range(len(i)):
                 t = pos[np.asarray(true[q0 + j])]; t = t[t >= 0][:K]; kq[q0 + j] = len(t); tb = torch.from_numpy(t).cuda()
-                hit = torch.isin(i[j], tb); cs = torch.cumsum(hit.float(), 0); wide[q0 + j] = [float(cs[k - 1]) / k for k in KS]; r01[q0 + j] = float(cs[len(t) - 1]) / len(t)
+                hit = torch.isin(i[j], tb); cs = torch.cumsum(hit.float(), 0); wide[q0 + j] = [float(cs[k - 1]) / k for k in KS]; r01[q0 + j] = float(cs[K - 1]) / len(t)
                 b15[q0 + j] = float(torch.isin(i[j, :15], tb[:15]).float().mean())
         sec = time.monotonic() - t0
     finally:
