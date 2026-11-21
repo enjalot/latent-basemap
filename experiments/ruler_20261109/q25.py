@@ -255,4 +255,6 @@ def oa_levels(name, posfile, nq=4096):
 
 
 if __name__ == '__main__':
+    if (Q / 'PAUSE').exists():   # owner pause, 2026-11-21: queued steps exit at once; remove q25/PAUSE to resume
+        sys.exit('PAUSED: ' + str(Q / 'PAUSE'))
     globals()[sys.argv[1]](*sys.argv[2:])

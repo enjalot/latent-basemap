@@ -249,4 +249,6 @@ def check_umap0(s):
 
 
 if __name__ == '__main__':
+    if (Q / 'PAUSE').exists():   # owner pause, 2026-11-21: any queued step exits at once so a lane stops after its current step
+        sys.exit('PAUSED: ' + str(Q / 'PAUSE'))
     globals()[sys.argv[1]](*sys.argv[2:])
