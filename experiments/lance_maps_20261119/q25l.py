@@ -215,5 +215,38 @@ def b3eval(s, updates=100000):
     (tg / 'b3.json').write_text(json.dumps(rec, indent=1)); log('b3eval', rec)
 
 
+# ---------------------------------------------------------------- seeds of the partition-level tops (owner, 2026-11-21)
+def netseed(s, seed):
+    """P1's net-c100 on the 32,768 partition centroids (maps.net: T2's recipe, 100,000 updates, own 15-NN graph, same
+    graph files) with another seed; positions -> idx/<s>/ivfpq_e32k/top-net-s<seed>.npy."""
+    from experiments.ruler_20261109 import t2
+    seed = int(seed); d = OUT / 'idx' / s / IDX; p = d / f'top-net-s{seed}.npy'
+    if p.exists():
+        print('done'); return
+    tp = d / 'netc' / s / 'train.f32.npy'; t2.T2 = d / 'netc'; t2.WIDTH = 2048; t2.tpath = lambda ds: tp; t2.DIM[s] = space(s).dim; n = 32768
+    t2.graph(s, n); t = time.monotonic(); t2.fit(s, n, updates=100000, seed=seed)
+    fd = d / 'netc' / s / 'fits' / t2.fname(s, n, 100000, seed); el = json.loads((fd / 'fit.json').read_text())['elapsed_seconds']; qledger(f'netc-{s}-s{seed}', el, f'lease-held; lane wall {time.monotonic() - t:.0f} s')
+    import torch
+    from basemap.coarse.models import global_checkpoint
+    torch.set_num_threads(12); m = global_checkpoint(fd / 'model-u100000.pt', 'cpu')[0]; np.save(p, project(m, np.load(tp)))
+
+
+def topmap(s, top):
+    """N1x under a given partition-level top (idx/<s>/ivfpq_e32k/top-<top>.npy): fine centroids placed among their 15
+    nearest partitions (the recipe's chain step), rows from their saved fine ids. top=umap-s0 must reproduce P2's layer."""
+    import inpart
+    from scipy.spatial import cKDTree
+    C = np.load(OUT / 'idx' / s / IDX / 'centroids.f32.npy'); Wt = np.load(OUT / 'idx' / s / IDX / f'top-{top}.npy').astype(np.float64); FS = np.load(P2[s] / 'fine.f32.npy')
+    Ip = np.concatenate([inpart.l2near(FS[a:a + 8192], C, 15) for a in range(0, len(FS), 8192)]); W = inpart.place(Ip, FS, Wt, C, cKDTree(np.unique(Wt, axis=0)))
+    np.save(Q / ds_of(s) / f'fine-pos-{top}.npy', W); I = np.load(P2[s] / 'N1x-near15.i32.npy', mmap_mode='r'); qI = query_ids(s) if s == 'wiki' else None
+    _layer(s, f'{IDX}.{top}.N1x', W, FS, _I32(I), f'N1x under the partition top {top}', qI)
+
+
+def check_umap0(s):
+    """Proof of topmap: with the UMAP s0 top it must reproduce P2's N1x layer (positions of the fine level and rows)."""
+    a = np.load(Q / ds_of(s) / 'fine-pos-umap-s0.npy'); b = np.load(P2[s] / 'fine-pos-N1.f64.npy'); la = np.load(OUT / 'maps' / s / f'{IDX}.umap-s0.N1x' / 'layer.f32.npy', mmap_mode='r'); lb = np.load(P2[s] / 'N1x-layer.f32.npy', mmap_mode='r')
+    r = np.random.default_rng(1).choice(len(la), 200000, replace=False); log('check_umap0', s, 'fine max diff', float(np.abs(a - b).max()), 'rows max diff', float(np.abs(np.asarray(la[np.sort(r)]) - np.asarray(lb[np.sort(r)])).max()))
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])

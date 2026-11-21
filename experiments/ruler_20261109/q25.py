@@ -121,5 +121,138 @@ def pilot():
     graph(s, n); fit(s, 2000, n); top(s, 2000, n)
 
 
+# ---------------------------------------------------------------- A5: OpenAlex 18.27M on Q19's build
+QO = Q / 'openalex'
+Q19 = ROOT / 'i' / 'q19'
+
+
+def oa_prep():
+    """Training rows = Q19's 2^20 centroids (T2's e-means), and a q25/openalex folder holding read-only links to Q19's
+    rows, saved top-15 ids, context, labels and pq32 codebook, so q19's own place / queries / score / wide run unchanged
+    with Q25's centroid positions as the world."""
+    from experiments.ruler_20261109 import q19
+    QO.mkdir(parents=True, exist_ok=True)
+    for f in ('rows.i64.npy', 'top15-k20.i32.npy', 'context.npz', 'labels.npz', 'pq32.faiss', 'truth-stream.npz', 'search.json'):
+        if not (QO / f).exists():
+            os.symlink(Q19 / f, QO / f)
+    tp = QO / 'train.f32.npy'
+    if not tp.exists():
+        V = q19.V().astype(np.float32); assert V.shape == (1048576, 768) and np.isfinite(V).all(); np.save(tp, V)
+    log('oa_prep', len(np.load(tp, mmap_mode='r')))
+
+
+def _t2oa():
+    from experiments.ruler_20261109 import t2
+    ds = 'openalex20'; t2.T2 = Q / 't2'; t2.WIDTH = 2048; t2.tpath = lambda d: QO / 'train.f32.npy'; t2.DIM[ds] = 768
+    return t2, ds
+
+
+def oa_graph():
+    t2, ds = _t2oa(); t2.graph(ds, 1048576); fr = json.loads((t2.T2 / ds / 'graph-n1048576' / 'fuzzy.json').read_text()); ledger(f'graph-{ds}', fr.get('knn_gpu_seconds', 0), f'{fr["edge_count"]} edges')
+
+
+def oa_fit(updates=FULLU):
+    t2, ds = _t2oa(); t = time.monotonic(); t2.fit(ds, 1048576, updates=int(updates)); fj = t2.T2 / ds / 'fits' / t2.fname(ds, 1048576, int(updates)) / 'fit.json'
+    ledger(f'fit-{ds}-u{updates}', json.loads(fj.read_text())['elapsed_seconds'] if fj.exists() else time.monotonic() - t, f'lease-held; lane wall {time.monotonic() - t:.0f} s')
+
+
+def oa_run():
+    """World = Q25 positions of the 2^20 centroids; then Q19's queries_place (exact and d50), place, score d50, wide d50."""
+    import torch
+    from basemap.coarse.models import global_checkpoint, forward_global
+    from experiments.ruler_20261109 import q19
+    t2, ds = _t2oa(); X = np.load(QO / 'train.f32.npy', mmap_mode='r'); m = global_checkpoint(t2.T2 / ds / 'fits' / t2.fname(ds, 1048576) / f'model-u{FULLU}.pt', 'cpu')[0]
+    if not (QO / 'world-k20.npy').exists():
+        torch.set_num_threads(12); W = np.concatenate([forward_global(m, np.asarray(X[a:a + 65536], np.float32)) for a in range(0, len(X), 65536)]).astype(np.float64)
+        assert np.isfinite(W).all() and W.shape == (1048576, 3); np.save(QO / 'world-k20.npy', W)
+    q19.OUT = QO; q19.KS = (15, 100, 400, 2000, 10000); t = time.monotonic(); q19.queries_place(); q19.place(); q19.score('d50'); q19.wide('d50'); log('oa_run', time.monotonic() - t)
+
+
+# ---------------------------------------------------------------- A5b: OpenAlex chain c20-18-15 (Q22), N6 top
+QC = Q / 'openalex-chain'
+OA18 = ROOT / 'g' / 't2' / 'openalex' / 'emeans-k262144-n6000000' / 'centroids.npy'
+
+
+def oa_fit15():
+    """emeans env, GPU: spherical e-means 2^15 on 2M of T2's 6M OpenAlex training rows (the rows the 2^18 and 2^20 levels
+    were fitted on), 5 epochs as T2's levels; q25/openalex-chain/level15.npy."""
+    import torch
+    from faiss.contrib.e_means import Emeans
+    QC.mkdir(parents=True, exist_ok=True); p = QC / 'level15.npy'
+    if p.exists():
+        print('done'); return
+    X = np.load(ROOT / 'g' / 't2' / 'openalex' / 'train6m.f16.npy', mmap_mode='r'); from experiments.ruler_20261109 import t2
+    g = t2.lease('q25-oa-fit15'); t = time.monotonic()
+    try:
+        sel = np.sort(np.random.default_rng(20261121).choice(len(X), 2000000, replace=False))  # 2M of the 6M (6.1 GB float32 on the GPU, under the cap)
+        Xt = torch.from_numpy(np.asarray(X[sel], np.float32)).cuda(); Xt /= Xt.norm(dim=1, keepdim=True); em = Emeans(768, 32768, nepochs=5, seed=20261121, spherical=True); C, _ = em.train(Xt); torch.cuda.synchronize(); sec = time.monotonic() - t
+    finally:
+        g.release()
+    C = C.float().cpu().numpy(); C /= np.linalg.norm(C, axis=1, keepdims=True); assert np.isfinite(C).all() and C.shape == (32768, 768); np.save(p, C); ledger('emeans-openalex-2^15', sec, '6M training rows, 5 epochs')
+
+
+def oa_world():
+    """Chain world: N6 positions of the 2^15 centroids; 2^18 among their 15 nearest 2^15; 2^20 among their 15 nearest 2^18
+    (j1.step_place, radius 0.45). Parents = exact cosine top 30 (GPU, under the lease)."""
+    import torch
+    from basemap.coarse.models import global_checkpoint, forward_global
+    from experiments.ruler_20261109 import j1, q19, t2
+    p = QC / 'world-k20.npy'
+    if p.exists():
+        print('done'); return
+    unitf = lambda x: (lambda y: y / np.linalg.norm(y, axis=1, keepdims=True))(np.asarray(x, np.float32))
+    C15 = np.load(QC / 'level15.npy'); C18 = unitf(np.load(OA18)); C20 = q19.V()
+    g = t2.lease('q25-oa-parents'); t = time.monotonic()
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = False
+        def knn(A, B, k):
+            Bt = torch.from_numpy(B).cuda(); out = np.concatenate([torch.topk(torch.from_numpy(A[a:a + 4096]).cuda() @ Bt.T, k, dim=1).indices.int().cpu().numpy() for a in range(0, len(A), 4096)]); del Bt; torch.cuda.empty_cache(); return out
+        par18 = knn(C18, C15, 30); par20 = knn(C20, C18, 30); sec = time.monotonic() - t
+    finally:
+        g.release()
+    ledger('parents-openalex-chain', sec); np.save(QC / 'par-18-15.i32.npy', par18); np.save(QC / 'par-20-18.i32.npy', par20)
+    torch.set_num_threads(12); net, _ = global_checkpoint(q19.MODEL, 'cpu'); W15 = np.concatenate([forward_global(net, C15[a:a + 65536]) for a in range(0, len(C15), 65536)]).astype(np.float64)
+    W18 = j1.step_place(C18, C15, W15, par18, .45, 15); W20 = j1.step_place(C20, C18, W18, par20, .45, 15); assert np.isfinite(W20).all() and W20.shape == (1048576, 3)
+    np.savez(QC / 'world.npz', l15=W15, l18=W18, l20=W20); np.save(p, W20); log('oa_world', W20.std(0))
+
+
+def _oa_links(d):
+    d.mkdir(parents=True, exist_ok=True)
+    for f in ('rows.i64.npy', 'top15-k20.i32.npy', 'context.npz', 'labels.npz', 'pq32.faiss', 'truth-stream.npz', 'search.json'):
+        if not (d / f).exists():
+            os.symlink(Q19 / f, d / f)
+
+
+def oa_chain_run():
+    from experiments.ruler_20261109 import q19
+    _oa_links(QC); q19.OUT = QC; q19.KS = (15, 100, 400, 2000, 10000); t = time.monotonic(); q19.queries_place(); q19.place(); q19.score('d50'); q19.wide('d50'); log('oa_chain_run', time.monotonic() - t)
+
+
+def oa_wide_refs():
+    """Q19's own maps (flat 2^20 under N6 with d50 queries, and the network alone) at 10,000 too, written beside ours."""
+    from experiments.ruler_20261109 import q19
+    d = Q / 'openalex-q19'; _oa_links(d)
+    for f in ('query-d50.npy', 'layer-k20.f32.npy', 'query-network.npy', 'network.f32.npy'):
+        if not (d / f).exists():
+            os.symlink(Q19 / f, d / f)
+    q19.OUT = d; q19.KS = (15, 100, 400, 2000, 10000); q19.wide('d50'); q19.wide('network')
+
+
+def oa_levels(name, posfile, nq=4096):
+    """Per-level error of the 2^20 level under given positions (j1.levels' measure)."""
+    from scipy.spatial import cKDTree
+    from experiments.ruler_20261109 import q19
+    p = Q / 'openalex' / f'levels-{name}.json'
+    if p.exists():
+        print('done'); return
+    V = q19.V(); W = np.load(posfile); n = len(V); rng = np.random.default_rng(20); qs = np.sort(rng.choice(n, nq, replace=False)); ks = [15, 100, 400, 2000]
+    _, I = cKDTree(W).query(W[qs], k=max(ks) + 1, workers=12); I = I[:, 1:]; n01 = int(n * .001); n1 = int(n * .01); t01 = np.empty(nq); t1 = np.empty(nq); si = np.empty(I.shape, np.float32)
+    for a in range(0, nq, 256):
+        sm = V[qs[a:a + 256]] @ V.T; sm[np.arange(len(sm)), qs[a:a + 256]] = -9
+        t01[a:a + 256] = np.partition(sm, -n01, axis=1)[:, -n01]; t1[a:a + 256] = np.partition(sm, -n1, axis=1)[:, -n1]; si[a:a + 256] = np.take_along_axis(sm, I[a:a + 256], 1)
+    rec = {f'top01_k{k}': 100 * float((si[:, :k] >= t01[:, None]).mean()) for k in ks} | {f'top1_k{k}': 100 * float((si[:, :k] >= t1[:, None]).mean()) for k in ks} | dict(positions=str(posfile))
+    p.write_text(json.dumps(rec, indent=1)); log('oa_levels', name, rec)
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])
