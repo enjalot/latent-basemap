@@ -11,8 +11,8 @@ while read -r line; do
   [ -z "$line" ] && continue; case "$line" in \#*) continue;; esac
   while :; do
     l=$(cut -d' ' -f1 /proc/loadavg)
-    if awk "BEGIN{exit !($l <= 24)}"; then break; fi
-    echo "$(date -u +%FT%TZ) load $l > 24, waiting"; sleep 60
+    if awk "BEGIN{exit !($l <= 28)}"; then break; fi
+    echo "$(date -u +%FT%TZ) load $l > 28, waiting"; sleep 60
   done
   flock -s "$LOCK" true
   avail=$(df -BG --output=avail /data2 | tail -1 | tr -d ' G')

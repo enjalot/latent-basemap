@@ -77,20 +77,22 @@ class Locked:
             fcntl.flock(self.f, fcntl.LOCK_UN); self.f.close()
 
 
-def clean_window(fn, tries=40, wait=90):
-    """Run fn() holding timed.lock with other processes under 1 core for 3 s before and after; retry otherwise."""
-    for k in range(tries):
+def clean_windows(fn, reps, patience=300, wait=60):
+    """Run fn() `reps` times in one hold of timed.lock, with other processes' CPU measured over 3 s before and after each.
+    Waits up to `patience` s for a hold where the background is under 1 core; after that, runs at the next hold anyway (flagged)."""
+    t0 = time.monotonic()
+    while True:
         with Locked():
-            b0 = background()
-            if b0 < 1:
-                res = fn(); b1 = background()
-                if b1 < 1:
-                    return res, b0, b1
-                print(f'dirty after ({b1:.2f} cores), retry', flush=True)
-            else:
-                print(f'background {b0:.2f} cores, waiting', flush=True)
+            b0 = background(); late = time.monotonic() - t0 > patience
+            if b0 < 1 or late:
+                out = []
+                for k in range(int(reps)):
+                    bb = background() if k else b0; res = fn(); ba = background()
+                    out.append((res, bb, ba, bool(bb < 1 and ba < 1)))
+                    print(f'rep {k} background {bb:.2f}/{ba:.2f} clean={bb < 1 and ba < 1}', flush=True)
+                return out, late
+            print(f'background {b0:.2f} cores, waiting', flush=True)
         time.sleep(wait)
-    raise RuntimeError('no clean window')
 
 
 # ---------------------------------------------------------------- inputs
@@ -203,10 +205,8 @@ def latency(ds, n=1000, reps=1, tag='check'):
         if tag == 'check':
             res['runs'] = [dict(arms=one(), background_before=None)]
         else:
-            res['runs'] = []
-            for k in range(int(reps)):
-                o, b0, b1 = clean_window(one); res['runs'].append(dict(arms=o, background_before=b0, background_after=b1, utc=time.strftime('%FT%TZ', time.gmtime())))
-                print('latency rep', k, ds, {a: round(v['p95_ms'], 3) for a, v in o.items()}, round(b0, 2), round(b1, 2), flush=True)
+            out, late = clean_windows(one, reps); res['ran_after_patience'] = late
+            res['runs'] = [dict(arms=o, background_before=b0, background_after=b1, clean=c) for o, b0, b1, c in out]
     res.update(n=n, ds=ds, batch=1, threads=1, includes='prep (15-anchor Gram + cosines from the stored vectors) and the arm; excludes the anchor search, identical for every arm')
     p = OUT / 'timing' / f'latency-{tag}-{ds}.json'; p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(res, indent=1))
     for a in names:
@@ -396,11 +396,11 @@ def offline(ds, reps=3, rows=409600, tag=''):
             bar.wait(); t = time.monotonic(); bar.wait(); wall[n] = time.monotonic() - t
         cpus = [q.get() for _ in ps]; [p.join() for p in ps]
         return dict(wall_s=wall, cpu_s={k: sum(c[k] for c in cpus) for k in wall})
-    for k in range(int(reps)):
-        o, b0, b1 = clean_window(one); o.update(background_before=b0, background_after=b1, utc=time.strftime('%FT%TZ', time.gmtime())); res.append(o)
-        print('offline rep', k, ds, {n: round(v, 2) for n, v in o['cpu_s'].items()}, round(b0, 2), round(b1, 2), flush=True)
+    out, late = clean_windows(one, reps)
+    for o, b0, b1, c in out:
+        o.update(background_before=b0, background_after=b1, clean=c); res.append(o); print('offline', ds, {n: round(v, 2) for n, v in o['cpu_s'].items()}, flush=True)
     p = OUT / 'timing' / f'offline{tag}-{ds}.json'; p.parent.mkdir(exist_ok=True)
-    p.write_text(json.dumps(dict(ds=ds, rows=rows, workers=THREADS, scale_to_4m=N / rows, runs=res, includes='prep = reference vector read + 15-anchor Gram + cosines (shared by every arm); arm = the placer alone'), indent=1))
+    p.write_text(json.dumps(dict(ds=ds, rows=rows, workers=THREADS, scale_to_4m=N / rows, runs=res, ran_after_patience=late, utc=time.strftime('%FT%TZ', time.gmtime()), includes='prep = reference vector read + 15-anchor Gram + cosines (shared by every arm); arm = the placer alone'), indent=1))
 
 
 # ---------------------------------------------------------------- report
@@ -421,13 +421,16 @@ def boot(a, b, reps=1000, seed=20261121, den=None):
 
 def _timing(ds):
     o = OUT / 'timing'; t = {}
-    p = o / f'offline-{ds}.json'
+    p = o / f'offline-r2-{ds}.json'   # a repeat taken at a quieter point, where one exists
+    p = p if p.exists() else o / f'offline-{ds}.json'
     if p.exists():
+        t['_offline_file'] = p.name
         z = json.loads(p.read_text()); sc = z['scale_to_4m']
         for k in z['runs'][0]['cpu_s']:
             c = [r['cpu_s'][k] * sc for r in z['runs']]; w = [r['wall_s'][k] * sc for r in z['runs']]
             t.setdefault(k, {}).update(offline_cpu_s_4m=float(np.median(c)), offline_cpu_spread=[float(min(c)), float(max(c))], offline_wall_s_4m=float(np.median(w)), offline_wall_spread=[float(min(w)), float(max(w))])
         t['_background'] = [[r['background_before'], r['background_after']] for r in z['runs']]
+        t['prep_wall'] = {'offline_wall_s_4m': t['prep']['offline_wall_s_4m']}
     p = o / f'latency-clean-{ds}.json'
     if p.exists():
         z = json.loads(p.read_text())
@@ -467,7 +470,7 @@ def report():
             if 'offline_cpu_s_4m' in tim.get('prep', {}) and 'offline_cpu_s_4m' in r['timing']:
                 r['timing']['offline_total_cpu_s_4m'] = tim['prep']['offline_cpu_s_4m'] + r['timing']['offline_cpu_s_4m']
             rows[arm] = r
-        m = rows['ms10']; rep[ds] = dict(rows=rows, timing_background=tim.get('_background'), latency_background=tim.get('_latency_background'),
+        m = rows['ms10']; rep[ds] = dict(rows=rows, timing_background=tim.get('_background'), offline_file=tim.get('_offline_file'), latency_background=tim.get('_latency_background'),
                                          stage0={k: dict(ours=m[k], t3=T3REF[ds][k], diff=m[k] - T3REF[ds][k]) for k in T3REF[ds]}, prep=tim.get('prep'))
     # promotion bar (plan, Stage 2)
     bar = {}
