@@ -27,5 +27,36 @@ def table(s, arms):
     print('\n'.join(rows)); (ROOT / 'q25' / s / 'table.json').write_text(json.dumps(out, indent=1))
 
 
+OA = {'chain c20-18-15 (N6 top)': 'openalex-chain', 'flat 2^20 under the row network (Q19)': 'openalex-q19', 'network alone (Q19)': 'openalex-q19:network',
+      'Q25: flat 2^20 under the 2^20-centroid network': 'openalex'}
+OCOL = [f'w{k}' for k in KS] + ['R0.1%', 'R1%', 'B15'] + [f'agree_{lv}_{k}' for lv in ('field', 'subfield', 'topic') for k in (15, 250, 2000)]
+
+
+def oa_load(d):
+    d, m = (d.split(':') + ['d50'])[:2]; D = ROOT / 'q25' / d
+    z = np.load((ROOT / 'i' / 'q19' if d == 'openalex-q19' else D) / 'per-query' / m / 'full.npz')   # Q19's own per-query scores
+    w = np.load(D / f'wide-{m}.npz'); v = {f'w{k}': 100 * w[f'top01_k{k}'] for k in KS}; v.update({c: 100 * z[c] for c in OCOL[5:]}); return v
+
+
+def _pboot(a, b):   # topic agreement is NaN on the 15 queries without labels
+    x = a - b; return boot(x[np.isfinite(x)])
+
+
+def oa():
+    """OpenAlex 18.27M: wider score (top 0.1% share at k), shares R0.1% / R1%, B15, topic agreement at 15 / 250 / 2,000 per
+    level; Q25 paired against the chain, the flat file and the network (4,096 dev queries, 2,000 resamples)."""
+    V = {n: oa_load(d) for n, d in OA.items()}; out = {}; q = V['Q25: flat 2^20 under the 2^20-centroid network']
+    hdr = ['15', '100', '400', '2,000', '10,000', 'share 0.1%', 'share 1%', 'B15'] + [f'{lv[:3]} {k}' for lv in ('field', 'subfield', 'topic') for k in (15, 250, 2000)]
+    rows = ['| Map | ' + ' | '.join(hdr) + ' |', '| --- |' + ' ---: |' * len(hdr)]
+    for n, v in V.items():
+        out[n] = {c: float(np.nanmean(v[c])) for c in OCOL}; rows.append(f'| {n} | ' + ' | '.join(f'{out[n][c]:.1f}' for c in OCOL) + ' |')
+    for n in list(OA)[:3]:
+        d = {c: _pboot(q[c], V[n][c]) for c in OCOL}; out[f'Q25 - {n}'] = d
+        rows.append(f'| &nbsp; Q25 − {n.split(" (")[0]} | ' + ' | '.join(f'{d[c][0]:+.1f} ± {d[c][1]:.1f}' for c in OCOL) + ' |')
+    d = {c: _pboot(V['chain c20-18-15 (N6 top)'][c], V['flat 2^20 under the row network (Q19)'][c]) for c in OCOL}; out['chain - flat'] = d
+    rows.append('| &nbsp; chain − flat (Q19) | ' + ' | '.join(f'{d[c][0]:+.1f} ± {d[c][1]:.1f}' for c in OCOL) + ' |')
+    print('\n'.join(rows)); (ROOT / 'q25' / 'openalex' / 'table.json').write_text(json.dumps(out, indent=1))
+
+
 if __name__ == '__main__':
     globals()[sys.argv[1]](*sys.argv[2:])

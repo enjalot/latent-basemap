@@ -161,7 +161,7 @@ def oa_run():
     import torch
     from basemap.coarse.models import global_checkpoint, forward_global
     from experiments.ruler_20261109 import q19
-    t2, ds = _t2oa(); X = np.load(QO / 'train.f32.npy', mmap_mode='r'); m = global_checkpoint(t2.T2 / ds / 'fits' / t2.fname(ds, 1048576) / f'model-u{FULLU}.pt', 'cpu')[0]
+    _cap_workers(); t2, ds = _t2oa(); X = np.load(QO / 'train.f32.npy', mmap_mode='r'); m = global_checkpoint(t2.T2 / ds / 'fits' / t2.fname(ds, 1048576) / f'model-u{FULLU}.pt', 'cpu')[0]
     if not (QO / 'world-k20.npy').exists():
         torch.set_num_threads(12); W = np.concatenate([forward_global(m, np.asarray(X[a:a + 65536], np.float32)) for a in range(0, len(X), 65536)]).astype(np.float64)
         assert np.isfinite(W).all() and W.shape == (1048576, 3); np.save(QO / 'world-k20.npy', W)
@@ -223,15 +223,27 @@ def _oa_links(d):
             os.symlink(Q19 / f, d / f)
 
 
+def _cap_workers(n=12):
+    """q19.wide queries its cKDTree with workers=16; the sharing rule caps CPU at 12 threads."""
+    import scipy.spatial as ss
+    if getattr(ss.cKDTree, '_q25cap', False):
+        return
+    class K(ss.cKDTree):
+        _q25cap = True
+        def query(self, *a, workers=1, **k):
+            return super().query(*a, workers=min(int(workers), n), **k)
+    ss.cKDTree = K
+
+
 def oa_chain_run():
     from experiments.ruler_20261109 import q19
-    _oa_links(QC); q19.OUT = QC; q19.KS = (15, 100, 400, 2000, 10000); t = time.monotonic(); q19.queries_place(); q19.place(); q19.score('d50'); q19.wide('d50'); log('oa_chain_run', time.monotonic() - t)
+    _cap_workers(); _oa_links(QC); q19.OUT = QC; q19.KS = (15, 100, 400, 2000, 10000); t = time.monotonic(); q19.queries_place(); q19.place(); q19.score('d50'); q19.wide('d50'); log('oa_chain_run', time.monotonic() - t)
 
 
 def oa_wide_refs():
     """Q19's own maps (flat 2^20 under N6 with d50 queries, and the network alone) at 10,000 too, written beside ours."""
     from experiments.ruler_20261109 import q19
-    d = Q / 'openalex-q19'; _oa_links(d)
+    _cap_workers(); d = Q / 'openalex-q19'; _oa_links(d)
     for f in ('query-d50.npy', 'layer-k20.f32.npy', 'query-network.npy', 'network.f32.npy'):
         if not (d / f).exists():
             os.symlink(Q19 / f, d / f)
