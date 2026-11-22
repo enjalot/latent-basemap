@@ -16,7 +16,7 @@ while read -r line; do
   done
   flock -s "$LOCK" true
   avail=$(df -BG --output=avail /data2 | tail -1 | tr -d ' G')
-  if [ "$avail" -lt 205 ]; then echo "$(date -u +%FT%TZ) /data2 avail ${avail}G < 205G: STOP"; exit 3; fi
+  if [ "$avail" -lt 155 ]; then echo "$(date -u +%FT%TZ) /data2 avail ${avail}G < 155G: STOP"; exit 3; fi
   echo "=== $(date -u +%FT%TZ) load $l avail ${avail}G :: $line"
   bash /home/enjalot/code/latent-basemap/experiments/ruler_20261109/envrun.sh -m experiments.local_placement_20261121.lp $line
   rc=$?; echo "=== $(date -u +%FT%TZ) rc=$rc :: $line"
