@@ -681,6 +681,114 @@ def cmd_native1536():
     log('NATIVE 1536-d VS PCA-768 DONE')
 
 
+def cmd_rxrx_recruit_extra(which: str = 'rxrx1'):
+    """Labelled extra for Tier 3 microscopy: two-pass recruitment when >80% of T1 prefers the initial novel
+    centroids despite <60% raw OOD flag rate, refitting the novel pool at full 1/64 density."""
+    out_dir = T3 / which
+    t1_pca_path = S0 / which / 'pca768.f16.npy'
+    t1_meta_path = S0 / which / 'meta.parquet'
+    label_cols = ['cell_type', 'sirna_id', 'well_type'] if which == 'rxrx1' else ['perturbation_type', 'well_type_label', 'treatment', 'gene']
+    arm_name = 'arm1_extra_recruit_1b'
+    arm_d = out_dir / 'arms' / arm_name
+    if (arm_d / 'summary.json').exists():
+        log(f'{which} {arm_name} already done')
+        return
+    arm_d.mkdir(parents=True, exist_ok=True)
+    frozen = load_frozen_settings()
+    spr = float(frozen['spring_weight'])
+    target_room_size = int(frozen['target_room_size'])
+
+    X0_mm = np.load(M1 / 'pca768.f16.npy', mmap_mode='r')
+    X1_mm = np.load(t1_pca_path, mmap_mode='r')
+    N0, N1 = len(X0_mm), len(X1_mm)
+    N_all = N0 + N1
+    meta_t1 = pd.read_parquet(t1_meta_path)
+    C18_t0 = np.load(M1 / 'levels' / '18' / 'centroids.npy')
+    K18_0 = len(C18_t0)
+    W18_t0 = np.load(T0_19M / 'w18_t0.npy')
+    pos_t0 = np.load(T0_19M / 'pos_t0.f32.npy')
+    row_room_t0 = np.load(T0_19M / 'row_room_t0.i32.npy')
+    rz0 = np.load(T0_19M / 'rooms_t0.npz')
+    node_room_t0, c18_mass_t0 = rz0['node_room'], rz0['c18_mass']
+    rcen_t0, rrad_t0, rspaced_t0 = rz0['rcen'], rz0['rrad'], rz0['rspaced']
+    n_r0 = len(rcen_t0)
+
+    # All T1 rows that preferred any initial novel centroid in pass 1
+    I15_pass1 = np.load(out_dir / 'nov_cache' / 't1_on_app_top15.i32.npy')
+    recruited = np.flatnonzero(I15_pass1[:, 0] >= K18_0).astype(np.int32)
+    log(f'{which} recruit extra: {len(recruited):,}/{N1:,} rows recruited for pass-2 1/64 refit')
+    rec_p = arm_d / 'recruited_idx.i32.npy'
+    np.save(rec_p, recruited)
+
+    ts = time.monotonic()
+    k_f = max(32, int(round(len(recruited) / 64.0)))
+    k_c = max(8, int(round(k_f / 32.0)))
+    spec_r = {'mode': 'npy', 'path': str(t1_pca_path), 'indices_path': str(rec_p)}
+    C_nf = run_emeans_subproc(spec_r, k_f, arm_d / 'c_nf.npy', seed=20261210, epochs=5, tag=f'{which}-rec-f')
+    C_nc = run_emeans_subproc(spec_r, k_c, arm_d / 'c_nc.npy', seed=20261211, epochs=5, tag=f'{which}-rec-c')
+    C_app = np.concatenate([C18_t0, C_nf], axis=0)
+    g = lease(f'{which}-rec-search')
+    try:
+        par_nf_nc, _ = exact_topk_gpu(C_nf, len(C_nf), C_nc, k=min(15, len(C_nc)), tag=f'{which}-rec-par')
+        I15_app, _ = exact_topk_gpu(lambda a, b: np.asarray(X1_mm[a:b], np.float32), N1, C_app, k=15, tag=f'{which}-rec-app')
+    finally:
+        g.release()
+
+    W_nc = project_net(H2_MODEL, C_nc)
+    W_nc, pushed = push_outside_spheres(W_nc, rcen_t0, rrad_t0, margin=1.2)
+    W_nf = chain_step(C_nf, C_nc, W_nc, par_nf_nc, rfrac=0.45, K=min(15, len(C_nc)))
+    W_app = np.concatenate([W18_t0, W_nf], axis=0)
+    pos_t1_new = place_rows_ms10(I15_app, _m1_slice_reader(X1_mm), W_app, C_app, threads=12)
+    pos_all = np.concatenate([pos_t0, pos_t1_new], axis=0)
+
+    c0_t1 = I15_app[:, 0]
+    app_mass = np.zeros(len(C_app), np.int64); app_mass[:K18_0] = c18_mass_t0; np.add.at(app_mass, c0_t1, 1)
+    nr = np.full(len(C_app), -1, np.int32); nr[:K18_0] = node_room_t0
+    kn = max(8, int(round(app_mass[K18_0:].sum() / target_room_size)))
+    nl, _ = cut_rooms_kmeans(W_app[K18_0:], np.maximum(app_mass[K18_0:], 1), kn, seed=0)
+    nr[K18_0:] = n_r0 + nl
+    _, rcen_a, rrad_a = room_stats(W_app, app_mass, nr, int(nr.max()) + 1)
+    init_p = rcen_a.copy(); init_p[:n_r0] = rspaced_t0
+    fm = np.zeros(len(rcen_a), bool); fm[:n_r0] = True
+    rsp_a = space_rooms(init_p, rrad_a, scale=1.5, gap=1.3, fixed_mask=fm, spring_weight=spr)
+    rr_all = np.concatenate([row_room_t0, nr[c0_t1].astype(np.int32)])
+
+    qz = np.load(out_dir / 'queries.npz')
+    q_pos, q_group = qz['q_pos'], qz['q_group']
+    tt_full = np.load(out_dir / 'truth_full.i32.npy')
+    sc = score_map_gpu(pos_all, q_pos, tt_full, tag=f'{which}-rec')
+    dom_labels = np.concatenate([np.zeros(N0, np.int32), np.ones(N1, np.int32)])
+    by_g = summarize_scores_by_group(sc, q_group, {0: 'old', 1: 'new_novel'}, labels=dom_labels, q_pos=q_pos)
+    nm = q_group == 1
+    for col in label_cols:
+        vals = meta_t1[col].fillna('__NA__').astype(str).to_numpy()
+        u, codes = np.unique(vals, return_inverse=True)
+        na = np.where(u == '__NA__')[0]
+        ca = codes.astype(np.int32)
+        if len(na): ca[ca == na[0]] = -1
+        fl = np.full(N_all, -1, np.int32); fl[N0:] = ca
+        ql, nl_ = fl[q_pos[nm]], fl[sc['top15'][nm]]
+        v = ql >= 0
+        if v.any(): by_g['new_novel'][f'purity15_{col}'] = round(100.0 * float((nl_[v] == ql[v, None]).mean()), 2)
+
+    stab = stability_metrics(pos_t0, pos_all[:N0], rspaced_t0, rrad_t0, rsp_a, np.arange(n_r0, dtype=np.int32))
+    U_all, _ = compute_lab_frame(pos_all)
+    vp = voxel_purity_512(U_all, rr_all)
+    _, near_r = cKDTree(rcen_t0).query(pos_t1_new, k=1)
+    in_sph = float((np.linalg.norm(pos_t1_new - rcen_t0[near_r], axis=1) < rrad_t0[near_r]).mean())
+    res = {
+        'tier': f'tier3_{which}', 'arm': arm_name, 'scores': by_g, 'stability': stab,
+        'containment': {
+            'recruited_rows': int(len(recruited)), 'k_new_fine': int(len(C_nf)), 'k_new_coarse': int(len(C_nc)),
+            'pushed_coarse_anchors': int(pushed), 'novel_in_new_rooms': round(float((rr_all[N0:] >= n_r0).mean()), 4),
+            'novel_inside_existing_room_sphere': round(in_sph, 4), 'voxel_purity_512': round(vp, 4),
+        },
+        'cost': {'wall_s': round(time.monotonic() - ts, 1)},
+    }
+    (arm_d / 'summary.json').write_text(json.dumps(res, indent=1))
+    log(f'{which} {arm_name} DONE:', json.dumps({'nov': by_g['new_novel'], 'in_new': res['containment']['novel_in_new_rooms'], 'in_sph': res['containment']['novel_inside_existing_room_sphere']}))
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'all'
     if cmd in ('t0_monet19m', 'all'):
@@ -693,3 +801,6 @@ if __name__ == '__main__':
         run_external_tier('tier3_rxrx3', T3 / 'rxrx3', S0 / 'rxrx3' / 'pca768.f16.npy', S0 / 'rxrx3' / 'meta.parquet', ['perturbation_type', 'well_type_label', 'treatment', 'gene'], also_test_1a_push_check=True)
     if cmd in ('native1536', 'all'):
         cmd_native1536()
+    if cmd == 'rxrx_recruit':
+        cmd_rxrx_recruit_extra('rxrx1')
+        cmd_rxrx_recruit_extra('rxrx3')

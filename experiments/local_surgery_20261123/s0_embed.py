@@ -429,7 +429,7 @@ def run_pca_check():
                     feat_cols = [c for c in op_df.columns if c.startswith('feature_') or (c != id_col and np.issubdtype(op_df[c].dtype, np.number))]
                     op_sub = meta[['well_id']].merge(op_df[[id_col] + feat_cols], left_on='well_id', right_on=id_col, how='inner')
                     if len(op_sub) > 10000:
-                        Xop = op_sub[feat_cols].to_numpy(dtype=np.float32)
+                        Xop = op_sub[feat_cols].to_numpy(dtype=np.float32, copy=True)
                         Xop /= np.maximum(np.linalg.norm(Xop, axis=1, keepdims=True), 1e-12)
                         # Align meta
                         m_op = meta.merge(op_sub[['well_id']], on='well_id', how='inner')
