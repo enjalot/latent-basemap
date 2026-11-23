@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenAlex 18.27M: search and map (prototype)</title>
+<style>
+  :root { --bg:#0f1115; --fg:#e6e6e6; --mut:#9aa0a6; --acc:#ffd54a; }
+  * { box-sizing:border-box; } body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
+  #wrap { display:grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); height:100vh; }
+  #side { overflow-y:auto; overflow-x:hidden; padding:12px; border-right:1px solid #222; min-width:0; }
+  #map { position:relative; } canvas { width:100%; height:100%; display:block; touch-action:none; }
+  form { display:grid; gap:6px; min-width:0; } input, select, button { width:100%; max-width:100%; min-width:0; font:inherit; padding:6px 8px; background:#1a1d23; color:var(--fg); border:1px solid #333; border-radius:4px; }
+  button { cursor:pointer; } .row { display:flex; gap:6px; } .row > * { flex:1; min-width:0; }
+  .res { padding:6px 4px; border-bottom:1px solid #1e2127; cursor:pointer; } .res:hover { background:#181b20; }
+  .res .t { font-weight:600; } .res .m { color:var(--mut); font-size:12px; } .sw { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; }
+  #status { color:var(--mut); font-size:12px; margin:6px 0; } #clusters { font-size:12px; color:var(--mut); margin-bottom:6px; }
+  #hud { position:absolute; left:8px; top:8px; background:#0f1115cc; padding:6px 8px; border-radius:4px; font-size:12px; }
+  #legend { position:absolute; right:8px; bottom:8px; max-height:45%; overflow:auto; background:#0f1115cc; padding:6px 8px; border-radius:4px; font-size:11px; }
+  @media (max-width: 760px) { #wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: 55vh auto; height:auto; } #map { order:-1; height:55vh; } #side { border-right:0; } #legend { display:none; } }
+</style></head>
+<body><div id="wrap">
+<div id="side">
+  <form id="f"><input id="q" placeholder="Search 18.27M works, e.g. coral reef bleaching" autocomplete="off">
+    <div class="row"><select id="field"><option value="">all fields</option></select><select id="subfield"><option value="">all subfields</option></select></div>
+    <div class="row"><button type="submit">Search</button><button type="button" id="dim">2D map</button></div></form>
+  <div id="status">Loading the 2M-work sample…</div><div id="clusters"></div><div id="list"></div>
+</div>
+<div id="map"><canvas id="c"></canvas><div id="hud">drag to rotate, wheel or pinch to zoom</div><div id="legend"></div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const PAL = ['#e6194b','#3cb44b','#ffe119','#4363d8','#f58231','#911eb4','#46f0f0','#f032e6','#bcf60c','#fabebe','#008080','#e6beff','#9a6324','#fffac8','#800000','#aaffc3','#808000','#ffd8b1','#000075','#808080','#ff6f61','#6b5b95','#88b04b','#f7cac9','#92a8d1','#955251','#b565a7'];
+let meta, n, xyz, xy, fld, mode3 = true, results = [], rot = [0.6, -0.4], zoom = 1.0;
+const cv = $('#c'), gl = cv.getContext('webgl', {antialias:false});
+function hex(h){ return [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255]; }
+function sh(t, s){ const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, `attribute vec3 p; attribute vec3 c; uniform mat3 R; uniform float z, asp, ps; varying vec3 vc;
+ void main(){ vec3 q = R * p; gl_Position = vec4(q.x*z/asp, q.y*z, 0.0, 1.0); gl_PointSize = ps; vc = c; }`));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vc; uniform float al; void main(){ gl_FragColor = vec4(vc, al); }`));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = n => gl.getAttribLocation(prog, n), uni = n => gl.getUniformLocation(prog, n);
+const bufP = gl.createBuffer(), bufC = gl.createBuffer(), bufRP = gl.createBuffer(), bufRC = gl.createBuffer();
+function mat(){ const [a,b] = rot, ca=Math.cos(a), sa=Math.sin(a), cb=Math.cos(b), sb=Math.sin(b);
+  return mode3 ? new Float32Array([ca, sa*sb, -sa*cb,  0, cb, sb,  sa, -ca*sb, ca*cb]) : new Float32Array([1,0,0, 0,1,0, 0,0,1]); }
+function draw(){
+  const dpr = window.devicePixelRatio || 1; cv.width = cv.clientWidth*dpr; cv.height = cv.clientHeight*dpr; gl.viewport(0,0,cv.width,cv.height);
+  gl.clearColor(0.06,0.067,0.08,1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniformMatrix3fv(uni('R'), false, mat()); gl.uniform1f(uni('z'), zoom*0.95); gl.uniform1f(uni('asp'), cv.width/cv.height);
+  if (!n) return;
+  gl.uniform1f(uni('ps'), 1.0*dpr); gl.uniform1f(uni('al'), results.length ? 0.10 : 0.35);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.enableVertexAttribArray(loc('p')); gl.vertexAttribPointer(loc('p'), 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufC); gl.enableVertexAttribArray(loc('c')); gl.vertexAttribPointer(loc('c'), 3, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.POINTS, 0, n);
+  if (results.length){ gl.uniform1f(uni('ps'), 7.0*dpr); gl.uniform1f(uni('al'), 1.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufRP); gl.vertexAttribPointer(loc('p'), 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufRC); gl.vertexAttribPointer(loc('c'), 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, results.length); }
+}
+function upload(){
+  const P = new Float32Array(n*3);
+  if (mode3) P.set(xyz); else for (let i=0;i<n;i++){ P[3*i]=xy[2*i]; P[3*i+1]=xy[2*i+1]; P[3*i+2]=0; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW); uploadResults(); draw();
+}
+function uploadResults(){
+  const P = new Float32Array(results.length*3), C = new Float32Array(results.length*3);
+  results.forEach((r,i) => { const p = mode3 ? r.p3 : [r.p2[0], r.p2[1], 0]; P.set(p, 3*i); C.set(i===0 ? [1,1,1] : hex('#ffd54a'), 3*i); });
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufRP); gl.bufferData(gl.ARRAY_BUFFER, P, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, bufRC); gl.bufferData(gl.ARRAY_BUFFER, C, gl.DYNAMIC_DRAW);
+}
+async function bin(u, T){ return new T(await (await fetch(u)).arrayBuffer()); }
+async function init(){
+  meta = await (await fetch('/api/meta')).json();
+  meta.fields.forEach(f => $('#field').add(new Option(f, f))); meta.subfields.forEach(f => $('#subfield').add(new Option(f, f)));
+  const codes = meta.field_codes; $('#legend').innerHTML = codes.map((f,i) => f ? `<div><span class="sw" style="background:${PAL[i%PAL.length]}"></span>${f}</div>` : '').join('');
+  [xyz, xy, fld] = await Promise.all([bin('/sample/sample-xyz.f32', Float32Array), bin('/sample/sample-xy.f32', Float32Array), bin('/sample/sample-field.u8', Uint8Array)]);
+  n = fld.length; const C = new Float32Array(n*3); const pc = PAL.map(hex); for (let i=0;i<n;i++) C.set(pc[fld[i]%pc.length], 3*i);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufC); gl.bufferData(gl.ARRAY_BUFFER, C, gl.STATIC_DRAW); upload();
+  $('#status').textContent = `${n.toLocaleString()} of ${meta.n.toLocaleString()} works drawn, coloured by field.`;
+}
+function show(d, label){
+  results = d.results; uploadResults(); draw();
+  $('#status').textContent = `${label}: ${results.length} results; encode ${d.ms.encode} ms, search ${d.ms.search} ms`;
+  $('#clusters').innerHTML = d.clusters ? 'In containers: ' + d.clusters.map(c => `${c.sign} (${c.results})`).join(' · ') : '';
+  $('#list').innerHTML = results.map((r,i) => `<div class="res" data-i="${r.i}"><div class="t">${i+1}. ${r.title ? r.title.replace(/</g,'&lt;') : '(untitled)'}</div>
+    <div class="m"><span class="sw" style="background:${PAL[meta.field_codes.indexOf(r.field)%PAL.length]}"></span>${r.year ?? ''} · ${r.subfield ?? ''} · ${r.topic ?? ''}</div></div>`).join('');
+  document.querySelectorAll('.res').forEach(e => e.onclick = () => nbrs(+e.dataset.i));
+}
+function qs(){ return `&field=${encodeURIComponent($('#field').value)}&subfield=${encodeURIComponent($('#subfield').value)}`; }
+async function nbrs(i){ $('#status').textContent = 'neighbours…'; show(await (await fetch(`/api/neighbors?i=${i}${qs()}`)).json(), 'Neighbours of the clicked paper (no encoder)'); }
+$('#f').onsubmit = async e => { e.preventDefault(); const q = $('#q').value.trim(); if (!q) return; $('#status').textContent = 'searching…';
+  show(await (await fetch(`/api/search?q=${encodeURIComponent(q)}${qs()}`)).json(), `"${q}"`); };
+$('#dim').onclick = () => { mode3 = !mode3; $('#dim').textContent = mode3 ? '2D map' : '3D map'; upload(); };
+let drag = null, pinch = null;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag || pinch) return; rot[0] += (e.clientX-drag[0])*0.01; rot[1] += (e.clientY-drag[1])*0.01; drag = [e.clientX, e.clientY]; if (mode3) draw(); });
+cv.addEventListener('pointerup', () => drag = null);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom *= Math.exp(-e.deltaY*0.001); draw(); }, {passive:false});
+cv.addEventListener('touchmove', e => { if (e.touches.length === 2){ const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY); if (pinch) zoom *= d/pinch; pinch = d; draw(); } }, {passive:true});
+cv.addEventListener('touchend', () => pinch = null);
+window.addEventListener('resize', draw); init();
+</script></body></html>
