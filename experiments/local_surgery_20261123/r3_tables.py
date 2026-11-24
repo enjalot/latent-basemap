@@ -185,9 +185,52 @@ def gen_r2_b4() -> str:
     return '\n'.join(lines)
 
 
+def gen_c1() -> str:
+    d = _load(R3 / 'c1_placement' / 'c1_summary.json')
+    paired = d['paired']
+    tier_labels = [('t1', 'Tier 1'), ('t2b_bl', 'BL 250K'), ('t3_rxrx1', 'RxRx1'), ('t3_rxrx3', 'RxRx3')]
+    lines = []
+
+    # Table 1: 5-seed means & [min, max] per tier and rule
+    lines.append('### 5-Seed Scores by Tier and Rule (mean `[min, max]` from `r3/c1_placement/c1_summary.json`)')
+    lines.append('')
+    lines.append('| Tier | Rule | Nov `W@15` | Nov `W@100` | Nov `W@400` | Nov `W@2000` | Nov `B15` |')
+    lines.append('| --- | :---: | ---: | ---: | ---: | ---: | ---: |')
+    for tkey, tlbl in tier_labels:
+        for rule in ('1b', '1c', '1e'):
+            m = paired[tkey]['means'][rule]
+            def _f(k):
+                x = m[k]
+                return f"{x['mean']:.2f} [{x['min']:.2f}, {x['max']:.2f}]"
+            lines.append(f"| {tlbl} | `{rule}` | {_f('wide15')} | {_f('wide100')} | {_f('wide400')} | {_f('wide2000')} | {_f('B15')} |")
+    lines.append('')
+
+    # Table 2: Paired differences (mean [min, max], half-range spread)
+    lines.append('### Paired Differences Across the Same 5 Seeds (`mean [min, max]`, spread = half-range)')
+    lines.append('')
+    lines.append('| Tier | Comparison | `Δ W@15` | `Δ W@100` | `Δ W@400` | `Δ W@2000` | `Δ B15` | Beyond spread at `100` or `400`? |')
+    lines.append('| --- | :---: | ---: | ---: | ---: | ---: | ---: | --- |')
+    for tkey, tlbl in tier_labels:
+        for pk, plbl in (('1e_minus_1c', '`1e − 1c`'), ('1c_minus_1b', '`1c − 1b`'), ('1e_minus_1b', '`1e − 1b`')):
+            df = paired[tkey]['diffs'][pk]
+            def _fd(k):
+                x = df[k]
+                return f"{x['mean']:+.2f} [{x['min']:+.2f}, {x['max']:+.2f}] (±{x['half_range']:.2f})"
+            w100, w400 = df['wide100'], df['wide400']
+            flags = []
+            if w100['gt_half_range']: flags.append('+100')
+            elif w100['lt_neg_half_range']: flags.append('-100')
+            if w400['gt_half_range']: flags.append('+400')
+            elif w400['lt_neg_half_range']: flags.append('-400')
+            ver = ', '.join(flags) if flags else 'inside spread'
+            lines.append(f"| {tlbl} | {plbl} | {_fd('wide15')} | {_fd('wide100')} | {_fd('wide400')} | {_fd('wide2000')} | {_fd('B15')} | {ver} |")
+    return '\n'.join(lines)
+
+
 SECTIONS = {
     'r2_b3': gen_r2_b3,
     'r2_b4': gen_r2_b4,
+    'c1': gen_c1,
 }
 
 
