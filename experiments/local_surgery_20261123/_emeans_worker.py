@@ -117,7 +117,7 @@ def main():
         # Small arrays (<= 4 GiB fp32): load in GPU memory directly
         if n * d * 4 <= 4 * (1024 ** 3):
             X = read_block(0, n)
-            X /= np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-12)
+            X = X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-12)
             Xt = torch.from_numpy(np.ascontiguousarray(X, np.float32)).cuda()
             del X
             C, _ = em.train(Xt)
@@ -127,7 +127,7 @@ def main():
             init_idx = np.sort(rng.choice(n, k, replace=False))
             start_parts = [gather(init_idx[a:a + 65536]) for a in range(0, k, 65536)]
             start = np.concatenate(start_parts, axis=0)
-            start /= np.maximum(np.linalg.norm(start, axis=1, keepdims=True), 1e-12)
+            start = start / np.maximum(np.linalg.norm(start, axis=1, keepdims=True), 1e-12)
             em.begin(n, torch.from_numpy(np.ascontiguousarray(start, np.float32)).cuda())
             del start, start_parts
 
@@ -140,16 +140,41 @@ def main():
             def blocks(order, depth=4):
                 q = queue.Queue(depth)
                 end = object()
+                err_tag = object()
+                stop_ev = threading.Event()
+
                 def work():
-                    for j in order:
-                        a = int(j) * BLOCK
-                        x = read_block(a, min(n, a + BLOCK))
-                        x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
-                        q.put(x[rs.permutation(len(x))])
-                    q.put(end)
-                threading.Thread(target=work, daemon=True).start()
-                while (x := q.get()) is not end:
-                    yield x
+                    try:
+                        for j in order:
+                            if stop_ev.is_set():
+                                break
+                            a = int(j) * BLOCK
+                            x = read_block(a, min(n, a + BLOCK))
+                            x = x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
+                            q.put(x[rs.permutation(len(x))])
+                    except BaseException as exc:
+                        q.put((err_tag, exc))
+                    finally:
+                        q.put(end)
+
+                th = threading.Thread(target=work, daemon=True)
+                th.start()
+                try:
+                    while True:
+                        item = q.get()
+                        if item is end:
+                            break
+                        if isinstance(item, tuple) and len(item) == 2 and item[0] is err_tag:
+                            raise RuntimeError(f'emeans reader thread failed: {item[1]!r}') from item[1]
+                        yield item
+                finally:
+                    stop_ev.set()
+                    # Drain queue so reader thread can exit cleanly if blocked on q.put
+                    while th.is_alive():
+                        try:
+                            q.get_nowait()
+                        except queue.Empty:
+                            th.join(timeout=0.05)
 
             for e, nrows in enumerate(em.recipe['epoch_rows']):
                 fed = 0
