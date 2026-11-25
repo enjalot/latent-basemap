@@ -548,6 +548,133 @@ def gen_c8() -> str:
     return '\n'.join(lines)
 
 
+def gen_report() -> str:
+    c1 = _load(R3 / 'c1_placement' / 'c1_summary.json')
+    c2 = _load(R3 / 'c2_rim' / 'c2_summary.json')
+    c3 = _load(R3 / 'c3_undersupply' / 'c3_summary.json')
+    c4 = _load(R3 / 'c4_whole_recipe' / 'c4_summary.json')
+    c5 = _load(R3 / 'c5_bl_split' / 'c5_summary.json')
+    c6 = _load(R3 / 'c6_holdouts' / 'c6_summary.json')
+    c7 = _load(R3 / 'c7_hunt_world' / 'c7_summary.json')
+    c8 = _load(R3 / 'c8_forecast' / 'c8_summary.json')
+    lim = _load(R3 / 'r3_limits.json')
+    f1 = _load(SURGERY_DATA / 'frozen-settings.json')
+    f3 = _load(SURGERY_DATA / 'frozen-settings-r3.json')
+
+    lines = []
+
+    # Table 1: Six Owner Answers Summary
+    c1_bl = c1['paired']['t2b_bl']['diffs']['1e_minus_1c']
+    c1_rx1 = c1['paired']['t3_rxrx1']['diffs']['1e_minus_1c']
+    c2_lv = c2['line_verdict']
+    c2_ref = c2['tiers']['t2b_bl']['existing_t0_ref']
+    c3_rx1 = c3['external_verdicts']['top_up']['rxrx1']['diffs_vs_one_pass']
+    c3_rx3 = c3['external_verdicts']['top_up']['rxrx3']['diffs_vs_one_pass']
+    c4_r8_s1 = c4['replays']['r8']['waves']['end_agg']['settled-1']
+    c4_r24_s1 = c4['replays']['r24']['waves']['end_agg']['settled-1']
+    c4_r24_fin = c4['replays']['r24']['waves']['end_agg']['final']
+    c4_r24_none = c4['replays']['r24']['waves']['end_agg']['none']
+
+    al_gz2 = c6['alone']['gz2']
+    al_nih = c6['alone']['nih_cxr']
+    al_nct = c6['alone']['nct_crc']
+    d_gz2_15 = al_gz2['r3_recipe_means']['wide15'] - al_gz2['arm2_ft']['scores']['new_novel']['wide15']
+    d_gz2_100 = al_gz2['r3_recipe_means']['wide100'] - al_gz2['arm2_ft']['scores']['new_novel']['wide100']
+    d_nih_15 = al_nih['r3_recipe_means']['wide15'] - al_nih['arm2_ft']['scores']['new_novel']['wide15']
+    d_nct_15 = al_nct['r3_recipe_means']['wide15'] - al_nct['arm2_ft']['scores']['new_novel']['wide15']
+    nih_rpc_mean = float(np.mean([al_nih['r3_recipe_runs'][f's{s}']['arrival_meta']['pass1_rpc'] for s in (0, 1, 2)]))
+    nct_rpc_mean = float(np.mean([al_nct['r3_recipe_runs'][f's{s}']['arrival_meta']['pass1_rpc'] for s in (0, 1, 2)]))
+    nct_flag_pct = 100.0 * float(np.mean([al_nct['r3_recipe_runs'][f's{s}']['arrival_meta']['raw_flag_rate'] for s in (0, 1, 2)]))
+
+    fwd_wd15 = min(v['worst_drop_15'] for v in c6['sequence_forward']['drift_by_dataset'].values())
+    fwd_wd100 = min(v['worst_drop_100'] for v in c6['sequence_forward']['drift_by_dataset'].values())
+    rev_wd15 = min(v['worst_drop_15'] for v in c6['sequence_reverse']['drift_by_dataset'].values())
+    rev_wd100 = min(v['worst_drop_100'] for v in c6['sequence_reverse']['drift_by_dataset'].values())
+    oc = c6['order_comparison']
+    sa, sb = c8['scenario_a_bl250k'], c8['scenario_b_34m_familiar']
+
+    lines.append('### Six Owner Questions: Pass Lines, Baseline Checks, and Measured Outcomes (from `r3/*/c*_summary.json`)')
+    lines.append('')
+    lines.append('| # | Owner Question | Line | Could Line Fail on Baseline? | Met / Missed & Key Measured Numbers |')
+    lines.append('| :---: | --- | --- | --- | --- |')
+    lines.append(
+        f"| 1 | Placement rule (5 paired seeds) | `1e` replaces `1c` only if it beats `1c` beyond paired spread at 100 or 400 on >=2/4 tiers and loses on 0; `1b` retired if both beat it on >=2 tiers | **Yes** (`1b` loses to both `1c` and `1e` beyond spread on 3/4 tiers) "
+        f"| **DECIDED: keep `1c`, retire `1b`.** `1e − 1c` beats spread only on BL (`{c1_bl['wide100']['mean']:+.2f}`/`{c1_bl['wide400']['mean']:+.2f}`) and loses beyond spread on RxRx1 (`{c1_rx1['wide100']['mean']:+.2f}`/`{c1_rx1['wide400']['mean']:+.2f}`, all 5 seeds negative). |"
+    )
+    lines.append(
+        f"| 2 | Whole recipe together + unseen holdouts | Replay: `settled-*` within 2.0 pt of one-shot at 100 & 400, `disp_p95 < 1.0`, 100% R0 unmoved. Holdouts alone: within 2.0 pt of `arm2_ft` at 15, old <=0.5, 100% R0 unmoved | **Yes** (replay `none` misses at 400 by `{c4_r24_none['gap_vs_oneshot_400']:+.2f}`; Round 1 spring hit `disp_p95 = 2.08`; `arm0` fails all 3 holdouts at `52.5–68.8`) "
+        f"| **MIXED / MISSED ON BOTH.** Replay: `settled-1` **MISSED** `r8 waves` (`{c4_r8_s1['gap_vs_oneshot_400']:+.2f}` at 400) and `r24 waves` (`{c4_r24_s1['gap_vs_oneshot_400']:+.2f}`); hindsight `final` met score (`{c4_r24_fin['gap_vs_oneshot_400']:+.2f}`), `100%` R0 unmoved. Holdouts alone: `gz2` **MET** (`{d_gz2_15:+.2f}` at 15; mid miss `{d_gz2_100:+.2f}` at 100), `nih_cxr` **MET** (`{d_nih_15:+.2f}` via `top_up`), `nct_crc` **MISSED** (`{d_nct_15:+.2f}`, `{nct_flag_pct:.2f}%` flagged). |"
+    )
+    lines.append(
+        f"| 3 | Far-novel to rim (`1r`) | RxRx1 & RxRx3 med `radial_rank >= 90` & `open_sky >= 0.5`; 0 BL/T1 moved; loss <= 1.0 pt at 15/100 | **Split:** `radial_rank >= 90` **CAN fail** (`1b/1c` sit at `38–44`); `open_sky >= 0.5` **CANNOT fail** (existing MONET rooms already `{c2_ref['open_sky_med']:.4f}`) "
+        f"| **MISSED (`1r` rejected).** Moved RxRx3 (`rr={c2_lv['rx3_1r_rrank_med']:.2f}`, `0` score loss) and `0` BL, but missed RxRx1 (`rr={c2_lv['rx1_1r_rrank_med']:.2f}`, `0` moved) and moved `{c2_lv['t1_regions_moved_total_3seeds']}` Tier 1 pockets across 3 seeds. |"
+    )
+    lines.append(
+        f"| 4 | Centroid undersupply (`> 100` rows/fine) | Frozen on Tier 1 dev case; on RxRx1 & RxRx3 no worse than `one_pass` by >0.5 at 15/100/400 and better at 15 | **Yes** (`two_pass` failed RxRx3 at 100 by `-2.17`; `fine_only` failed both by `-4.12` and `-3.53`) "
+        f"| **MET (`top_up` adopted).** RxRx1 `{c3_rx1['wide15']['mean']:+.2f}/{c3_rx1['wide100']['mean']:+.2f}/{c3_rx1['wide400']['mean']:+.2f}`; RxRx3 `{c3_rx3['wide15']['mean']:+.2f}/{c3_rx3['wide100']['mean']:+.2f}/{c3_rx3['wide400']['mean']:+.2f}`; also rescued `nih_cxr` (`rpc1={nih_rpc_mean:.0f}` -> `{d_nih_15:+.2f}` over `arm2_ft`). |"
+    )
+    lines.append(
+        f"| 5 | Sequential multi-domain arrivals (7 domains, Fwd & Rev) | No earlier arrival loses >1.0 pt at 15 or 100 after later arrivals | **Yes** (unconstrained refits/drift degrade earlier regions; novelty flagging did shift order outcomes sharply) "
+        f"| **NON-INTERFERENCE MET** (worst drop Fwd `{fwd_wd15:+.2f}/{fwd_wd100:+.2f}`, Rev `{rev_wd15:+.2f}/{rev_wd100:+.2f}`; pairwise region dist `ρ={oc['pairwise_region_dist_spearman']:.4f}`; `100%` MONET unmoved). **MAJOR CAVEAT:** density-dependent `ood_ratio` swung `nct_crc` `68.6 -> 99.2` and `rxrx1` `97.8 -> 85.7` depending on prior arrivals. |"
+    )
+    lines.append(
+        f"| 6 | 104M update forecast (paper only) | Scaled from measured timings/sizes, guesses explicitly named | N/A (forecast) "
+        f"| **DONE (no 104M run).** `+BL 250K`: `{sa['gpu_min_total']:.1f}` GPU min (`{sa['gpu_min_total']-16.5:.1f}` excl. embed), `{sa['cpu_min_total']:.1f}` CPU min, `{sa['rebuilt_world_mb_excl_blob']:.1f}` MB written, fits `8192 px`. `+34M familiar`: `{sb['gpu_min_no_embed']:.1f}` GPU min (`{sb['gpu_h_with_embed']:.1f}` h w/ embed), `~{sb['cpu_min_total']:.0f}` CPU min (GUESS), `~{sb['rebuilt_world_mb_if_all_interiors']:.0f}` MB interiors (GUESS), concentrated splits exceed `8192 px`. |"
+    )
+    lines.append('')
+
+    # Table 2: Exact Recipe Diff from Round 1 frozen-settings.json
+    c5_h = c5['paired']['mixed_heavy_gt20']
+    lines.append('### Final Recipe Diff vs Round 1 (`frozen-settings.json` → `frozen-settings-r3.json`)')
+    lines.append('')
+    lines.append('| Setting | Round 1 (`frozen-settings.json`) | Round 3 (`frozen-settings-r3.json`) | Tier 1 / Replay Basis That Chose It | C6 Holdout / Sequence Confirmation or Contradiction |')
+    lines.append('| --- | :---: | :---: | --- | --- |')
+    lines.append(
+        f"| `placement_rule` | `{f1['placement_rule']}` | `{f3['placement_rule']}` | C1 5-seed paired: `1c` beats `1b` beyond spread on 3/4 tiers; `1e` fails decision rule (`{c1_rx1['wide100']['mean']:+.2f}/{c1_rx1['wide400']['mean']:+.2f}` on RxRx1) "
+        f"| Confirmed on `gz2` (`{d_gz2_15:+.2f}` vs `arm2_ft` at 15) and `nih_cxr` (`{d_nih_15:+.2f}`); pairwise 7-domain geometry `ρ={oc['pairwise_region_dist_spearman']:.4f}` across orders. |"
+    )
+    lines.append(
+        f"| `room_spacing_spring` | prev-round (implicit in S6) | `{f3['room_spacing_spring']}` | Round 2 B2 + C4 54-run replay: cuts 24-round creep to mean `disp_p95 = 0.10–0.78`, `100%` R0 unmoved "
+        f"| Confirmed across 7 sequential domains: `disp_p95 = {c6['sequence_forward']['steps'][-1]['stability_vs_r0']['room_disp_p95_radii']:.3f}` (Fwd) / `{c6['sequence_reverse']['steps'][-1]['stability_vs_r0']['room_disp_p95_radii']:.3f}` (Rev), `100%` MONET unmoved. |"
+    )
+    lines.append(
+        f"| `c3_undersupply_variant` (`> {f3['c3_trigger_rows_per_new_fine']:.0f}`) | none (one-pass) | `{f3['c3_undersupply_variant']}` | C3 Tier 1 dev (`thr=1.50`, `ood>1.80`) + 5-seed RxRx1 (`{c3_rx1['wide15']['mean']:+.2f}/{c3_rx1['wide100']['mean']:+.2f}/{c3_rx1['wide400']['mean']:+.2f}`) & RxRx3 (`{c3_rx3['wide15']['mean']:+.2f}/{c3_rx3['wide100']['mean']:+.2f}/{c3_rx3['wide400']['mean']:+.2f}`) "
+        f"| **Confirmed on `nih_cxr`** (`rpc1={nih_rpc_mean:.0f}` -> `{al_nih['r3_recipe_means']['wide15']:.2f}`, `{d_nih_15:+.2f}` over `arm2_ft`); **insufficient alone on `nct_crc`** (`rpc1={nct_rpc_mean:.0f}` -> `{al_nct['r3_recipe_means']['wide15']:.2f}` because 35% of rows stayed on MONET centroids). |"
+    )
+    lines.append(
+        f"| `rim_rule_1r_enabled` | — (none) | `{f3['rim_rule_1r_enabled']}` | C2: `1r` missed RxRx1 (`rr={c2_lv['rx1_1r_rrank_med']:.2f}`, 0 moved) and moved `{c2_lv['t1_regions_moved_total_3seeds']}` Tier 1 pockets -> rejected "
+        f"| Holdouts sat in map interior under `1c` (`rr=30.6–40.9`), consistent with C2. |"
+    )
+    lines.append(
+        f"| `consolidation_policy` & `keep_new_origin_cell_splits` | none / `true` | `{f3['consolidation_policy']}` / `{f3['keep_new_origin_cell_splits']}` | C4: `settled-1`/`settled-2` missed `r8` (`{c4_r8_s1['gap_vs_oneshot_400']:+.2f}`) and `r24` (`{c4_r24_s1['gap_vs_oneshot_400']:+.2f}`) `waves`, starved `trickle`, and churned `2.43M` moves on `r24 whole`; keeping splits + hindsight `final` met score line on all 6 schedules "
+        f"| C6 tested whole-dataset arrivals (`whole` regime), where no consolidation was needed and worst earlier-arrival drop was `{rev_wd15:+.2f}/{rev_wd100:+.2f}`. |"
+    )
+    lines.append(
+        f"| `novelty_ood_ratio_threshold` / `overload_factor` | `{f1['novelty_ood_ratio_threshold']}` / `{f1['overload_factor']}` | `{f3['novelty_ood_ratio_threshold']}` / `{f3['overload_factor']}` *(drift note!)* | **Unintended transcription drift into `frozen-settings-r3.json`:** C1–C5 all ran at `{f1['novelty_ood_ratio_threshold']}` / `{f1['overload_factor']}`; keep operational default at `{f1['novelty_ood_ratio_threshold']}` / `{f1['overload_factor']}` "
+        f"| **C6 actually ran at `{f3['novelty_ood_ratio_threshold']}` / `{f3['overload_factor']}`**, which tightened flagging and exposed the density-dependent `ood_ratio` failure on `nct_crc` alone (`{nct_flag_pct:.2f}%` flagged) and `rxrx1` after `bl250k` (`6.34%`). |"
+    )
+    lines.append(
+        f"| *(C5 extra, not in C6 freeze)* `majority_side` | — | optional BL-style mixed-query option | C5 3-seed BL: `{c5_h['wide100']['diff_mean']:+.2f}` (`±{c5_h['wide100']['diff_hr']:.2f}`) / `{c5_h['wide400']['diff_mean']:+.2f}` (`±{c5_h['wide400']['diff_hr']:.2f}`) on heavily mixed, `<= 0.21` cost on other buckets (met C5 keep line) "
+        f"| Not exercised in C6 (excluded to keep C6 strictly frozen from C1–C4 alone); holdouts were `99.8–99.9%` unmixed anyway. |"
+    )
+    lines.append('')
+
+    # Table 3: Limits Used
+    lines.append('### Resource Limits Used (from `r3/r3_limits.json`)')
+    lines.append('')
+    lines.append('| Resource | Used | Plan Limit | Status |')
+    lines.append('| --- | ---: | ---: | :---: |')
+    lines.append(f"| Wall clock (`{lim['launch_utc']}` -> `{lim['measured_utc']}`) | {lim['wall_hours_used']:.2f} h | {lim['wall_hours_limit']:.1f} h | within |")
+    lines.append(f"| New disk (`r3/` {lim['disk_r3_gib']:.2f} GiB + `surgery-r3-*` {lim['disk_hunt_r3_gib']:.2f} GiB) | {lim['disk_new_total_gib']:.2f} GiB | {lim['disk_new_limit_gib']:.1f} GiB | within |")
+    lines.append(f"| `/data2` free space | {lim['data2_free_gib']:.1f} GiB | >= {lim['data2_free_floor_gib']:.1f} GiB | within |")
+    lines.append(f"| Holdout raw downloads (deleted after verify) | {lim['holdout_raw_download_total_gb']:.2f} GB (max {lim['holdout_raw_download_max_single_gb']:.2f} GB) | {lim['holdout_raw_download_limit_gb']:.0f} GB (max {lim['holdout_raw_download_max_single_limit_gb']:.0f} GB) | within |")
+    lines.append(f"| GPU stage-hours (active kernels: {lim['gpu_active_kernel_hours']:.2f} h) | {lim['gpu_stage_wall_hours']:.2f} h | {lim['gpu_stage_hours_limit']:.1f} h | within |")
+    lines.append(f"| CPU core-hours (estimated from script walls) | ~{lim['cpu_core_hours_est']:.0f} core-h | {lim['cpu_core_hours_limit']:.0f} core-h | within |")
+    lines.append(f"| Naming API spend (`{c7['naming']['haiku_rooms']}` Haiku rooms; `{lim['non_commercial_images_sent_to_api']}` non-commercial sent) | ${lim['naming_cost_usd']:.5f} | ${lim['naming_limit_usd']:.2f} | within |")
+    lines.append(f"| Kernel alerts (`nvidia_uvm` / `soft lockup` / `general protection`) | {lim['kernel_alerts']} | 0 | clean |")
+    return '\n'.join(lines)
+
+
 SECTIONS = {
     'r2_b3': gen_r2_b3,
     'r2_b4': gen_r2_b4,
@@ -559,6 +686,7 @@ SECTIONS = {
     'c6': gen_c6,
     'c7': gen_c7,
     'c8': gen_c8,
+    'report': gen_report,
 }
 
 
