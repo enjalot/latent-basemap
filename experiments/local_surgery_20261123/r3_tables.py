@@ -516,6 +516,38 @@ def gen_c7() -> str:
     return '\n'.join(lines)
 
 
+def gen_c8() -> str:
+    d = _load(R3 / 'c8_forecast' / 'c8_summary.json')
+    b = d['base_104m_measured']
+    sa = d['scenario_a_bl250k']
+    sb = d['scenario_b_34m_familiar']
+    lines = []
+
+    lines.append('### Base 103.65M Map Measurements vs Forecast Totals (from `r3/c8_forecast/c8_summary.json`)')
+    lines.append('')
+    lines.append('| Quantity | Base 104M (Measured) | Scenario A: `+BL 250K` | Scenario B: `+34M Familiar` |')
+    lines.append('| --- | ---: | ---: | ---: |')
+    lines.append(f"| Total rows | {b['rows']:,} | {b['rows'] + sa['n_add']:,} | {b['rows'] + sb['n_add']:,} |")
+    lines.append(f"| Fine centroids (`2^20` + added) | {b['k20_centroids']:,} | {sa['k_total_est']:,} (+{sa['k_add_est']:,}) | {sb['k_total_mid']:,} (+{sb['k_add_range'][0]:,}–{sb['k_add_range'][1]:,} GUESS) |")
+    lines.append(f"| Centroid `vectors.f16` (MB) | {b['vectors_f16_mb']:.1f} | {sa['vectors_f16_after_mb']:.1f} | {sb['vectors_f16_after_mb_range'][0]:.1f}–{sb['vectors_f16_after_mb_range'][1]:.1f} |")
+    lines.append(f"| Client lookup bundle (MB) | {b['client_file_mb']:.2f} | {sa['client_after_mb']:.2f} | {sb['client_after_mb_range'][0]:.1f}–{sb['client_after_mb_range'][1]:.1f} |")
+    lines.append(f"| Rooms (`8192 px` cap = `{b['max_rooms_under_8192_px']}`) | {b['rooms_voronoi_flat']:,} | {sa['total_rooms_after']:,} (`fits 8192px: {sa['fits_8192_mid']}`) | {sb['rooms_after_if_uniform']:,} (unif) / ~{sb['rooms_after_if_concentrated_est']:,} (conc, **>8192px**) |")
+    lines.append(f"| Rebuilt world bytes (excl. new thumb blob) | — | {sa['rebuilt_world_mb_excl_blob']:.1f} MB ({sa['monolithic_sidecars_mb']:.1f} MB sidecars) | ~{sb['rebuilt_world_mb_if_all_interiors']:.0f} MB (if all touched rooms refreshed; GUESS) |")
+    lines.append(f"| GPU time (excl. / incl. DINOv2 embed) | — | {sa['gpu_min_total'] - 16.5:.1f} min / {sa['gpu_min_total']:.1f} min | {sb['gpu_min_no_embed']:.1f} min / {sb['gpu_h_with_embed']:.1f} h |")
+    lines.append(f"| CPU wall time (12 threads) | — | {sa['cpu_min_total']:.1f} min | ~{sb['cpu_min_total']:.0f} min (GUESS) |")
+    lines.append('')
+
+    for title, sc in [('Scenario A: Adding British Library 250K to 103.65M', sa), ('Scenario B: Adding 34M Familiar Rows to 103.65M', sb)]:
+        lines.append(f'### {title} — Per-Step Forecast')
+        lines.append('')
+        lines.append('| Step | GPU min | CPU wall min | Peak Memory | Measured Source / Scaling Note | Guess? |')
+        lines.append('| --- | ---: | ---: | :---: | --- | :---: |')
+        for s in sc['steps']:
+            lines.append(f"| {s['step']} | {s['gpu_min']} | {s['cpu_min']} | {s['peak_mem']} | {s['source']} | {'**YES**' if s['is_guess'] else 'no'} |")
+        lines.append('')
+    return '\n'.join(lines)
+
+
 SECTIONS = {
     'r2_b3': gen_r2_b3,
     'r2_b4': gen_r2_b4,
@@ -526,6 +558,7 @@ SECTIONS = {
     'c5': gen_c5,
     'c6': gen_c6,
     'c7': gen_c7,
+    'c8': gen_c8,
 }
 
 
