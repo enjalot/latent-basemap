@@ -227,10 +227,57 @@ def gen_c1() -> str:
     return '\n'.join(lines)
 
 
+def gen_c2() -> str:
+    d = _load(R3 / 'c2_rim' / 'c2_summary.json')
+    tiers = d['tiers']
+    tier_labels = [('t1', 'Tier 1'), ('t2b_bl', 'BL 250K'), ('t3_rxrx1', 'RxRx1'), ('t3_rxrx3', 'RxRx3')]
+    lines = []
+
+    lines.append('### Existing-Room Reference & Zero-Peeking 99th-Percentile Gate (from `r3/c2_rim/c2_summary.json`)')
+    lines.append('')
+    lines.append('| Base Map | Existing Rooms `radial_rank` med `[p10, p90]` | Existing Rooms `open_sky` med `[p10, p90]` | Self-Isolation `p50 / p95 / p99` (gate) |')
+    lines.append('| --- | :---: | :---: | :---: |')
+    for tkey, blbl in (('t1', 'Tier 1 T0 (15.56M)'), ('t2b_bl', 'MONET 19.33M')):
+        ref = tiers[tkey]['existing_t0_ref']
+        g = tiers[tkey]['base_iso_gate']
+        lines.append(
+            f"| {blbl} | {ref['radial_rank_med']:.2f} [{ref['radial_rank_p10']:.1f}, {ref['radial_rank_p90']:.1f}] "
+            f"| {ref['open_sky_med']:.4f} [{ref['open_sky_p10']:.3f}, {ref['open_sky_p90']:.3f}] "
+            f"| {g['iso_p50']:.4f} / {g['iso_p95']:.4f} / **{g['iso_p99']:.4f}** |"
+        )
+    lines.append('')
+
+    lines.append('### C2 Geometry & Scores Across All 4 Tiers (3-seed means from `r3/c2_rim/c2_summary.json`)')
+    lines.append('')
+    lines.append('| Tier | Rule | `W@15` | `W@100` | `W@400` | `W@2000` | `W@10000` | `radial_rank` med | `open_sky` med | Regions moved (3-seed sum / per-seed) | T0 `disp_p95` |')
+    lines.append('| --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: |')
+    for tkey, tlbl in tier_labels:
+        runs = tiers[tkey]['runs']
+        for r in ('1b', '1c', '1e', '1r'):
+            ss = [runs[f'{r}_s{s}'] for s in (0, 1, 2)]
+            w15 = np.mean([x['scores']['new_novel']['wide15'] for x in ss])
+            w100 = np.mean([x['scores']['new_novel']['wide100'] for x in ss])
+            w400 = np.mean([x['scores']['new_novel']['wide400'] for x in ss])
+            w2k = np.mean([x['scores']['new_novel']['wide2000'] for x in ss])
+            w10k = np.mean([x['scores']['new_novel']['wide10000'] for x in ss])
+            rr = np.mean([x['geom']['radial_rank_med'] for x in ss])
+            sky = np.mean([x['geom']['open_sky_med'] for x in ss])
+            mv = [int(x.get('rule_info', {}).get('n_regions_moved', 0)) for x in ss]
+            tot_r = [int(x.get('rule_info', {}).get('n_regions_total', 0)) for x in ss]
+            mv_s = f'{sum(mv)} ({mv[0]},{mv[1]},{mv[2]} / {tot_r[0]})' if r == '1r' else '0'
+            d95 = np.mean([x['stability']['room_disp_p95_radii'] for x in ss])
+            lines.append(
+                f'| {tlbl} | `{r}` | {w15:.2f} | {w100:.2f} | {w400:.2f} | {w2k:.2f} | {w10k:.2f} '
+                f'| {rr:.2f} | {sky:.4f} | {mv_s} | {d95:.2f} |'
+            )
+    return '\n'.join(lines)
+
+
 SECTIONS = {
     'r2_b3': gen_r2_b3,
     'r2_b4': gen_r2_b4,
     'c1': gen_c1,
+    'c2': gen_c2,
 }
 
 
