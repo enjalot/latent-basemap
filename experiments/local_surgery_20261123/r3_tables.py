@@ -273,11 +273,259 @@ def gen_c2() -> str:
     return '\n'.join(lines)
 
 
+def gen_c3() -> str:
+    d = _load(R3 / 'c3_undersupply' / 'c3_summary.json')
+    t1_150 = _load(R3 / 'c3_undersupply' / 't1_dev_thr1.50.json')
+    t1_180 = _load(R3 / 'c3_undersupply' / 't1_dev_ood1.80.json')
+    rx1 = _load(R3 / 'c3_undersupply' / 't3_rxrx1_c3.json')
+    rx3 = _load(R3 / 'c3_undersupply' / 't3_rxrx3_c3.json')
+    lines = []
+
+    lines.append('### Tier 1 Development Cases (3-seed means from `r3/c3_undersupply/t1_dev_*.json`)')
+    lines.append('')
+    lines.append('| Dev Case | Pass-1 `rpc` | Variant | Nov `W@15` | Nov `W@100` | Nov `W@400` | Nov `W@2000` | Nov `B15` | `Δ vs one_pass` (`15 / 100 / 400`) | Passes dev rule? |')
+    lines.append('| --- | ---: | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |')
+    for lbl, dev, ch in [('Tier 1 `thr=1.50`', t1_150, d['tier1_thr150_choice']), ('Tier 1 `ood>1.80` (diag)', t1_180, d['tier1_ood180_choice'])]:
+        rpc = float(np.mean([dev['runs'][f'one_pass_s{s}']['pass1_rpc'] for s in (0, 1, 2)]))
+        for v in ('one_pass', 'two_pass', 'fine_only', 'top_up'):
+            ss = [dev['runs'][f'{v}_s{s}'] for s in (0, 1, 2)]
+            w15 = float(np.mean([x['scores']['new_novel']['wide15'] for x in ss]))
+            w100 = float(np.mean([x['scores']['new_novel']['wide100'] for x in ss]))
+            w400 = float(np.mean([x['scores']['new_novel']['wide400'] for x in ss]))
+            w2k = float(np.mean([x['scores']['new_novel']['wide2000'] for x in ss]))
+            b15 = float(np.mean([x['scores']['new_novel']['B15'] for x in ss]))
+            if v == 'one_pass':
+                ds_s, ok_s = 'base', 'base'
+            else:
+                df = ch['candidates'][v]['diffs_vs_one_pass']
+                ds_s = f"{df['wide15']:+.2f} / {df['wide100']:+.2f} / {df['wide400']:+.2f}"
+                ok_s = 'yes' if ch['candidates'][v]['passes_dev_constraints'] else 'no'
+            lines.append(f'| {lbl} | {rpc:.1f} | `{v}` | {w15:.2f} | {w100:.2f} | {w400:.2f} | {w2k:.2f} | {b15:.2f} | {ds_s} | {ok_s} |')
+    lines.append('')
+
+    lines.append('### External Confirmation: RxRx1 & RxRx3 (5 paired seeds `s0..s4`, from `r3/c3_undersupply/t3_rxrx*_c3.json`)')
+    lines.append('')
+    lines.append('| Tier | Pass-1 `rpc` | Variant | Nov `W@15` | Nov `W@100` | Nov `W@400` | Nov `W@2000` | Nov `B15` | `Δ vs one_pass` (`15 / 100 / 400`) | Meets C3 line? |')
+    lines.append('| --- | ---: | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |')
+    for tlbl, tk, ext in [('RxRx1', 'rxrx1', rx1), ('RxRx3', 'rxrx3', rx3)]:
+        rpc = float(np.mean([ext['runs'][f'one_pass_s{s}']['pass1_rpc'] for s in range(5)]))
+        for v in ('one_pass', 'two_pass', 'fine_only', 'top_up'):
+            ss = [ext['runs'][f'{v}_s{s}'] for s in range(5)]
+            w15 = float(np.mean([x['scores']['new_novel']['wide15'] for x in ss]))
+            w100 = float(np.mean([x['scores']['new_novel']['wide100'] for x in ss]))
+            w400 = float(np.mean([x['scores']['new_novel']['wide400'] for x in ss]))
+            w2k = float(np.mean([x['scores']['new_novel']['wide2000'] for x in ss]))
+            b15 = float(np.mean([x['scores']['new_novel']['B15'] for x in ss]))
+            if v == 'one_pass':
+                ds_s, ok_s = 'base', 'base'
+            else:
+                vr = d['external_verdicts'][v][tk]
+                df = vr['diffs_vs_one_pass']
+                ds_s = f"{df['wide15']['mean']:+.2f} / {df['wide100']['mean']:+.2f} / {df['wide400']['mean']:+.2f}"
+                ok_s = 'yes' if vr['passes_line'] else 'no'
+            lines.append(f'| {tlbl} | {rpc:.1f} | `{v}` | {w15:.2f} | {w100:.2f} | {w400:.2f} | {w2k:.2f} | {b15:.2f} | {ds_s} | {ok_s} |')
+    lines.append('')
+
+    lines.append('### Coarse-Anchor Drift Diagnosis (Pass 1 vs Pass 2, Seed 0, from `r3/c3_undersupply/c3_summary.json`)')
+    lines.append('')
+    lines.append('| Tier | Pass-1 `k_c` / `vec-3D ρ` / `nn1_3d` / `spread` / `uniq C15` | Pass-2 `k_c` / `vec-3D ρ` / `nn1_3d` / `spread` / `uniq C15` | Pass-2 to Nearest Pass-1 `med / p90` (3D) |')
+    lines.append('| --- | :---: | :---: | :---: |')
+    for tlbl, ck in [('RxRx1', 'rxrx1_coarse_diag'), ('RxRx3', 'rxrx3_coarse_diag')]:
+        cd = d[ck]
+        p1, p2 = cd['pass1'], cd['pass2']
+        lines.append(
+            f"| {tlbl} | {p1['k_coarse']} / {p1['vec_vs_3d_spearman']:.4f} / {p1['nn1_3d_med']:.3f} / {p1['spread_3d_med']:.3f} / {p1['distinct_top1_c15']} "
+            f"| {p2['k_coarse']} / {p2['vec_vs_3d_spearman']:.4f} / {p2['nn1_3d_med']:.3f} / {p2['spread_3d_med']:.3f} / {p2['distinct_top1_c15']} "
+            f"| {cd['p2_to_nearest_p1_3d_med']:.3f} / {cd['p2_to_nearest_p1_3d_p90']:.3f} |"
+        )
+    return '\n'.join(lines)
+
+
+def gen_c4() -> str:
+    d = _load(R3 / 'c4_whole_recipe' / 'c4_summary.json')
+    os_ref = d['oneshot_1c_3seed_ref']
+    lines = []
+    lines.append(f"### Final-Round Summary Across 8-Round & 24-Round Replays, 3 Schedules, 4 Policies (3-seed means; One-Shot `1c` Ref: `W@15={os_ref['wide15']:.2f}`, `W@100={os_ref['wide100']:.2f}`, `W@400={os_ref['wide400']:.2f}`)")
+    lines.append('')
+    lines.append('| Replay | Schedule | Policy | Nov `W@15` | Nov `W@100` (`Δ 1-shot`) | Nov `W@400` (`Δ 1-shot`) | Nov `W@2000` | Old `W@100` | `disp_p95` mean (max) | `nn5_kept` | R0 Unmoved | Cum New-Origin Moves |')
+    lines.append('| :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: | ---: | ---: |')
+    for rep in ('r8', 'r24'):
+        for sched in ('waves', 'trickle', 'whole'):
+            agg = d['replays'][rep][sched]['end_agg']
+            for p in ('none', 'final', 'settled-1', 'settled-2'):
+                a = agg[p]
+                lines.append(
+                    f"| {rep} | `{sched}` | `{p}` | {a['nov_wide15_mean']:.2f} "
+                    f"| {a['nov_wide100_mean']:.2f} ({a['gap_vs_oneshot_100']:+.2f}) "
+                    f"| {a['nov_wide400_mean']:.2f} ({a['gap_vs_oneshot_400']:+.2f}) "
+                    f"| {a['nov_wide2000_mean']:.2f} | {a['old_wide100_mean']:.2f} "
+                    f"| {a['disp_p95_mean']:.3f} ({a['disp_p95_max']:.3f}) | {a['nn5_kept_mean']:.4f} "
+                    f"| {100.0 * a['t0_unmoved_min']:.1f}% | {a['cum_row_moves_mean']:,} |"
+                )
+    lines.append('')
+    lines.append('### Per-Round Trajectory on `waves` (`settled-1` 3-seed mean, 8-round and 24-round checkpoints)')
+    lines.append('')
+    lines.append('| Replay | Round | Nov `W@15 / 100 / 400` | Old `W@100` | `disp_p95` | `nn5_kept` | Refit Regions | Rows Moved (`dMed`) |')
+    lines.append('| :---: | ---: | :---: | ---: | ---: | ---: | ---: | :---: |')
+    for rep, rlist in [('r8', list(range(1, 9))), ('r24', [1, 4, 8, 12, 16, 20, 24])]:
+        prs = d['replays'][rep]['waves']['per_round_mean']['settled-1']
+        by_r = {x['round']: x for x in prs}
+        for rn in rlist:
+            x = by_r[rn]
+            lines.append(
+                f"| {rep} | {rn} | {x['nov_wide15']:.2f} / {x['nov_wide100']:.2f} / {x['nov_wide400']:.2f} "
+                f"| {x['old_wide100']:.2f} | {x['disp_p95']:.3f} | {x['nn5_kept']:.4f} "
+                f"| {x['refit_regions_mean']:.2f} | {x['rows_moved_mean']:,} ({x['move_disp_med']:.2f}) |"
+            )
+    return '\n'.join(lines)
+
+
+def gen_c5() -> str:
+    d = _load(R3 / 'c5_bl_split' / 'c5_summary.json')
+    lines = []
+    lines.append('### Step 2: Old-vs-New Centroid Mixing & 3D Stretch Diagnosis (3-seed mean from `r3/c5_bl_split/c5_summary.json`)')
+    lines.append('')
+    lines.append('| Query Bucket | `n` | Old Centroids of 15 (mean / med) | Mixed-15 Share | 3D Stretch When Mixed (med / p90 in room radii) |')
+    lines.append('| --- | ---: | :---: | ---: | :---: |')
+    b_labels = [
+        ('all_bl', 'All BL queries'),
+        ('all_bl_true100', 'All-BL (`0` MONET in top-100)'),
+        ('mixed_light_1_20', 'Lightly mixed (`1–20` MONET)'),
+        ('mixed_heavy_gt20', 'Heavily mixed (`>20` MONET)'),
+    ]
+    for bk, blbl in b_labels:
+        ss = [d['stretch_diag'][f's{s}'][bk] for s in d['seeds']]
+        om = np.mean([x['n_old_of_15_mean'] for x in ss])
+        omed = np.mean([x['n_old_of_15_med'] for x in ss])
+        msh = 100.0 * np.mean([x['mixed_15_share'] for x in ss])
+        rmed = np.mean([x['stretch_radii_med_when_mixed'] for x in ss])
+        rp90 = np.mean([x['stretch_radii_p90_when_mixed'] for x in ss])
+        lines.append(f'| {blbl} | {ss[0]["n"]} | {om:.2f} / {omed:.1f} | {msh:.1f}% | {rmed:.2f}r / {rp90:.2f}r |')
+    lines.append('')
+
+    lines.append('### Steps 1 & 3: 3-Seed Paired Scores by Query Bucket (`1c` vs `majority_side` vs `arm2_ft` ref)')
+    lines.append('')
+    lines.append('| Query Bucket | `n` | `1c` (`15 / 100 / 400`) | `majority_side` (`15 / 100 / 400`) | `Δ (maj − 1c)` at `100` (`±hr`) | `Δ (maj − 1c)` at `400` (`±hr`) | `arm2_ft` ref (`15 / 100 / 400`) |')
+    lines.append('| --- | ---: | :---: | :---: | ---: | ---: | :---: |')
+    ref_key_map = {
+        'all_bl': 'all_bl_queries',
+        'all_bl_true100': 'all_bl_true100 (0 MONET)',
+        'mixed_light_1_20': 'mixed_1_to_20_monet',
+        'mixed_heavy_gt20': 'mixed_gt20_monet',
+    }
+    for bk, blbl in b_labels:
+        p = d['paired'][bk]
+        a2 = d['ref_arm2_ft'][ref_key_map[bk]]
+        c1_s = f"{p['wide15']['1c_mean']:.2f} / {p['wide100']['1c_mean']:.2f} / {p['wide400']['1c_mean']:.2f}"
+        mj_s = f"{p['wide15']['maj_mean']:.2f} / {p['wide100']['maj_mean']:.2f} / {p['wide400']['maj_mean']:.2f}"
+        d100 = f"{p['wide100']['diff_mean']:+.2f} (±{p['wide100']['diff_hr']:.2f})"
+        d400 = f"{p['wide400']['diff_mean']:+.2f} (±{p['wide400']['diff_hr']:.2f})"
+        a2_s = f"{a2['wide15']:.2f} / {a2['wide100']:.2f} / {a2['wide400']:.2f}"
+        lines.append(f'| {blbl} | {d["bucket_counts"][bk]} | {c1_s} | {mj_s} | {d100} | {d400} | {a2_s} |')
+    return '\n'.join(lines)
+
+
+def gen_c6() -> str:
+    d = _load(R3 / 'c6_holdouts' / 'c6_summary.json')
+    prep = _load(R3 / 'holdouts' / 'holdouts_prep_summary.json')
+    lines = []
+
+    lines.append('### Holdout Dataset Provenance, PCA Retention, and DINOv2 Label Purity (from `r3/holdouts/holdouts_prep_summary.json`)')
+    lines.append('')
+    lines.append('| Holdout | Images | Classes | Licence | Raw Download (GB) | PCA Unit Ret / 15-NN Ov | 15-NN Label Purity (`1536d / PCA768 / chance`) |')
+    lines.append('| --- | ---: | ---: | --- | ---: | :---: | :---: |')
+    for hk in ('nct_crc', 'gz2', 'nih_cxr'):
+        p = prep[hk]
+        dl = p['download_info']
+        lines.append(
+            f"| `{hk}` | {p['n']:,} | {p['n_classes']} | {dl['licence'].split('(')[0].strip()} "
+            f"| {dl['raw_download_bytes']/1e9:.2f} | {p['unit_subspace_ret_mean']:.4f} / {p['nn15_overlap_1536_vs_pca768']:.4f} "
+            f"| {100*p['purity15_label_1536']:.1f}% / {100*p['purity15_label_pca768']:.1f}% / {100*p['chance_purity']:.1f}% |"
+        )
+    lines.append('')
+
+    lines.append('### Part 1: Each Holdout Alone Onto 19.33M MONET (`arm0`, Frozen R3 Recipe 3-seed mean, `arm2_ft`)')
+    lines.append('')
+    lines.append('| Holdout | Arm | Nov `W@15` | Nov `W@100` | Nov `W@400` | Nov `W@2000` | Label `P@15` | Old `W@15 / 100` | T0 Unmoved / `disp_p95` | `radial_rank` / `open_sky` | Pass-1 `rpc` (`C3`) |')
+    lines.append('| --- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: | :---: | :---: |')
+    for hk in ('nct_crc', 'gz2', 'nih_cxr'):
+        al = d['alone'][hk]
+        lcol = al['label_col']
+        for aname, obj in [('arm0', al['arm0']), ('r3_recipe', None), ('arm2_ft', al['arm2_ft'])]:
+            if obj is not None:
+                ns, os_ = obj['scores']['new_novel'], obj['scores']['old']
+                st = obj['stability']
+                gm = obj['geom_c2']
+                gm_s = f"{gm['radial_rank_med']:.1f} / {gm['open_sky_med']:.3f}" if gm else '—'
+                lines.append(
+                    f"| `{hk}` | `{aname}` | {ns['wide15']:.2f} | {ns['wide100']:.2f} | {ns['wide400']:.2f} | {ns['wide2000']:.2f} "
+                    f"| {ns[f'purity15_{lcol}']:.1f}% | {os_['wide15']:.2f} / {os_['wide100']:.2f} "
+                    f"| {100*st['t0_unmoved_share']:.1f}% / {st['room_disp_p95_radii']:.2f} | {gm_s} | — |"
+                )
+            else:
+                runs = [al['r3_recipe_runs'][f's{s}'] for s in (0, 1, 2)]
+                rm = al['r3_recipe_means']
+                om = al['r3_old_means']
+                unm = 100.0 * min(r['stability']['t0_unmoved_share'] for r in runs)
+                d95 = float(np.mean([r['stability']['room_disp_p95_radii'] for r in runs]))
+                rr = float(np.mean([r['geom_c2']['radial_rank_med'] for r in runs if r['geom_c2']]))
+                sk = float(np.mean([r['geom_c2']['open_sky_med'] for r in runs if r['geom_c2']]))
+                rpc = float(np.mean([r['arrival_meta']['pass1_rpc'] for r in runs]))
+                c3f = any(r['arrival_meta']['c3_fired'] for r in runs)
+                lines.append(
+                    f"| `{hk}` | **`r3_recipe`** | {rm['wide15']:.2f} | {rm['wide100']:.2f} | {rm['wide400']:.2f} | {rm['wide2000']:.2f} "
+                    f"| {rm[f'purity15_{lcol}']:.1f}% | {om['wide15']:.2f} / {om['wide100']:.2f} "
+                    f"| {unm:.1f}% / {d95:.2f} | {rr:.1f} / {sk:.3f} | {rpc:.1f} (`{'yes' if c3f else 'no'}`) |"
+                )
+    lines.append('')
+
+    lines.append('### Part 2: Seven-Dataset Sequence Stability — Forward vs Reverse Order (`r3/c6_holdouts/c6_summary.json`)')
+    lines.append('')
+    lines.append('| Order | Dataset | Step | On-Arrival `W@15 / 100 / 400` | End `W@15 / 100 / 400` | Worst Drop `W@15 / W@100` | End `disp_p95` | Fwd↔Rev MONET `NN5` Jaccard |')
+    lines.append('| :---: | --- | ---: | :---: | :---: | :---: | ---: | ---: |')
+    jacc = d['order_comparison']['monet_nn5_jaccard_by_dataset']
+    for okey, olbl in [('sequence_forward', 'Forward'), ('sequence_reverse', 'Reverse')]:
+        sq = d[okey]
+        d95_end = sq['steps'][-1]['stability_vs_r0']['room_disp_p95_radii']
+        for dk in sq['order']:
+            dr = sq['drift_by_dataset'][dk]
+            ini, end = dr['init_15_100_400'], dr['end_15_100_400']
+            lines.append(
+                f"| {olbl} | `{dk}` | {dr['arrival_step']} | {ini[0]:.2f} / {ini[1]:.2f} / {ini[2]:.2f} "
+                f"| {end[0]:.2f} / {end[1]:.2f} / {end[2]:.2f} | {dr['worst_drop_15']:+.2f} / {dr['worst_drop_100']:+.2f} "
+                f"| {d95_end:.3f} | {jacc.get(dk, 0.0):.3f} |"
+            )
+    return '\n'.join(lines)
+
+
+def gen_c7() -> str:
+    d = _load(R3 / 'c7_hunt_world' / 'c7_summary.json')
+    lines = []
+    lines.append('### Cumulative Per-Arrival Files & Bytes Rebuilt (Including Monolithic Sidecar Rewrites, from `r3/c7_hunt_world/c7_summary.json`)')
+    lines.append('')
+    lines.append('| Step | Arrival | New Rooms (Cum) | Per-Room Files / MB (Step) | Shared Sidecars Files / MB (Step) | Cum Per-Room MB | Cum Sidecar Rewrite MB | Cum Total Written MB | Thumb Blob MB (Step) |')
+    lines.append('| ---: | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: |')
+    for x in d['per_arrival_cumulative']:
+        lines.append(
+            f"| {x['step']} | `{x['dataset']}` | +{x['new_rooms_step']} ({x['cum_new_rooms']}) "
+            f"| {x['per_room_files_step']} / {x['per_room_bytes_step']/1e6:.2f} "
+            f"| {x['shared_sidecars_files_step']} / {x['shared_sidecars_bytes_step']/1e6:.2f} "
+            f"| {x['cum_per_room_bytes']/1e6:.2f} | {x['cum_shared_sidecar_writes_bytes']/1e6:.2f} "
+            f"| {x['cum_total_written_bytes']/1e6:.2f} | {x['thumb_blob_bytes_step']/1e6:.1f} |"
+        )
+    return '\n'.join(lines)
+
+
 SECTIONS = {
     'r2_b3': gen_r2_b3,
     'r2_b4': gen_r2_b4,
     'c1': gen_c1,
     'c2': gen_c2,
+    'c3': gen_c3,
+    'c4': gen_c4,
+    'c5': gen_c5,
+    'c6': gen_c6,
+    'c7': gen_c7,
 }
 
 
