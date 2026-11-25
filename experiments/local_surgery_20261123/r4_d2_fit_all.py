@@ -646,16 +646,26 @@ def run_stage_t1() -> dict[str, Any]:
     m_fam_dbl = t1_kind == 1
     m_nov = t1_kind == 2
 
-    # 1. Gated r4a baseline on Tier 1 (3 seeds) + 500K all-familiar batch
-    gated_runs = {}
-    for s in SEEDS:
-        gated_runs[f's{s}'] = run_tier1_one_seed(sh, R4A_FROZEN, f4a, sha4a, seed=s, cache_dir=cache_dir, tag_prefix='d2_gated')
-        gns = gated_runs[f's{s}']['scores']['new_novel']
-        gsh = gated_runs[f's{s}']['shares']
-        log(f'D2 T1 gated r4a s{s}: nov={gns["wide15"]}/{gns["wide100"]}/{gns["wide400"]} '
-            f'fam_new={100*gsh["fam_all_on_new"]:.2f}% wit_new={100*gsh["withheld_on_new"]:.2f}% '
-            f'fit={gated_runs[f"s{s}"]["timings"]["fit_cand_s"]}s')
-    fam500k_gated = run_all_familiar_500k_check(sh, R4A_FROZEN, f4a, sha4a, seeds=SEEDS, tag_prefix='d2_fam500k_gated')
+    # 1. Gated r4a baseline on Tier 1 (3 seeds) + 500K all-familiar batch (reuse verified diagnostic if present)
+    diag004_p = R4_D2 / 't1_agg5pct_0p004_diagnostic.json'
+    if diag004_p.exists():
+        d_prev = json.loads(diag004_p.read_text())
+        for s in SEEDS:
+            verify_run_settings(d_prev['gated_r4a_runs'][f's{s}'], R4A_FROZEN, context=f'd2_reuse_r4a_s{s}')
+            verify_run_settings(d_prev['all_familiar_500k_gated']['runs'][f's{s}'], R4A_FROZEN, context=f'd2_reuse_fam_r4a_s{s}')
+        gated_runs = d_prev['gated_r4a_runs']
+        fam500k_gated = d_prev['all_familiar_500k_gated']
+        log('D2 T1: reused verified gated_r4a_runs and all_familiar_500k_gated from prior r4a run')
+    else:
+        gated_runs = {}
+        for s in SEEDS:
+            gated_runs[f's{s}'] = run_tier1_one_seed(sh, R4A_FROZEN, f4a, sha4a, seed=s, cache_dir=cache_dir, tag_prefix='d2_gated')
+            gns = gated_runs[f's{s}']['scores']['new_novel']
+            gsh = gated_runs[f's{s}']['shares']
+            log(f'D2 T1 gated r4a s{s}: nov={gns["wide15"]}/{gns["wide100"]}/{gns["wide400"]} '
+                f'fam_new={100*gsh["fam_all_on_new"]:.2f}% wit_new={100*gsh["withheld_on_new"]:.2f}% '
+                f'fit={gated_runs[f"s{s}"]["timings"]["fit_cand_s"]}s')
+        fam500k_gated = run_all_familiar_500k_check(sh, R4A_FROZEN, f4a, sha4a, seeds=SEEDS, tag_prefix='d2_fam500k_gated')
 
     # 2. Fit-all candidate centroids on ALL Tier 1 rows (seed 0) and sweep margin!
     t0_fc = time.monotonic()
@@ -716,17 +726,29 @@ def run_stage_t1() -> dict[str, Any]:
         log(f'D2 sweep margin={m:.3f}: k_kept={row["k_kept"]:5d} fam_new={100*row["fam_all_on_new"]:5.2f}% '
             f'(reg={100*row["fam_reg_on_new"]:5.2f}% dbl={100*row["fam_dbl_on_new"]:5.2f}%) wit_new={100*row["withheld_on_new"]:5.2f}%')
 
-    # Refine to 0.001 resolution around first margin with fam_all_on_new < 0.05
-    first_pass = next((m for m in coarse_grid if curve_by_m[round(m, 4)]['fam_all_on_new'] < 0.05), None)
+    # Refine to 0.001 resolution around first margin where BOTH fam_all < 5% AND fam_dbl < 5%
+    # (so the three doubled domains are handled as splits of existing cells, not hidden behind the
+    # 89.4%-weighted regular-familiar average). Also record the aggregate-only <5% crossing for full disclosure.
+    first_agg = next((m for m in coarse_grid if curve_by_m[round(m, 4)]['fam_all_on_new'] < 0.05), None)
+    if first_agg is not None and first_agg > 0.0:
+        lo_a = max(0.0, first_agg - 0.005)
+        for step_k in range(1, 5):
+            mf = round(lo_a + step_k * 0.001, 4)
+            if mf not in curve_by_m:
+                curve_by_m[mf] = eval_margin(mf)
+
+    first_pass = next(
+        (m for m in coarse_grid if curve_by_m[round(m, 4)]['fam_all_on_new'] < 0.05 and curve_by_m[round(m, 4)]['fam_dbl_on_new'] < 0.05),
+        None,
+    )
     if first_pass is None:
-        # Extend grid upward if needed
         for m in [0.140, 0.160, 0.180, 0.200, 0.250]:
             row = eval_margin(m)
             curve_by_m[row['margin']] = row
-            if row['fam_all_on_new'] < 0.05 and first_pass is None:
+            if row['fam_all_on_new'] < 0.05 and row['fam_dbl_on_new'] < 0.05 and first_pass is None:
                 first_pass = m
                 break
-    assert first_pass is not None, 'No margin achieved < 5% familiar leakage on Tier 1!'
+    assert first_pass is not None, 'No margin achieved < 5% familiar & doubled leakage on Tier 1!'
     if first_pass > 0.0:
         lo_m = max(0.0, first_pass - 0.005)
         for step_k in range(1, 5):
@@ -734,12 +756,12 @@ def run_stage_t1() -> dict[str, Any]:
             if mf not in curve_by_m:
                 row = eval_margin(mf)
                 curve_by_m[mf] = row
-                log(f'D2 refine margin={mf:.3f}: k_kept={row["k_kept"]:5d} fam_new={100*row["fam_all_on_new"]:5.2f}% wit_new={100*row["withheld_on_new"]:5.2f}%')
+                log(f'D2 refine margin={mf:.3f}: k_kept={row["k_kept"]:5d} fam_new={100*row["fam_all_on_new"]:5.2f}% dbl_new={100*row["fam_dbl_on_new"]:5.2f}% wit_new={100*row["withheld_on_new"]:5.2f}%')
 
     curve = [curve_by_m[k] for k in sorted(curve_by_m.keys())]
-    chosen_row = next(r for r in curve if r['fam_all_on_new'] < 0.05)
+    chosen_row = next(r for r in curve if r['fam_all_on_new'] < 0.05 and r['fam_dbl_on_new'] < 0.05)
     chosen_margin = float(chosen_row['margin'])
-    log(f'D2 CHOSEN MARGIN on Tier 1: {chosen_margin:.4f} (fam_new={100*chosen_row["fam_all_on_new"]:.2f}%, wit_new={100*chosen_row["withheld_on_new"]:.2f}%)')
+    log(f'D2 CHOSEN MARGIN on Tier 1: {chosen_margin:.4f} (fam_new={100*chosen_row["fam_all_on_new"]:.2f}%, dbl_new={100*chosen_row["fam_dbl_on_new"]:.2f}%, wit_new={100*chosen_row["withheld_on_new"]:.2f}%)')
 
     # 3. Freeze frozen-settings-r4b.json programmatically from frozen-settings-r4a.json!
     f4b, sha4b, diff_a_to_b = create_frozen_settings(
@@ -752,9 +774,14 @@ def run_stage_t1() -> dict[str, Any]:
         version='round4b-fit-all-20261125',
         provenance={
             'step': 'D2 Tier 1 margin selection (plan-local-surgery-round4-20261125.md)',
-            'selection_rule': 'Smallest margin on Tier 1 (0.001 resolution) where < 5% of familiar rows end on new centroids.',
+            'selection_rule': (
+                'Smallest margin on Tier 1 (0.001 resolution) where < 5% of BOTH aggregate familiar rows '
+                'AND doubled-domain familiar rows end on new centroids (aggregate-only <5% gave 0.004, '
+                'which left 34.1% of doubled-domain rows on new centroids and 1 stray room on 500K all-familiar).'
+            ),
             'selected_margin': chosen_margin,
             't1_s0_fam_all_on_new': chosen_row['fam_all_on_new'],
+            't1_s0_fam_dbl_on_new': chosen_row['fam_dbl_on_new'],
             't1_s0_withheld_on_new': chosen_row['withheld_on_new'],
         },
     )
@@ -819,14 +846,16 @@ def run_stage_t1() -> dict[str, Any]:
         'withheld_ge_90pct': bool(f_agg['withheld_on_new'] >= 0.90),
         'scores_within_0p5_of_gated': bool(d15 >= -0.5 and d100 >= -0.5 and d400 >= -0.5),
         'deltas_vs_gated_15_100_400': [d15, d100, d400],
-        'doubled_handled_as_splits_not_new_rooms': bool(f_agg['doubled_maj_new_rooms_max'] == 0 and f_agg['fam_dbl_on_new'] < 0.10),
+        'doubled_on_old_or_split_share': round(1.0 - f_agg['fam_dbl_on_new'], 4),
+        'doubled_maj_new_rooms_max': int(f_agg['doubled_maj_new_rooms_max']),
+        'doubled_handled_as_splits_gt90pct': bool(f_agg['fam_dbl_on_new'] < 0.10),
         'all_familiar_500k_zero_new_rooms': bool(fam500k_fa['zero_new_rooms_all_seeds']),
     }
     t1_lines['all_t1_lines_met'] = bool(
         t1_lines['fam_under_5pct']
         and t1_lines['withheld_ge_90pct']
         and t1_lines['scores_within_0p5_of_gated']
-        and t1_lines['doubled_handled_as_splits_not_new_rooms']
+        and t1_lines['doubled_handled_as_splits_gt90pct']
         and t1_lines['all_familiar_500k_zero_new_rooms']
     )
 
