@@ -248,8 +248,8 @@ def run_holdout_alone(
         ev['settings_file'] = str(frozen_path)
         ev['settings_sha256'] = frozen_sha
         ev['settings_used'] = snapshot_settings_used(
-            frozen, **arr_out['settings_used'],
-            spring_weight=spr, spacing_scale=sp_scale, spacing_gap=sp_gap, target_room_size=target_room_size,
+            frozen,
+            **{**arr_out['settings_used'], 'spring_weight': spr, 'spacing_scale': sp_scale, 'spacing_gap': sp_gap, 'target_room_size': target_room_size},
         )
         verify_run_settings(ev, frozen_path, context=f'{run_tag_prefix}_alone_{name}_s{s}')
         runs[f's{s}'] = ev
@@ -369,8 +369,8 @@ def run_sequence_one_seed(
         pos_ds = arr_out['pos_arr']
         c0_ds = arr_out['I15_app'][:, 0]
         last_settings_used = snapshot_settings_used(
-            frozen, **arr_out['settings_used'],
-            spring_weight=spr, spacing_scale=sp_scale, spacing_gap=sp_gap, target_room_size=target_room_size,
+            frozen,
+            **{**arr_out['settings_used'], 'spring_weight': spr, 'spacing_scale': sp_scale, 'spacing_gap': sp_gap, 'target_room_size': target_room_size},
         )
 
         c_mass_next = np.zeros(len(C_cur), np.int64)
