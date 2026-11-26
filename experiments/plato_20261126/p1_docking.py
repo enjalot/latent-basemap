@@ -348,6 +348,16 @@ def ensure_nomic_fw500(
         return {r: l2_normalize(np.asarray(np.load(paths[r]), np.float32)) for r in roles}
 
     _log("Embedding FineWeb splits with cached nomic-ai/nomic-embed-text-v1.5...")
+    try:
+        import einops  # noqa: F401
+    except ImportError:
+        for _cand in (
+            "/data/venvs/latent-scope/lib/python3.12/site-packages",
+            "/data/venvs/latent-data-modal/lib/python3.12/site-packages",
+        ):
+            if (Path(_cand) / "einops").is_dir() and _cand not in sys.path:
+                sys.path.append(_cand)
+                break
     t0 = time.monotonic()
     with gpu_lease("plato-p1-embed-nomic", "P1 Stage 1 Nomic v1.5 FineWeb 1.12M embed", vram_gb=16):
         from sentence_transformers import SentenceTransformer
@@ -643,8 +653,18 @@ def _patch_local_surgery_guards():
 
     @contextlib.contextmanager
     def _cm():
-        from experiments.local_surgery_20261123 import common, r3_c4_whole_recipe, r4_core, surgery_core
-        mods = (common, surgery_core, r3_c4_whole_recipe, r4_core)
+        from experiments.local_surgery_20261123 import (
+            common,
+            r2_b3_placement,
+            r3_c3_undersupply,
+            r3_c4_whole_recipe,
+            r4_core,
+            surgery_core,
+        )
+        # 2026-11-26 takeover fix: r3_c3_undersupply (`_build_top_up_children`, used by the frozen
+        # `top_up` recipe) and r2_b3_placement import `lease`/`log_ledger` by name, so they must be
+        # patched too; otherwise they fall through to the read-only ruler-20261109 lease/ledger.
+        mods = (common, surgery_core, r2_b3_placement, r3_c3_undersupply, r3_c4_whole_recipe, r4_core)
         saved_lease = [(m, getattr(m, "lease", None)) for m in mods]
         saved_ledger = [(m, getattr(m, "log_ledger", None)) for m in mods]
         try:
@@ -1182,7 +1202,8 @@ def run_stage2(
         agg_nat["rms_drift_3d"] = round(float(np.mean([r["rms_drift_3d"] for r in nat_runs])), 4)
         methods_out["native-B-procrustes3d"] = agg_nat
 
-        # Rule 1 check on this pair (best embedding arm vs direct-to-pos at 25K)
+        # Per-pair best embedding arm (diagnostic only; the Rule 1 decision uses the single
+        # Stage-2 winner below, so a best-of-3 pick per pair cannot add chances to pass).
         best_emb_pair = max(
             top3,
             key=lambda a: 0.5 * (
@@ -1190,37 +1211,78 @@ def run_stage2(
                 + float(methods_out[a]["B_truth"]["k400" if "k400" in methods_out[a]["B_truth"] else "k100"]["mean"])
             ),
         )
-        d2p_key = next(k for k in methods_out if k.startswith("direct-to-pos-"))
-        k_key = "k400" if "k400" in methods_out[best_emb_pair]["A_truth"] else "k100"
-        gap_a = 100.0 * (float(methods_out[d2p_key]["A_truth"][k_key]["mean"]) - float(methods_out[best_emb_pair]["A_truth"][k_key]["mean"]))
-        gap_b = 100.0 * (float(methods_out[d2p_key]["B_truth"][k_key]["mean"]) - float(methods_out[best_emb_pair]["B_truth"][k_key]["mean"]))
-        max_gap = float(settings["p1"]["rule1_max_b400_gap_pts"])
-        rule1_checks[pname] = bool(gap_a <= max_gap and gap_b <= max_gap)
-
         results_pairs[pname] = {
-            "best_embedding_arm": best_emb_pair,
-            "rule1_gap_A_pts": round(gap_a, 3),
-            "rule1_gap_B_pts": round(gap_b, 3),
-            "rule1_pass": rule1_checks[pname],
+            "best_embedding_arm_diagnostic": best_emb_pair,
             "methods": methods_out,
         }
 
     winner = max(top3, key=lambda a: float(np.mean(arm_b400_scores[a])))
 
-    # Rule 2 check from Stage 1 (unconfounded 256-d knee)
-    rule2_details: dict[str, Any] = {}
-    for pname, pdata in (s1_doc.get("pairs") or {}).items():
-        if "r256" in (pdata.get("pca_procrustes_curve") or {}) and "r256" in (pdata.get("single_encoder_truncation_A") or {}):
-            full_a = 100.0 * float(pdata["arms"]["procrustes"]["docked_q_vs_native_A"]["A_truth"]["k400"]["mean"])
-            p256_a = 100.0 * float(pdata["pca_procrustes_curve"]["r256"]["docked_q_vs_native_A"]["A_truth"]["k400"]["mean"])
-            trunc_loss = 100.0 * (1.0 - float(pdata["single_encoder_truncation_A"]["r256"]["scores"]["A_truth"]["k400"]["mean"]))
-            extra_loss = (full_a - p256_a) - trunc_loss
-            rule2_details[pname] = {
-                "total_pca256_drop_pts": round(full_a - p256_a, 3),
-                "single_encoder_trunc_loss_pts": round(trunc_loss, 3),
-                "docking_specific_extra_loss_pts": round(extra_loss, 3),
-                "pass": bool(extra_loss <= float(settings["p1"]["rule2_max_pca256_extra_loss_pts"])),
+    # Rule 1 (takeover rewrite): the Stage-2 winner vs direct-to-pos trained on the SAME 25K anchors
+    # (matched anchor budget; the 100K direct-to-pos gap is reported beside it). Gap = d2p - arm in pts
+    # of map-level B400, A-truth AND B-truth; pass iff both gaps <= 1.0 for EVERY pair. The same
+    # computation is run for the two controls, which must fail.
+    max_gap = float(settings["p1"]["rule1_max_b400_gap_pts"])
+
+    def _gap(meth: dict[str, Any], arm: str, d2p: str, truth: str) -> float:
+        kk = "k400" if "k400" in meth[arm][truth] else "k100"
+        return 100.0 * (float(meth[d2p][truth][kk]["mean"]) - float(meth[arm][truth][kk]["mean"]))
+
+    rule1_detail: dict[str, Any] = {}
+    for pname, pres in results_pairs.items():
+        meth = pres["methods"]
+        d2p_keys = sorted([k for k in meth if k.startswith("direct-to-pos-")], key=lambda k: float(k.split("-")[-1].rstrip("k") or 0))
+        d2p_match = d2p_keys[0]
+        row: dict[str, Any] = {"d2p_matched": d2p_match, "d2p_other": d2p_keys[1:]}
+        for arm in [winner, "ctrl-random-rot", "ctrl-shuffled-pair"]:
+            ga = _gap(meth, arm, d2p_match, "A_truth")
+            gb = _gap(meth, arm, d2p_match, "B_truth")
+            row[arm] = {
+                "gap_A_pts": round(ga, 3), "gap_B_pts": round(gb, 3),
+                "pass": bool(ga <= max_gap and gb <= max_gap),
+                "gap_vs_other_d2p": {k: {"gap_A_pts": round(_gap(meth, arm, k, "A_truth"), 3),
+                                          "gap_B_pts": round(_gap(meth, arm, k, "B_truth"), 3)} for k in d2p_keys[1:]},
             }
+        rule1_detail[pname] = row
+        rule1_checks[pname] = bool(row[winner]["pass"])
+        pres["rule1_gap_A_pts"] = row[winner]["gap_A_pts"]
+        pres["rule1_gap_B_pts"] = row[winner]["gap_B_pts"]
+        pres["rule1_pass"] = row[winner]["pass"]
+    controls_fail_rule1 = {c: bool(not all(rule1_detail[p][c]["pass"] for p in rule1_detail)) for c in ("ctrl-random-rot", "ctrl-shuffled-pair")}
+
+    # Rule 2 (takeover rewrite, conservative): docking-specific extra loss at rank 256 =
+    # (full-width procrustes - procrustes-pca-256) - (100 - single-encoder PCA-256 truncation score),
+    # computed for A-truth against the A@256 baseline AND for B-truth against the B@256 baseline,
+    # at exact-search B400 (Stage 1). Pass iff both <= 3.0 pts for EVERY pair. Note: a null aligner
+    # has ~chance full-width score and so "loses" nothing at 256; the rule is only meaningful beside
+    # the full-width docking score, which is reported with each row (controls cannot be run through
+    # it; see learning page).
+    rule2_details: dict[str, Any] = {}
+    thr2 = float(settings["p1"]["rule2_max_pca256_extra_loss_pts"])
+    for pname, pdata in (s1_doc.get("pairs") or {}).items():
+        cur = pdata.get("pca_procrustes_curve") or {}
+        ta = pdata.get("single_encoder_truncation_A") or {}
+        tb = pdata.get("single_encoder_truncation_B") or {}
+        if "r256" not in cur or "r256" not in ta or "r256" not in tb:
+            continue
+        full = pdata["arms"]["procrustes"]["docked_q_vs_native_A"]
+        p256 = cur["r256"]["docked_q_vs_native_A"]
+        row2: dict[str, Any] = {}
+        for truth, base in (("A_truth", ta), ("B_truth", tb)):
+            f_ = 100.0 * float(full[truth]["k400"]["mean"])
+            p_ = 100.0 * float(p256[truth]["k400"]["mean"])
+            tl = 100.0 * (1.0 - float(base["r256"]["scores"]["A_truth"]["k400"]["mean"]))
+            row2[truth] = {
+                "full_width_b400_pts": round(f_, 3),
+                "pca256_b400_pts": round(p_, 3),
+                "total_pca256_drop_pts": round(f_ - p_, 3),
+                "single_encoder_trunc_loss_pts": round(tl, 3),
+                "docking_specific_extra_loss_pts": round((f_ - p_) - tl, 3),
+            }
+        row2["pass"] = bool(all(row2[t]["docking_specific_extra_loss_pts"] <= thr2 for t in ("A_truth", "B_truth")))
+        ctrl = pdata["arms"]["ctrl-random-rot"]["docked_q_vs_native_A"]
+        row2["ctrl_random_rot_full_width_b400_pts"] = {t: round(100.0 * float(ctrl[t]["k400"]["mean"]), 3) for t in ("A_truth", "B_truth")}
+        rule2_details[pname] = row2
 
     payload = {
         "dry_run": bool(dry_run),
@@ -1229,7 +1291,10 @@ def run_stage2(
         "top3_evaluated": top3,
         "pairs": results_pairs,
         "decision_rules": {
+            "rule1_arm": winner,
             "rule1_per_pair": rule1_checks,
+            "rule1_detail": rule1_detail,
+            "rule1_controls_fail": controls_fail_rule1,
             "rule1_pass": bool(all(rule1_checks.values())),
             "rule2_per_pair": rule2_details,
             "rule2_pass": bool(all(d["pass"] for d in rule2_details.values())) if rule2_details else None,

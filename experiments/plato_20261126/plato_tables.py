@@ -21,6 +21,7 @@ from experiments.plato_20261126.plato_settings import (
     OUT_ROOT,
     SettingsMismatchError,
     load_frozen_settings,
+    load_settings_by_sha,
     verify_result_settings,
 )
 
@@ -34,6 +35,12 @@ def _load_verified(
     if not path.exists():
         return None
     doc = json.loads(path.read_text(encoding="utf-8"))
+    # takeover: a result is verified against the frozen settings it was WRITTEN under (the current
+    # freeze or a content-addressed archive under settings-archive/); any mismatch is a hard stop.
+    got = str(doc.get("settings_sha256", ""))
+    if got != settings_sha:
+        settings = load_settings_by_sha(got, OUT_ROOT / "frozen-settings.json")
+        settings_sha = got
     verify_result_settings(doc, settings, settings_sha, context=context)
     return doc
 
@@ -94,7 +101,7 @@ def gen_p0(out_root: Path = OUT_ROOT) -> str:
         return "*(P0 pending — `p0/p0_audit.json` not yet written)*"
 
     lines: list[str] = []
-    lines.append(f"**Frozen settings SHA-256:** `{sha}` | **All P0 gates passed:** `{p0['all_gates_passed']}`")
+    lines.append(f"**Frozen settings SHA-256 (P0 ran under):** `{p0['settings_sha256']}` | **All P0 gates passed:** `{p0['all_gates_passed']}`")
     lines.append("")
 
     # Table 1: Alignment proofs & self-tests

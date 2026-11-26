@@ -143,6 +143,10 @@ def test_interleaved_vs_islanded_ambient_and_3d_metrics():
     assert res_int["opp_mod_share_k15"]["overall"]["mean"] > 0.35
     assert res_int["matched_caption_rank_joint"]["median"] == 0.0
     assert res_int["matched_caption_rank_i2t"]["recall_at_1"] > 0.95
+    assert res_int["mknn_k10_cross_space"]["calibrated"] > 0.50
+    assert abs(res_int["mknn_k10_cross_space"]["null_analytic"] - 10.0 / (n - 1)) < 1e-5
+    assert res_int["mknn_k10_cross_space"]["perm_p_value"] <= 0.05
+    assert res_int["mknn_prop_1pct_cross_space"]["calibrated"] > 0.50
 
     # Case B: cleanly islanded (orthogonal modality offset -> 0% opposite-modality neighbors).
     I_isl = p5.l2_normalize(np.hstack([base[:, :8], np.full((n, 8), 2.0, np.float32)]))
@@ -190,29 +194,48 @@ def test_procrustes_and_ridge_recovery_and_gate_logic():
     assert float((Y_ridge * Y_te).sum(1).mean()) > 0.98
     assert ridge_info["val_matched_cosine"] > 0.98
 
-    # Gate logic: requires ALL 3 conditions to pass.
-    gw_fail_c2 = {
-        "checkpoint_audit": {"checkpoint_released": False},
-        "p5_pre_gate_inputs": {"condition_2_scaling_law_exceeds_cached_encoders": False, "condition_2_detail": "below"},
+    # Gate logic (takeover rewrite): the only gate is the >5% map trigger on the four separate-encoder
+    # linear arms; the shuffled control must fail it; dual encoders never trigger on their own.
+    gw = {"summary": {"n_runs": 345}}
+    arm_pass = {"dino + qwen3-ridge": {"opp_mod_share_k15": {"overall": {"mean": 0.15}}},
+                "ctrl-shuffled-dino-qwen3-procrustes": {"opp_mod_share_k15": {"overall": {"mean": 0.0002}}}}
+    arm_fail = {"dino + qwen3-ridge": {"opp_mod_share_k15": {"overall": {"mean": 0.03}}},
+                "siglip2-centered": {"opp_mod_share_k15": {"overall": {"mean": 0.30}}},
+                "ctrl-shuffled-dino-qwen3-procrustes": {"opp_mod_share_k15": {"overall": {"mean": 0.0002}}}}
+    g1 = p5.evaluate_p5_pre_gate(arm_pass, gw)
+    assert g1["maps_triggered"] is True and g1["best_linear_arm"] == "dino + qwen3-ridge"
+    assert g1["control_fails_trigger"] is True
+    g2 = p5.evaluate_p5_pre_gate(arm_fail, gw)
+    assert g2["maps_triggered"] is False and g2["maps_triggered_arms"] == []
+
+
+def test_conditional_3d_map_trigger_and_florence2_stripping():
+    # #1: If no non-control arm exceeds 5.0% at k=15, N=100K ambient, skip all 36 joint 3D maps!
+    low_arms = {
+        "ctrl-shuffled-dino-qwen3-procrustes": {"opp_mod_share_k15": {"overall": {"mean": 0.0001}}, "meta": {"is_control": True}},
+        "siglip2-centered": {"opp_mod_share_k15": {"overall": {"mean": 0.049}}},
+        "dino + qwen3-ridge": {"opp_mod_share_k15": {"overall": {"mean": 0.012}}},
     }
-    gw_pass_c2 = {
-        "checkpoint_audit": {"checkpoint_released": False},
-        "p5_pre_gate_inputs": {"condition_2_scaling_law_exceeds_cached_encoders": True, "condition_2_detail": "above"},
+    trig, reason = p5.select_3d_map_arms(low_arms)
+    assert trig == []
+    assert reason == "no_separate_encoder_linear_arm_above_5pct_ambient_100k"
+
+    # If an arm clears >5.0%, run ONLY clearing arm(s) + siglip2-centered control.
+    high_arms = {
+        **low_arms,
+        "dino + qwen3-ridge": {"opp_mod_share_k15": {"overall": {"mean": 0.085}}},
     }
-    arm_pass = {"dino + qwen3-ridge": {"opp_mod_share_k15": {"overall": {"mean": 0.15}}}}
-    arm_fail = {"dino + qwen3-ridge": {"opp_mod_share_k15": {"overall": {"mean": 0.03}}}}
+    trig2, reason2 = p5.select_3d_map_arms(high_arms)
+    assert trig2 == ["dino + qwen3-ridge", "siglip2-centered"]
+    assert reason2 is None
 
-    g1 = p5.evaluate_p5_pre_gate(arm_pass, gw_fail_c2)
-    assert g1["recommend_20h_jepa_training"] is False
-    assert g1["failed_conditions"] == ["condition_2_scaling_law_check"]
-
-    g2 = p5.evaluate_p5_pre_gate(arm_fail, gw_pass_c2)
-    assert g2["recommend_20h_jepa_training"] is False
-    assert g2["failed_conditions"] == ["condition_3_linear_ceiling_100k_ge_10pct"]
-
-    g3 = p5.evaluate_p5_pre_gate(arm_pass, gw_pass_c2)
-    assert g3["recommend_20h_jepa_training"] is True
-    assert g3["failed_conditions"] == []
+    # #8: Florence-2 prefix stripping regex.
+    s1, flag1 = p5.strip_florence2_prefix("The image shows a red fox in snow.")
+    assert flag1 is True and s1 == "a red fox in snow."
+    s2, flag2 = p5.strip_florence2_prefix("In this image we can see two boats.")
+    assert flag2 is True and s2 == "two boats."
+    s3, flag3 = p5.strip_florence2_prefix("A group of people walking on a beach.")
+    assert flag3 is False and s3 == "A group of people walking on a beach."
 
 
 def test_prh_proof_groundwork_and_monet_join_on_disk():
@@ -221,7 +244,17 @@ def test_prh_proof_groundwork_and_monet_join_on_disk():
     gw = json.loads(gw_path.read_text(encoding="utf-8"))
     assert gw["checkpoint_audit"]["checkpoint_released"] is False
     assert gw["p5_pre_gate_inputs"]["condition_2_scaling_law_exceeds_cached_encoders"] is False
+    assert gw["s6_theoretical_scope_notes"]["theorem_1_covers_dinov2"] is False
+    assert gw["s6_theoretical_scope_notes"]["largest_eval_pool_pairs"] == 5000
+    assert gw["runs_csv_curve"]["registry_summary"]["total_runs"] == 345
+    assert len(gw["runs_csv_curve"]["alignment_vs_samples_curve"]) >= 10
     assert "v2" in gw["scaling_law"]["fits"]
+
+    # Verify Florence-2 caption stripping & synthetic-z-image share on real MONET 250K parquet.
+    caps, audit = p5.load_stripped_captions_and_audit()
+    assert len(caps) == 250_000
+    assert audit["florence2_stripped_pct"] > 90.0
+    assert 5.0 < audit["source_synthetic_z_image_pct"] < 8.0
 
     # Verify real MONET 250K pair-ID join on disk (CPU-only, ~3s).
     pool_idx, _, stats = p5.join_monet_pairs_to_pool20m()

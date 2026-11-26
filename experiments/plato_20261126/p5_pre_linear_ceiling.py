@@ -19,10 +19,12 @@ import inspect
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
@@ -76,7 +78,19 @@ N_VAL = 16_000
 N_TEST = 100_000
 N_TEST_SMALL = 10_000
 RIDGE_ALPHAS = (1e-2, 1e-1, 1.0, 10.0, 100.0, 1_000.0, 10_000.0)
-GATE_OPP_MOD_K15_THRESHOLD = 0.10  # >= 10% opposite-modality share at k=15 at N=100K ambient
+MAP_3D_TRIGGER_THRESHOLD = 0.05    # #1: skip all 36 joint 3D maps unless an arm exceeds 5.0% at k=15, N=100K ambient
+JINA_ROPE_THETA_PIN = 250_000.0    # Matches May 2026 transformers 4.57 EuroBERT rope_theta used across campaign
+
+# #8: Florence-2 boilerplate opening-phrase regex (strips "The image shows ...", "This image depicts ...", etc.)
+FLORENCE2_PREFIX_RE = re.compile(
+    r"^\s*(?:"
+    r"the\s+image\s+(?:shows|is|depicts|features|captures|presents|displays|contains)\b|"
+    r"this\s+(?:image|photo|photograph|picture|illustration|drawing|painting)\s+"
+    r"(?:shows|is|depicts|features|captures|presents|displays|contains)\b|"
+    r"in\s+this\s+(?:image|photo|photograph|picture),?\s*(?:we\s+(?:can\s+)?see\b)?"
+    r")\s*",
+    re.IGNORECASE,
+)
 
 SEPARATE_ENCODER_LINEAR_ARMS = (
     "dino + qwen3-procrustes",
@@ -96,13 +110,8 @@ def log(*args: Any) -> None:
 # ---------------------------------------------------------------------------
 def _safe_load_frozen_settings() -> tuple[dict[str, Any], str]:
     """Load frozen settings and sha256 (or build defaults in --dry-run if not frozen yet)."""
-    try:
-        doc, sha = load_frozen_settings()
-        return dict(doc), str(sha)
-    except FileNotFoundError:
-        from plato_settings import build_default_settings
-
-        return build_default_settings(), "UNFROZEN_DRY_RUN"
+    doc, sha = load_frozen_settings()  # takeover: no silent unfrozen fallback, ever
+    return dict(doc), str(sha)
 
 
 def _record_ledger(
@@ -302,6 +311,7 @@ def load_or_build_monet_dino_pca768(cache_dir: Path) -> tuple[np.ndarray, np.nda
         pool_idx = np.load(use_idx)
         dino_pca = np.asarray(np.load(pca_out_path), dtype=np.float32)
         dino_pca = np.asarray(l2_normalize(dino_pca), dtype=np.float32)
+        assert dino_pca.shape == (250_000, 768), dino_pca.shape
         if meta_path.exists():
             join_stats = json.loads(meta_path.read_text(encoding="utf-8"))
         else:
@@ -384,9 +394,71 @@ def build_or_load_split(
 # ---------------------------------------------------------------------------
 # Embedding loaders & GPU on-the-fly fallback encoders
 # ---------------------------------------------------------------------------
-def _load_captions_list() -> list[str]:
-    tbl = pq.read_table(MONET_PAIRS_PARQUET, columns=["caption_florence-2-large"])
-    return [str(x) for x in tbl["caption_florence-2-large"].to_pylist()]
+# ---------------------------------------------------------------------------
+# Florence-2 caption prefix stripping & source provenance audit (#8)
+# ---------------------------------------------------------------------------
+def strip_florence2_prefix(caption: str) -> tuple[str, bool]:
+    """takeover: delegate to P2's frozen regex so P5 and P2 strip identically (P2 wrote the caches)."""
+    from p2_scale_horizon import strip_florence_prefix as _p2_strip
+    return _p2_strip(caption)
+
+
+def _strip_florence2_prefix_v1_unused(caption: str) -> tuple[str, bool]:
+    raw = str(caption) if caption is not None else ""
+    m = FLORENCE2_PREFIX_RE.match(raw)
+    if m:
+        rest = raw[m.end() :].strip()
+        if rest:
+            return rest, True
+    cleaned = raw.strip()
+    return (cleaned if cleaned else " "), False
+
+
+def load_stripped_captions_and_audit(
+    pairs_parquet: Path = MONET_PAIRS_PARQUET,
+) -> tuple[list[str], dict[str, Any]]:
+    """Load MONET 250K captions, strip Florence-2 opening phrases, and audit source mix (#8)."""
+    tbl = pq.read_table(pairs_parquet, columns=["caption_florence-2-large", "source"])
+    raw_caps = [str(x) if x is not None else "" for x in tbl["caption_florence-2-large"].to_pylist()]
+    srcs = [str(x) if x is not None else "" for x in tbl["source"].to_pylist()]
+    n = len(raw_caps)
+
+    stripped_caps: list[str] = []
+    n_stripped = 0
+    raw_word_lens = np.empty(n, dtype=np.int32)
+    strip_word_lens = np.empty(n, dtype=np.int32)
+
+    for i, c in enumerate(raw_caps):
+        cleaned, did_strip = strip_florence2_prefix(c)
+        stripped_caps.append(cleaned)
+        if did_strip:
+            n_stripped += 1
+        raw_word_lens[i] = len(c.split())
+        strip_word_lens[i] = len(cleaned.split())
+
+    src_counts = Counter(srcs)
+    n_syn_z = int(src_counts.get("synthetic-z-image", 0))
+    n_syn_all = int(sum(v for k, v in src_counts.items() if k.startswith("synthetic-")))
+
+    audit = {
+        "n_pairs": int(n),
+        "florence2_prefix_regex": __import__("p2_scale_horizon").FLORENCE_PREFIX_PATTERN,
+        "florence2_stripped_count": int(n_stripped),
+        "florence2_stripped_pct": round(100.0 * n_stripped / max(n, 1), 4),
+        "source_synthetic_z_image_count": n_syn_z,
+        "source_synthetic_z_image_pct": round(100.0 * n_syn_z / max(n, 1), 4),
+        "source_all_synthetic_count": n_syn_all,
+        "source_all_synthetic_pct": round(100.0 * n_syn_all / max(n, 1), 4),
+        "source_counts": dict(sorted(src_counts.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "median_words_raw": float(np.median(raw_word_lens)),
+        "median_words_stripped": float(np.median(strip_word_lens)),
+        "caveat_note": (
+            "MONET captions are single-captioner Florence-2 outputs (median ~40 words, >95% opening with "
+            "'The image shows ...') and include synthetic images (shares computed above from the `source` column). "
+            "Opening phrases are stripped before embedding to avoid inflating caption-caption similarity."
+        ),
+    }
+    return stripped_caps, audit
 
 
 def _extract_feature_tensor(out: Any) -> Any:
@@ -402,71 +474,92 @@ def _extract_feature_tensor(out: Any) -> Any:
     raise TypeError(f"Cannot extract embedding tensor from {type(out)}")
 
 
-def load_or_embed_captions_jina(cache_dir: Path, batch_size: int = 256) -> np.ndarray:
-    """Reuse P2's cached Jina v5 nano embeddings or compute them under GPU lease."""
-    out_path = cache_dir / "monet250k_captions_jina.f16.npy"
+def _pin_jina_rope_theta_250k(st_model: Any) -> None:
+    """Pin EuroBERT rotary_emb.inv_freq to rope_theta=250,000 (matching p0_audit.py & May 2026 embeddings)."""
+    import torch
+
+    auto_model = st_model[0].auto_model
+    head_dim = int(getattr(auto_model.config, "head_dim", 64))
+    inv_250k = 1.0 / (JINA_ROPE_THETA_PIN ** (torch.arange(0, head_dim, 2, dtype=torch.float32) / head_dim))
+    dev = next(auto_model.parameters()).device
+    auto_model.rotary_emb.inv_freq = inv_250k.to(dev)
+
+
+def load_or_embed_captions_jina(
+    cache_dir: Path,
+    stripped_caps: list[str] | None = None,
+    batch_size: int = 256,
+) -> np.ndarray:
+    """Reuse P2's stripped Jina v5 nano caption cache or compute on-the-fly with rope_theta=250_000."""
+    out_path = cache_dir / "monet250k_captions_stripped_jina.f16.npy"
     if out_path.exists():
         arr = np.asarray(np.load(out_path), dtype=np.float32)
-        log(f"Reusing cached Jina captions: {out_path} shape={arr.shape}")
+        assert arr.shape == (250_000, 768), arr.shape
+        log(f"Reusing cached stripped Jina captions: {out_path} shape={arr.shape}")
         return np.asarray(l2_normalize(arr), dtype=np.float32)
+    raise FileNotFoundError(f"takeover: P5-pre must reuse P2's caption cache {out_path}; run P2 first")
 
     import torch
-    from transformers import AutoModel, AutoTokenizer
+    from sentence_transformers import SentenceTransformer
 
-    caps = _load_captions_list()
+    caps = stripped_caps if stripped_caps is not None else load_stripped_captions_and_audit()[0]
     n = len(caps)
-    log(f"Cache miss ({out_path}); embedding {n:,} MONET captions with {MODEL_JINA} on GPU...")
+    log(f"Cache miss ({out_path}); embedding {n:,} stripped MONET captions with {MODEL_JINA} (rope_theta=250k)...")
     t0 = time.monotonic()
-    with gpu_lease("p5_pre_embed_jina", "Embed 250K MONET captions with jina-v5-nano", vram_gb=12):
-        tok = AutoTokenizer.from_pretrained(MODEL_JINA, local_files_only=True, trust_remote_code=True)
-        model = AutoModel.from_pretrained(
-            MODEL_JINA, local_files_only=True, trust_remote_code=True, dtype=torch.bfloat16
-        ).cuda().eval()
+    with gpu_lease("p5_pre_embed_jina", "Embed 250K stripped MONET captions with jina-v5-nano (rope_theta=250k)", vram_gb=12):
+        os.environ.setdefault("HF_HOME", "/data/hf")
+        j_model = SentenceTransformer(
+            MODEL_JINA,
+            device="cuda",
+            trust_remote_code=True,
+            local_files_only=True,
+        )
+        j_model.max_seq_length = 512
+        _pin_jina_rope_theta_250k(j_model)
         parts = []
-        with torch.no_grad():
-            for a in range(0, n, batch_size):
-                b = min(n, a + batch_size)
-                batch_txt = caps[a:b]
-                if hasattr(model, "encode"):
-                    emb = model.encode(batch_txt, task="retrieval", prompt_name="passage", convert_to_numpy=True)
-                    emb = np.asarray(emb, dtype=np.float32)
-                else:
-                    inp = tok(batch_txt, padding=True, truncation=True, max_length=512, return_tensors="pt")
-                    inp = {k: v.cuda() for k, v in inp.items()}
-                    out = model(**inp)
-                    h = out.last_hidden_state.float()
-                    mask = inp["attention_mask"].unsqueeze(-1).float()
-                    emb_t = (h * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
-                    emb = torch.nn.functional.normalize(emb_t, dim=1).cpu().numpy()
-                parts.append(emb)
-                if (a // batch_size) % 200 == 0:
-                    log(f"  jina {b:,}/{n:,} ({b / max(time.monotonic() - t0, 1e-3):.0f}/s)")
-        del model
+        for a in range(0, n, batch_size * 16):
+            b = min(n, a + batch_size * 16)
+            emb = j_model.encode(
+                caps[a:b],
+                batch_size=batch_size,
+                normalize_embeddings=True,
+                show_progress_bar=False,
+            )
+            parts.append(np.asarray(emb, dtype=np.float32))
+            log(f"  jina stripped {b:,}/{n:,} ({b / max(time.monotonic() - t0, 1e-3):.0f}/s)")
+        del j_model
         torch.cuda.empty_cache()
 
     arr = np.asarray(l2_normalize(np.concatenate(parts, axis=0)), dtype=np.float32)
     cache_dir.mkdir(parents=True, exist_ok=True)
     np.save(out_path, arr.astype(np.float16))
-    _record_ledger("p5_pre_embed_jina", time.monotonic() - t0, gpu_used=True, notes=f"n={n} dim={arr.shape[1]}")
+    _record_ledger("p5_pre_embed_jina", time.monotonic() - t0, gpu_used=True, notes=f"stripped n={n} dim={arr.shape[1]} rope_theta=250k")
     return arr
 
 
-def load_or_embed_captions_qwen3(cache_dir: Path, batch_size: int = 128) -> np.ndarray:
-    """Reuse P2's cached Qwen3-Embedding-0.6B embeddings or compute them under GPU lease."""
-    out_path = cache_dir / "monet250k_captions_qwen3.f16.npy"
+def load_or_embed_captions_qwen3(
+    cache_dir: Path,
+    stripped_caps: list[str] | None = None,
+    batch_size: int = 128,
+) -> np.ndarray:
+    """Reuse P2's stripped Qwen3-Embedding-0.6B caption cache or compute on-the-fly."""
+    out_path = cache_dir / "monet250k_captions_stripped_qwen3.f16.npy"
     if out_path.exists():
         arr = np.asarray(np.load(out_path), dtype=np.float32)
-        log(f"Reusing cached Qwen3 captions: {out_path} shape={arr.shape}")
+        assert arr.shape == (250_000, 1024), arr.shape
+        log(f"Reusing cached stripped Qwen3 captions: {out_path} shape={arr.shape}")
         return np.asarray(l2_normalize(arr), dtype=np.float32)
+    raise FileNotFoundError(f"takeover: P5-pre must reuse P2's caption cache {out_path}; run P2 first")
 
     import torch
     from transformers import AutoModel, AutoTokenizer
 
-    caps = _load_captions_list()
+    caps = stripped_caps if stripped_caps is not None else load_stripped_captions_and_audit()[0]
     n = len(caps)
-    log(f"Cache miss ({out_path}); embedding {n:,} MONET captions with {MODEL_QWEN3} on GPU...")
+    log(f"Cache miss ({out_path}); embedding {n:,} stripped MONET captions with {MODEL_QWEN3} on GPU...")
     t0 = time.monotonic()
-    with gpu_lease("p5_pre_embed_qwen3", "Embed 250K MONET captions with Qwen3-Embedding-0.6B", vram_gb=16):
+    with gpu_lease("p5_pre_embed_qwen3", "Embed 250K stripped MONET captions with Qwen3-Embedding-0.6B", vram_gb=16):
+        os.environ.setdefault("HF_HOME", "/data/hf")
         tok = AutoTokenizer.from_pretrained(MODEL_QWEN3, local_files_only=True, padding_side="left")
         if tok.pad_token is None:
             tok.pad_token = tok.eos_token
@@ -478,7 +571,6 @@ def load_or_embed_captions_qwen3(cache_dir: Path, batch_size: int = 128) -> np.n
                 inp = tok(caps[a:b], padding=True, truncation=True, max_length=512, return_tensors="pt")
                 inp = {k: v.cuda() for k, v in inp.items()}
                 h = model(**inp).last_hidden_state
-                # Last-token pooling (left-padded => final column; fallback to sequence length index if right-padded).
                 left_pad = (inp["attention_mask"][:, -1].sum() == inp["attention_mask"].shape[0])
                 if left_pad:
                     pooled = h[:, -1].float()
@@ -488,14 +580,14 @@ def load_or_embed_captions_qwen3(cache_dir: Path, batch_size: int = 128) -> np.n
                 emb = torch.nn.functional.normalize(pooled, dim=1).cpu().numpy()
                 parts.append(emb)
                 if (a // batch_size) % 200 == 0:
-                    log(f"  qwen3 {b:,}/{n:,} ({b / max(time.monotonic() - t0, 1e-3):.0f}/s)")
+                    log(f"  qwen3 stripped {b:,}/{n:,} ({b / max(time.monotonic() - t0, 1e-3):.0f}/s)")
         del model
         torch.cuda.empty_cache()
 
     arr = np.asarray(l2_normalize(np.concatenate(parts, axis=0)), dtype=np.float32)
     cache_dir.mkdir(parents=True, exist_ok=True)
     np.save(out_path, arr.astype(np.float16))
-    _record_ledger("p5_pre_embed_qwen3", time.monotonic() - t0, gpu_used=True, notes=f"n={n} dim={arr.shape[1]}")
+    _record_ledger("p5_pre_embed_qwen3", time.monotonic() - t0, gpu_used=True, notes=f"stripped n={n} dim={arr.shape[1]}")
     return arr
 
 
@@ -503,23 +595,21 @@ def load_or_embed_siglip2(
     cache_dir: Path,
     train_idx: np.ndarray,
     test_idx: np.ndarray,
+    stripped_caps: list[str] | None = None,
     n_train_mean: int = 10_000,
     batch_img: int = 128,
     batch_txt: int = 256,
 ) -> dict[str, np.ndarray]:
-    """Compute or load SigLIP 2 So400m image+caption embeddings for heldout 100K pairs + train means.
-
-    Returns dict with keys: `test_img`, `test_txt`, `mu_img`, `mu_txt` (all float32).
-    """
+    """Compute or load SigLIP 2 So400m image + stripped-caption embeddings for heldout 100K pairs + train means."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    img_path = cache_dir / "monet250k_siglip2_test100k_img.f16.npy"
-    txt_path = cache_dir / "monet250k_siglip2_test100k_txt.f16.npy"
-    means_path = cache_dir / "monet250k_siglip2_train_means.npz"
+    img_path = cache_dir / "monet250k_siglip2_stripped_test100k_img.f16.npy"
+    txt_path = cache_dir / "monet250k_siglip2_stripped_test100k_txt.f16.npy"
+    means_path = cache_dir / "monet250k_siglip2_stripped_train_means.npz"
 
     if img_path.exists() and txt_path.exists() and means_path.exists():
         m = np.load(means_path)
         if np.array_equal(m["test_idx"], test_idx):
-            log(f"Reusing cached SigLIP 2 So400m test100k embeddings from {cache_dir}")
+            log(f"Reusing cached SigLIP 2 So400m stripped test100k embeddings from {cache_dir}")
             return {
                 "test_img": np.asarray(l2_normalize(np.asarray(np.load(img_path), dtype=np.float32)), dtype=np.float32),
                 "test_txt": np.asarray(l2_normalize(np.asarray(np.load(txt_path), dtype=np.float32)), dtype=np.float32),
@@ -533,11 +623,11 @@ def load_or_embed_siglip2(
 
     mean_idx = train_idx[: min(n_train_mean, len(train_idx))]
     need_idx = np.concatenate([test_idx, mean_idx])
-    log(f"Embedding {len(test_idx):,} test + {len(mean_idx):,} train-mean MONET pairs with {MODEL_SIGLIP2}...")
+    log(f"Embedding {len(test_idx):,} test + {len(mean_idx):,} train-mean MONET pairs (stripped captions) with {MODEL_SIGLIP2}...")
 
-    tbl = pq.read_table(MONET_PAIRS_PARQUET, columns=["thumbnail", "caption_florence-2-large"])
+    tbl = pq.read_table(MONET_PAIRS_PARQUET, columns=["thumbnail"])
     thumbs_col = tbl["thumbnail"]
-    caps_col = tbl["caption_florence-2-large"]
+    caps = stripped_caps if stripped_caps is not None else load_stripped_captions_and_audit()[0]
 
     def _decode_pil(raw_bytes: bytes) -> Image.Image:
         return Image.open(io.BytesIO(bytes(raw_bytes))).convert("RGB")
@@ -547,7 +637,8 @@ def load_or_embed_siglip2(
     img_out = np.empty((n_need, 1152), dtype=np.float32)
     txt_out = np.empty((n_need, 1152), dtype=np.float32)
 
-    with gpu_lease("p5_pre_embed_siglip2", "Embed 110K MONET pairs with SigLIP2-So400m", vram_gb=16):
+    with gpu_lease("p5_pre_embed_siglip2", "Embed 110K MONET pairs (stripped captions) with SigLIP2-So400m", vram_gb=16):
+        os.environ.setdefault("HF_HOME", "/data/hf")
         proc = AutoProcessor.from_pretrained(MODEL_SIGLIP2, local_files_only=True)
         model = AutoModel.from_pretrained(MODEL_SIGLIP2, local_files_only=True, dtype=torch.bfloat16).cuda().eval()
 
@@ -568,8 +659,7 @@ def load_or_embed_siglip2(
         with torch.no_grad():
             for a in range(0, n_need, batch_txt):
                 b = min(n_need, a + batch_txt)
-                # SigLIP 2 text encoder expects lowercase strings with padding="max_length", max_length=64.
-                txts = [str(caps_col[int(i)].as_py()).lower() for i in need_idx[a:b]]
+                txts = [caps[int(i)].lower() for i in need_idx[a:b]]
                 inp = proc(text=txts, padding="max_length", truncation=True, max_length=64, return_tensors="pt")
                 inp = {k: v.cuda() for k, v in inp.items() if hasattr(v, "cuda")}
                 feats = _extract_feature_tensor(model.get_text_features(**inp)).float()
@@ -590,7 +680,7 @@ def load_or_embed_siglip2(
     np.save(img_path, test_img.astype(np.float16))
     np.save(txt_path, test_txt.astype(np.float16))
     np.savez(means_path, test_idx=test_idx, mu_img=mu_img, mu_txt=mu_txt)
-    _record_ledger("p5_pre_embed_siglip2", time.monotonic() - t0, gpu_used=True, notes=f"n_test={nt} n_mean={len(mean_idx)}")
+    _record_ledger("p5_pre_embed_siglip2", time.monotonic() - t0, gpu_used=True, notes=f"stripped n_test={nt} n_mean={len(mean_idx)}")
     return {"test_img": test_img, "test_txt": test_txt, "mu_img": mu_img, "mu_txt": mu_txt}
 
 
@@ -603,6 +693,10 @@ def load_neomme_centered_test(
     sub = np.load(neomme_dir / "substrate.f32.npy", mmap_mode="r")
     n_pairs = sub.shape[0] // 2
     assert sub.shape == (2 * n_pairs, 1024), f"Unexpected NeoMME shape {sub.shape}"
+    mod = np.load(neomme_dir / "modality.npy")
+    pid = np.load(neomme_dir / "pair_id.npy")
+    assert np.all(mod[:n_pairs] == 0) and np.all(mod[n_pairs:] == 1), "NeoMME modality layout"
+    assert np.array_equal(pid[:n_pairs], np.arange(n_pairs)) and np.array_equal(pid[n_pairs:], np.arange(n_pairs))
 
     # Compute unbiased per-modality means on train_idx in chunks.
     mu_img = np.zeros(sub.shape[1], dtype=np.float64)
@@ -630,19 +724,91 @@ def load_neomme_centered_test(
     return cent_img, cent_txt, cone
 
 
-def load_prh_proof_groundwork(out_root: Path) -> dict[str, Any]:
-    """Load audited PRH-proof groundwork JSON written during prep."""
-    p = out_root / "p5_pre" / "prh_proof_groundwork.json"
-    if not p.exists():
-        return {
-            "checkpoint_audit": {"checkpoint_released": False},
-            "p5_pre_gate_inputs": {
-                "condition_1_no_released_checkpoint_closes_question": True,
-                "condition_2_scaling_law_exceeds_cached_encoders": False,
-                "condition_2_detail": "prh_proof_groundwork.json not found",
-            },
+PRH_REPO = Path("/data2/latent-basemap-research/plato-20261126/cache/prh-proof")
+
+
+def build_prh_groundwork(out_root: Path) -> dict[str, Any]:
+    """takeover rewrite: compute the P5-pre item-1 reading from the staged prh-proof CSVs.
+
+    Every number comes from `paper/runs.csv` and `paper/data/{phase_real,references,bench_coco,
+    phase_law_fit}.csv`. The checkpoint-release audit and theorem-scope notes are prose inherited
+    from the previous agent's network audit (`prh_proof_groundwork.json`, 02:52Z); they cannot be
+    re-verified offline and are carried with `inherited_unverified=True`."""
+    import csv
+
+    def _rows(rel: str) -> list[dict[str, str]]:
+        with open(PRH_REPO / "paper" / rel, newline="", encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
+    def _f(v: str) -> float | None:
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    runs = _rows("runs.csv")
+    by_state = dict(Counter(r["state"] for r in runs))
+    phase = _rows("data/phase_real.csv")
+    curve = [
+        {"model": r["model"], "objective": r["objective"], "encoder": r["encoder"] or None,
+         "images_M": _f(r["images_M"]), "samples": _f(r["samples"]), "wit1024_mknn10": _f(r["wit"]),
+         "seeds": int(r["seeds"]) if r["seeds"] else None}
+        for r in phase
+    ]
+    refs = [{"model": r["model"], "wit1024_mknn10": _f(r["wit"]), "flickr_r1": _f(r["r1"]), "params_B": _f(r["params_B"])} for r in _rows("data/references.csv")]
+    coco = [
+        {"vision": r["vision"], "text": r["text"], "mknn": _f(r["score"])}
+        for r in _rows("data/bench_coco.csv")
+        if r["bench"] == "coco5k" and r["metric"] == "mutual-kNN" and r["vision"] == "dinov2"
+    ]
+    law = [{"law": r["law"], "param": r["param"], "value": _f(r["value"]), "stderr": _f(r["stderr"])} for r in _rows("data/phase_law_fit.csv")]
+
+    good = [c for c in curve if c["objective"] == "good" and c["samples"] is not None]
+    good_le_21p6m = [c for c in good if c["samples"] <= 21.6e6]
+    llm_wit = [r for r in refs if r["wit1024_mknn10"] is not None]
+    best_good_small = max(good_le_21p6m, key=lambda c: c["wit1024_mknn10"]) if good_le_21p6m else None
+    best_good_any = max(good, key=lambda c: c["wit1024_mknn10"]) if good else None
+    best_llm = max(llm_wit, key=lambda r: r["wit1024_mknn10"]) if llm_wit else None
+    summary = {
+        "n_runs": len(runs),
+        "runs_by_state": by_state,
+        "best_good_view_at_le_21p6m_samples": best_good_small,
+        "best_good_view_any_samples": best_good_any,
+        "best_reference_llm_wit1024": best_llm,
+        "n_reference_llms_wit1024": len(llm_wit),
+        "n_reference_llms_above_best_good_view_le_21p6m": int(sum(
+            1 for r in llm_wit if best_good_small and r["wit1024_mknn10"] > best_good_small["wit1024_mknn10"])),
+        "good_view_le_21p6m_beats_best_llm": bool(best_good_small and best_llm and best_good_small["wit1024_mknn10"] > best_llm["wit1024_mknn10"]),
+        "good_view_any_beats_best_llm": bool(best_good_any and best_llm and best_good_any["wit1024_mknn10"] > best_llm["wit1024_mknn10"]),
+        "eval_pool_note": "WIT-1024 (N=1,024) mutual 10-NN against DINOv2; COCO-5k rows are N=5,000",
+    }
+    inherited: dict[str, Any] = {}
+    gp = out_root / "p5_pre" / "prh_proof_groundwork.json"
+    if gp.exists():
+        prev = json.loads(gp.read_text(encoding="utf-8"))
+        inherited = {
+            "inherited_unverified": True,
+            "source": str(gp),
+            "audited_utc": prev.get("audited_utc"),
+            "paper": prev.get("paper"),
+            "checkpoint_audit": prev.get("checkpoint_audit"),
+            "s6_theoretical_scope_notes": prev.get("s6_theoretical_scope_notes"),
         }
-    return json.loads(p.read_text(encoding="utf-8"))
+    return {
+        "schema": "plato-p5-pre-prh-groundwork-computed-v3",
+        "source_files": [str(PRH_REPO / "paper" / x) for x in ("runs.csv", "data/phase_real.csv", "data/references.csv", "data/bench_coco.csv", "data/phase_law_fit.csv")],
+        "summary": summary,
+        "wit1024_alignment_vs_samples": curve,
+        "reference_llms": refs,
+        "coco5k_dinov2_mknn": coco,
+        "phase_law_fit": law,
+        "inherited_prose_audit": inherited,
+        "checkpoint_audit": (inherited.get("checkpoint_audit") or {"checkpoint_released": False}),
+    }
+
+
+def load_prh_proof_groundwork(out_root: Path) -> dict[str, Any]:
+    return build_prh_groundwork(out_root)
 
 
 # ---------------------------------------------------------------------------
@@ -829,20 +995,44 @@ def evaluate_ambient_space(
     perm_q = rng.permutation(img_q)
     random_cos = (I[img_q] * T[perm_q]).sum(axis=1)
 
-    # Optional calibrated mKNN@15 between the image and caption native spaces (on up to 10K subset for speed).
-    mknn_res: dict[str, Any] | None = None
-    if compute_mknn:
-        sub_n = min(n_pairs, 10_000)
-        k_mknn = min(15, sub_n - 1)
-        idx_i, _ = _call_faiss_topk(I[:sub_n], I[:sub_n], k=k_mknn + 1, use_gpu=use_gpu)
-        idx_t, _ = _call_faiss_topk(T[:sub_n], T[:sub_n], k=k_mknn + 1, use_gpu=use_gpu)
-        nb_i = _drop_self_from_topk(idx_i, np.arange(sub_n, dtype=np.int64), k=k_mknn)
-        nb_t = _drop_self_from_topk(idx_t, np.arange(sub_n, dtype=np.int64), k=k_mknn)
-        mknn_raw = mknn_calibrated(nb_i, nb_t, k=k_mknn, n_perm=200, seed=seed)
-        mknn_res = {
-            k: (float(v) if isinstance(v, (np.floating, float, int, np.integer)) else v)
-            for k, v in mknn_raw.items()
-        }
+    # Calibrated cross-modal mKNN@10 and proportional k = N/100 (S1, S4) over the full N pool.
+    mknn_k10_res: dict[str, Any] | None = None
+    mknn_prop_1pct_res: dict[str, Any] | None = None
+    if compute_mknn and n_pairs >= 11:
+        k10 = min(10, n_pairs - 1)
+        k_prop = min(n_pairs - 1, max(10, n_pairs // 100))
+        k_search = max(k10, k_prop)
+        mknn_q = _select_eval_query_indices(n_pairs, min(len(img_q), 4096), seed=seed + 99)
+        idx_i, _ = _call_faiss_topk(I[mknn_q], I, k=k_search + 1, use_gpu=use_gpu)
+        idx_t, _ = _call_faiss_topk(T[mknn_q], T, k=k_search + 1, use_gpu=use_gpu)
+        nb_i = _drop_self_from_topk(idx_i, mknn_q, k=k_search)
+        nb_t = _drop_self_from_topk(idx_t, mknn_q, k=k_search)
+
+        def _analytic_mknn(na: np.ndarray, nb: np.ndarray, k_val: int, b_seed: int) -> dict[str, Any]:
+            per_q = np.array(
+                [len(set(a[:k_val].tolist()) & set(b[:k_val].tolist())) / float(k_val) for a, b in zip(na, nb)],
+                dtype=np.float64,
+            )
+            ci = _safe_bootstrap_mean_ci(per_q, n_resamples=n_boot, seed=b_seed)
+            null_analytic = float(k_val / max(n_pairs - 1, 1))
+            cal = float((ci["mean"] - null_analytic) / max(1.0 - null_analytic, 1e-12))
+            return {
+                "k": int(k_val),
+                "n_pool": int(n_pairs),
+                "n_queries": int(len(per_q)),
+                "raw": round(ci["mean"], 6),
+                "raw_ci_low": round(ci["ci_low"], 6),
+                "raw_ci_high": round(ci["ci_high"], 6),
+                "null_analytic": round(null_analytic, 6),
+                "calibrated": round(cal, 6),
+            }
+
+        mknn_k10_res = _analytic_mknn(nb_i, nb_t, k10, seed + 30)
+        # Cross-check permutation calibration on k=10 via shared mknn_calibrated (confirming analytic null).
+        perm_check = mknn_calibrated(nb_i[:, :k10], nb_t[:, :k10], k=k10, n_perm=100, seed=seed)
+        mknn_k10_res["perm_null_mean"] = round(float(perm_check["null_mean"]), 6)
+        mknn_k10_res["perm_p_value"] = round(float(perm_check["p_value"]), 6)
+        mknn_prop_1pct_res = _analytic_mknn(nb_i, nb_t, k_prop, seed + 31)
 
     return {
         "n_pairs": int(n_pairs),
@@ -858,7 +1048,8 @@ def evaluate_ambient_space(
             "random_mean": round(float(random_cos.mean()), 5),
             "margin": round(float(matched_cos.mean() - random_cos.mean()), 5),
         },
-        "mknn_k15_cross_space": mknn_res,
+        "mknn_k10_cross_space": mknn_k10_res,
+        "mknn_prop_1pct_cross_space": mknn_prop_1pct_res,
     }
 
 
@@ -1066,103 +1257,71 @@ def aggregate_3d_map_seeds(seed_results: list[dict[str, Any]]) -> dict[str, Any]
 
 
 # ---------------------------------------------------------------------------
-# Pre-registered 3-Condition P5-pre Gate Evaluation
+# Conditional 3D Map Trigger (#1) & P5-pre Gate Evaluation (v2: S6, S7, #1)
 # ---------------------------------------------------------------------------
+MAP_TRIGGER_ARMS = (
+    "dino + qwen3-procrustes",
+    "dino + qwen3-ridge",
+    "dino + jina-procrustes",
+    "dino + jina-ridge",
+)
+MAP_CONTROL_ARM = "siglip2-centered"
+SHUFFLED_CONTROL_ARM = "ctrl-shuffled-dino-qwen3-procrustes"
+
+
+def select_3d_map_arms(
+    ambient_100k_by_arm: dict[str, dict[str, Any]],
+    threshold: float = MAP_3D_TRIGGER_THRESHOLD,
+    force_skip: bool = False,
+) -> tuple[list[str], str | None]:
+    """Conditional 3D map trigger (plan v2 #1), takeover reading: only the four separate-encoder
+    linear arms (the linear-ceiling question) can trigger; `siglip2-centered` is the named control
+    added beside clearing arms, and dual/unified encoders (SigLIP2, NeoMME) never trigger on their
+    own. Strict `>` 5.0% opposite-modality share at k=15, N=100K, ambient cosine."""
+    if force_skip:
+        return [], "cli_skip_maps"
+    clearing = []
+    for arm_name in MAP_TRIGGER_ARMS:
+        ad = ambient_100k_by_arm.get(arm_name)
+        if not isinstance(ad, dict) or ad.get("skipped"):
+            continue
+        if float(ad["opp_mod_share_k15"]["overall"]["mean"]) > threshold:
+            clearing.append(arm_name)
+    if not clearing:
+        return [], "no_separate_encoder_linear_arm_above_5pct_ambient_100k"
+    return clearing + ([MAP_CONTROL_ARM] if MAP_CONTROL_ARM in ambient_100k_by_arm else []), None
+
+
 def evaluate_p5_pre_gate(
     ambient_100k_by_arm: dict[str, dict[str, Any]],
     groundwork: dict[str, Any],
-    threshold_opp_mod_k15: float = GATE_OPP_MOD_K15_THRESHOLD,
+    threshold_opp_mod_k15: float = MAP_3D_TRIGGER_THRESHOLD,
 ) -> dict[str, Any]:
-    """Evaluate the exact 3-condition P5-pre gate rule from plan-plato-campaign-20261126.md §8.
-
-    Recommend funding a separate 20 GPU-h JEPA training plan ONLY if ALL THREE hold:
-      1. No released `prh-proof` checkpoint already closes the question (either none released,
-         or a released checkpoint passes >= 10% at N=100K);
-      2. The `prh-proof` scaling law at ~1M captions predicts alignment strictly above cached
-         pretrained text encoders (`Qwen3` / `Jina` / `mpnet` / `CLIP`); AND
-      3. At N = 100K, the best separate-encoder linear upper bound (`ridge` or released JEPA)
-         achieves >= 10% opposite-modality neighbor share at k = 15 in ambient space.
-    """
-    ckpt_released = bool(groundwork.get("checkpoint_audit", {}).get("checkpoint_released", False))
-    gate_in = groundwork.get("p5_pre_gate_inputs", {})
-    cond2 = bool(gate_in.get("condition_2_scaling_law_exceeds_cached_encoders", False))
-
-    linear_scores: dict[str, float] = {}
-    for arm_name in SEPARATE_ENCODER_LINEAR_ARMS:
-        arm_res = ambient_100k_by_arm.get(arm_name)
-        if arm_res and not arm_res.get("skipped"):
-            linear_scores[arm_name] = float(arm_res["opp_mod_share_k15"]["overall"]["mean"])
-
-    if linear_scores:
-        best_arm = max(linear_scores, key=lambda k: linear_scores[k])
-        best_val = linear_scores[best_arm]
-    else:
-        best_arm = None
-        best_val = 0.0
-
-    # Condition 1: if a released checkpoint exists AND fails at 100K, the question is closed at 0 training cost.
-    prh_arm = ambient_100k_by_arm.get("dino + prh-proof-jepa-procrustes")
-    if ckpt_released and prh_arm and not prh_arm.get("skipped"):
-        prh_val = float(prh_arm["opp_mod_share_k15"]["overall"]["mean"])
-        cond1 = prh_val >= threshold_opp_mod_k15
-        cond1_detail = (
-            f"Released prh-proof checkpoint evaluated at N=100K: opp_mod_share_k15={prh_val:.4f} "
-            f"({'passes' if cond1 else 'FAILS — closes question at zero training cost'} vs {threshold_opp_mod_k15:.2f})."
-        )
-    else:
-        cond1 = True
-        cond1_detail = (
-            "No public ungated prh-proof text-JEPA checkpoint is released; Condition 1 is open."
-        )
-
-    cond3 = best_val >= threshold_opp_mod_k15
-    cond3_detail = (
-        f"Best separate-encoder linear arm at N=100K ambient is {best_arm!r} with "
-        f"opp_mod_share_k15={best_val:.4f} ({best_val * 100:.2f}% vs >= {threshold_opp_mod_k15 * 100:.1f}% threshold)."
-    )
-
-    recommend = bool(cond1 and cond2 and cond3)
-    failed = []
-    if not cond1:
-        failed.append("condition_1_checkpoint_check")
-    if not cond2:
-        failed.append("condition_2_scaling_law_check")
-    if not cond3:
-        failed.append("condition_3_linear_ceiling_100k_ge_10pct")
-
-    if recommend:
-        verdict_text = "PASS: All three P5-pre gate conditions met; a separate 20 GPU-h JEPA training plan may be proposed."
-    else:
-        verdict_text = (
-            "REJECT_TRAINING: Do NOT fund 20 GPU-h JEPA training. Failed conditions: "
-            + ", ".join(failed)
-            + ". Keep retrieval-then-highlight (0232) + Macro-Atlas (P2) as the multimodal basemap architecture."
-        )
-
+    """takeover rewrite: the ONLY pre-registered P5-pre gate is the 5% map trigger. The runs.csv
+    reading is a measurement (reported, not a pass/fail condition), and the former 10% line and
+    JEPA-training verdict are removed (P5 training is held out of this campaign by the plan)."""
+    scores = {a: float(ambient_100k_by_arm[a]["opp_mod_share_k15"]["overall"]["mean"])
+              for a in MAP_TRIGGER_ARMS if a in ambient_100k_by_arm and not ambient_100k_by_arm[a].get("skipped")}
+    best_arm = max(scores, key=scores.get) if scores else None
+    ctrl = ambient_100k_by_arm.get(SHUFFLED_CONTROL_ARM) or {}
+    ctrl_val = float(ctrl["opp_mod_share_k15"]["overall"]["mean"]) if ctrl else None
+    comparators = {a: float(ambient_100k_by_arm[a]["opp_mod_share_k15"]["overall"]["mean"])
+                   for a in ("siglip2-raw", "siglip2-centered", "neomme-centered") if a in ambient_100k_by_arm}
+    trig, reason = select_3d_map_arms(ambient_100k_by_arm, threshold=threshold_opp_mod_k15)
     return {
-        "recommend_20h_jepa_training": recommend,
-        "verdict": "PASS_TO_JEPA_PLAN" if recommend else "STOP_KEEP_RETRIEVAL_HIGHLIGHT",
-        "verdict_summary": verdict_text,
-        "failed_conditions": failed,
-        "threshold_opp_mod_k15_ambient_100k": threshold_opp_mod_k15,
-        "conditions": {
-            "condition_1_no_released_checkpoint_closes_question": {
-                "passed": cond1,
-                "checkpoint_released": ckpt_released,
-                "detail": cond1_detail,
-            },
-            "condition_2_scaling_law_exceeds_cached_encoders": {
-                "passed": cond2,
-                "detail": gate_in.get("condition_2_detail", ""),
-            },
-            "condition_3_linear_upper_bound_ambient_opp_mod_k15_ge_10pct_at_100k": {
-                "passed": cond3,
-                "best_linear_arm": best_arm,
-                "best_opp_mod_share_k15": round(best_val, 6),
-                "all_linear_arms_opp_mod_share_k15": {k: round(v, 6) for k, v in linear_scores.items()},
-                "detail": cond3_detail,
-            },
-        },
+        "gate": "map_trigger_opp_mod_share_k15_N100K_gt_5pct",
+        "threshold": threshold_opp_mod_k15,
+        "trigger_arms_eligible": list(MAP_TRIGGER_ARMS),
+        "per_arm_opp_mod_share_k15": {k: round(v, 6) for k, v in scores.items()},
+        "best_linear_arm": best_arm,
+        "best_linear_opp_mod_share_k15": round(scores[best_arm], 6) if best_arm else None,
+        "maps_triggered": bool(trig),
+        "maps_triggered_arms": trig,
+        "maps_skipped_reason": reason,
+        "control_shuffled_opp_mod_share_k15": ctrl_val,
+        "control_fails_trigger": bool(ctrl_val is not None and ctrl_val <= threshold_opp_mod_k15),
+        "comparators_not_eligible_opp_mod_share_k15": {k: round(v, 6) for k, v in comparators.items()},
+        "runs_csv_reading_summary": groundwork.get("summary"),
     }
 
 
@@ -1170,49 +1329,61 @@ def evaluate_p5_pre_gate(
 # Dry-run & Full Execution Entrypoints
 # ---------------------------------------------------------------------------
 def run_dry_run(out_root: Path) -> dict[str, Any]:
-    """CPU-only verification of settings, MONET join, cached inputs, groundwork, and synthetic metric pipeline."""
+    """CPU-only verification of settings, MONET join, caption stripping/source audit, groundwork, and synthetic metrics."""
     t0 = time.monotonic()
     settings_doc, settings_sha = _safe_load_frozen_settings()
     groundwork = load_prh_proof_groundwork(out_root)
 
-    # 1. Verify MONET pair-ID join on disk (CPU-only, ~3s).
+    # 1. Verify MONET pair-ID join & Florence-2 caption stripping / synthetic share on disk (CPU-only).
     pool_idx, _, join_stats = join_monet_pairs_to_pool20m()
     split = build_or_load_split(len(pool_idx), save_path=None)
+    _, caption_audit = load_stripped_captions_and_audit()
 
     # 2. Check cache status (without touching GPU).
     cache_dir = out_root / "cache"
     cache_status = {
         "monet250k_dino_pca768": (cache_dir / "monet250k_dino_pca768.f16.npy").exists(),
-        "monet250k_captions_jina": (cache_dir / "monet250k_captions_jina.f16.npy").exists(),
-        "monet250k_captions_qwen3": (cache_dir / "monet250k_captions_qwen3.f16.npy").exists(),
-        "monet250k_siglip2_test100k_img": (cache_dir / "monet250k_siglip2_test100k_img.f16.npy").exists(),
+        "monet250k_captions_stripped_jina": (cache_dir / "monet250k_captions_stripped_jina.f16.npy").exists(),
+        "monet250k_captions_stripped_qwen3": (cache_dir / "monet250k_captions_stripped_qwen3.f16.npy").exists(),
+        "monet250k_siglip2_stripped_test100k_img": (cache_dir / "monet250k_siglip2_stripped_test100k_img.f16.npy").exists(),
         "neomme_pairs_500k_substrate": (MONET_NEOMME_DIR / "substrate.f32.npy").exists(),
         "pca768_model": MONET_PCA768_PATH.exists(),
         "cuml_py": CUML_PY.exists(),
     }
 
-    # 3. Synthetic CPU smoke test of Procrustes, Ridge, Ambient metrics, 3D metrics, and Gate.
+    # 3. Synthetic CPU smoke test of Ambient metrics (incl. mKNN@10 & k=N/100), 5% trigger, and Gate.
     rng = np.random.default_rng(123)
-    n_syn, d = 64, 16
+    n_syn, d = 100, 16
     I_syn = np.asarray(l2_normalize(rng.standard_normal((n_syn, d)).astype(np.float32)), dtype=np.float32)
     T_syn = np.asarray(l2_normalize(I_syn + 0.25 * rng.standard_normal((n_syn, d)).astype(np.float32)), dtype=np.float32)
     amb_syn = evaluate_ambient_space(I_syn, T_syn, max_queries_per_mod=n_syn, n_boot=50, use_gpu=False, seed=42)
     gate_syn = evaluate_p5_pre_gate({"dino + qwen3-ridge": amb_syn}, groundwork)
+    trig_arms, skip_reason = select_3d_map_arms({"dino + qwen3-ridge": {"opp_mod_share_k15": {"overall": {"mean": 0.02}}}})
 
     summary = {
         "mode": "dry_run",
         "settings_sha256": settings_sha,
         "join_verification": join_stats,
+        "caption_audit": {
+            "florence2_stripped_pct": caption_audit["florence2_stripped_pct"],
+            "source_synthetic_z_image_pct": caption_audit["source_synthetic_z_image_pct"],
+            "source_all_synthetic_pct": caption_audit["source_all_synthetic_pct"],
+            "median_words_raw": caption_audit["median_words_raw"],
+            "median_words_stripped": caption_audit["median_words_stripped"],
+        },
         "split_sizes": {k: int(len(v)) for k, v in split.items()},
         "cache_status": cache_status,
+        "prh_proof_runs_csv_total": groundwork["summary"]["n_runs"],
         "prh_proof_checkpoint_released": bool(groundwork.get("checkpoint_audit", {}).get("checkpoint_released", False)),
-        "prh_proof_scaling_law_passes_cond2": bool(
-            groundwork.get("p5_pre_gate_inputs", {}).get("condition_2_scaling_law_exceeds_cached_encoders", False)
-        ),
+        "prh_good_view_le_21p6m_beats_best_llm": groundwork["summary"]["good_view_le_21p6m_beats_best_llm"],
         "synthetic_smoke": {
             "opp_mod_share_k15": round(amb_syn["opp_mod_share_k15"]["overall"]["mean"], 4),
+            "mknn_k10_cal": amb_syn["mknn_k10_cross_space"]["calibrated"],
+            "mknn_prop_1pct_cal": amb_syn["mknn_prop_1pct_cross_space"]["calibrated"],
             "median_rank_joint": amb_syn["matched_caption_rank_joint"]["median"],
-            "gate_verdict": gate_syn["verdict"],
+            "low_arm_trigger_arms": trig_arms,
+            "low_arm_skip_reason": skip_reason,
+            "gate_maps_triggered": gate_syn["maps_triggered"],
         },
         "wall_s": round(time.monotonic() - t0, 2),
     }
@@ -1228,7 +1399,7 @@ def run_p5_pre(
     map_backend: str = "cuml",
     prh_ckpt: Path | None = None,
 ) -> dict[str, Any]:
-    """Run full Experiment P5-pre on consistent-domain MONET 250K pairs (N=10K and N=100K)."""
+    """Run v2 Experiment P5-pre on consistent-domain MONET 250K pairs (ambient-first; conditional 3D maps >5%)."""
     t0 = time.monotonic()
     out_root = Path(OUT_ROOT)
     p5_dir = out_root / "p5_pre"
@@ -1237,17 +1408,29 @@ def run_p5_pre(
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     settings_doc, settings_sha = _safe_load_frozen_settings()
+    from plato_settings import assert_settings_constants
+    assert_settings_constants(settings_doc, {
+        "p5_pre.split_seed": SPLIT_SEED, "p5_pre.n_fit": N_TRAIN, "p5_pre.n_val": N_VAL, "p5_pre.n_test": N_TEST,
+        "p5_pre.n_test_small": N_TEST_SMALL, "p5_pre.ridge_alphas": list(RIDGE_ALPHAS),
+        "p5_pre.map_trigger_opp_mod_share_k15_at_100k": MAP_3D_TRIGGER_THRESHOLD,
+        "p5_pre.map_trigger_arms": list(MAP_TRIGGER_ARMS), "p5_pre.map_control_arm": MAP_CONTROL_ARM,
+        "p5_pre.map_seeds": list(seeds), "p5_pre.max_queries_per_mod": max_queries_per_mod, "p5_pre.n_boot": n_boot,
+    }, context="P5-pre")
+    log(f"settings_sha256={settings_sha}")
     groundwork = load_prh_proof_groundwork(out_root)
+    (p5_dir / "prh_groundwork_computed.json").parent.mkdir(parents=True, exist_ok=True)
+    write_json_result(p5_dir / "prh_groundwork_computed.json", groundwork, settings_doc, settings_sha)
 
-    # 1. Join MONET 250K pairs to pool-20m DINOv2-1536 -> frozen PCA-768 + deterministic disjoint split.
+    # 1. Join MONET 250K pairs to pool-20m DINOv2-1536 -> frozen PCA-768 + Florence-2 stripped caption audit.
     dino_pca768, _, join_stats = load_or_build_monet_dino_pca768(cache_dir)
+    stripped_caps, caption_audit = load_stripped_captions_and_audit()
     split = build_or_load_split(len(dino_pca768), save_path=p5_dir / "monet250k_split.npz")
     tr_idx, va_idx, te_idx = split["train_idx"], split["val_idx"], split["test_idx"]
 
-    # 2. Load or compute all required embeddings.
-    jina_caps = load_or_embed_captions_jina(cache_dir)
-    qwen3_caps = load_or_embed_captions_qwen3(cache_dir)
-    siglip2 = load_or_embed_siglip2(cache_dir, tr_idx, te_idx)
+    # 2. Load or compute all required embeddings (reusing P2's stripped caption cache!).
+    jina_caps = load_or_embed_captions_jina(cache_dir, stripped_caps=stripped_caps)
+    qwen3_caps = load_or_embed_captions_qwen3(cache_dir, stripped_caps=stripped_caps)
+    siglip2 = load_or_embed_siglip2(cache_dir, tr_idx, te_idx, stripped_caps=stripped_caps)
     neomme_img_te, neomme_txt_te, neomme_cone = load_neomme_centered_test(tr_idx, te_idx)
 
     dino_tr = dino_pca768[tr_idx]
@@ -1260,7 +1443,7 @@ def run_p5_pre(
     log("Fitting negative control: ctrl-shuffled-dino-qwen3-procrustes...")
     ctrl_qwen3_shuf_te = _call_fit_apply_procrustes(qwen3_caps[tr_idx], dino_tr[shuf_tr], qwen3_caps[te_idx])
 
-    log("Fitting linear maps (Procrustes + val-tuned Ridge) for Qwen3 & Jina -> DINOv2 PCA-768...")
+    log("Fitting linear maps (Procrustes + val-tuned Ridge) for stripped Qwen3 & Jina -> DINOv2 PCA-768...")
     qwen3_proc_te = _call_fit_apply_procrustes(qwen3_caps[tr_idx], dino_tr, qwen3_caps[te_idx])
     qwen3_ridge_te, qwen3_ridge_info = _call_fit_apply_ridge_tuned(
         qwen3_caps[tr_idx], dino_tr, qwen3_caps[va_idx], dino_va, qwen3_caps[te_idx]
@@ -1273,16 +1456,35 @@ def run_p5_pre(
     siglip2_cent_img = np.asarray(l2_normalize(siglip2["test_img"] - siglip2["mu_img"][None, :]), dtype=np.float32)
     siglip2_cent_txt = np.asarray(l2_normalize(siglip2["test_txt"] - siglip2["mu_txt"][None, :]), dtype=np.float32)
 
-    # Assemble all arms (heldout 100K pairs; 10K is exact prefix [:10_000]).
     arms: dict[str, tuple[np.ndarray, np.ndarray, dict[str, Any]]] = {
-        "ctrl-shuffled-dino-qwen3-procrustes": (dino_te, ctrl_qwen3_shuf_te, {"is_control": True}),
-        "siglip2-raw": (siglip2["test_img"], siglip2["test_txt"], {"family": "dual_encoder"}),
-        "siglip2-centered": (siglip2_cent_img, siglip2_cent_txt, {"family": "dual_encoder_centered"}),
-        "neomme-centered": (neomme_img_te, neomme_txt_te, {"family": "unified_mme_centered", "cone": neomme_cone}),
-        "dino + qwen3-procrustes": (dino_te, qwen3_proc_te, {"family": "separate_linear", "regime": "wider_to_narrower_1024_to_768"}),
-        "dino + qwen3-ridge": (dino_te, qwen3_ridge_te, {"family": "separate_linear", "regime": "wider_to_narrower_1024_to_768", **qwen3_ridge_info}),
-        "dino + jina-procrustes": (dino_te, jina_proc_te, {"family": "separate_linear", "regime": "equal_width_768_to_768"}),
-        "dino + jina-ridge": (dino_te, jina_ridge_te, {"family": "separate_linear", "regime": "equal_width_768_to_768", **jina_ridge_info}),
+        "ctrl-shuffled-dino-qwen3-procrustes": (dino_te, ctrl_qwen3_shuf_te, {"is_control": True, "captions": "stripped"}),
+        "siglip2-raw": (siglip2["test_img"], siglip2["test_txt"], {"family": "dual_encoder", "captions": "stripped"}),
+        "siglip2-centered": (siglip2_cent_img, siglip2_cent_txt, {"family": "dual_encoder_centered", "captions": "stripped"}),
+        "neomme-centered": (
+            neomme_img_te,
+            neomme_txt_te,
+            {"family": "unified_mme_centered", "captions": "raw_preexisting_substrate", "cone": neomme_cone},
+        ),
+        "dino + qwen3-procrustes": (
+            dino_te,
+            qwen3_proc_te,
+            {"family": "separate_linear", "regime": "wider_to_narrower_1024_to_768", "captions": "stripped"},
+        ),
+        "dino + qwen3-ridge": (
+            dino_te,
+            qwen3_ridge_te,
+            {"family": "separate_linear", "regime": "wider_to_narrower_1024_to_768", "captions": "stripped", **qwen3_ridge_info},
+        ),
+        "dino + jina-procrustes": (
+            dino_te,
+            jina_proc_te,
+            {"family": "separate_linear", "regime": "equal_width_768_to_768", "captions": "stripped", "jina_rope_theta": JINA_ROPE_THETA_PIN},
+        ),
+        "dino + jina-ridge": (
+            dino_te,
+            jina_ridge_te,
+            {"family": "separate_linear", "regime": "equal_width_768_to_768", "captions": "stripped", "jina_rope_theta": JINA_ROPE_THETA_PIN, **jina_ridge_info},
+        ),
     }
 
     skipped_arms: dict[str, dict[str, Any]] = {}
@@ -1292,37 +1494,13 @@ def run_p5_pre(
             "reason": "no_public_prh_proof_checkpoint_released",
         }
 
-    # 4. Evaluate at both N = 10K and N = 100K (ambient space, plus matched 3-seed 3D maps unless --skip-maps).
+    # 4. PHASE A (AMBIENT-FIRST): Evaluate ambient cosine space at BOTH N=10K and N=100K across ALL arms.
     results_by_scale: dict[str, Any] = {}
+    img_q_by_scale: dict[str, np.ndarray] = {}
     for scale_name, n_eval in (("N10K", N_TEST_SMALL), ("N100K", N_TEST)):
-        log(f"=== Evaluating scale {scale_name} (N={n_eval:,} pairs, 2N={2 * n_eval:,} points) ===")
-        img_q = _select_eval_query_indices(n_eval, max_queries_per_mod, seed=42)
-
-        # Ambient exact top-15 within-image DINOv2 truth for B15 retention.
-        dino_sub = dino_te[:n_eval]
-        with gpu_lease(f"p5_pre_dino_truth_{scale_name}", f"Exact DINOv2 top-15 image truth ({scale_name})", vram_gb=12):
-            raw_dino_nb, _ = _call_faiss_topk(dino_sub[img_q], dino_sub, k=16, use_gpu=True)
-        true_dino_top15 = _drop_self_from_topk(raw_dino_nb, img_q, k=15)
-
-        # Image-only DINOv2 3D baseline maps (3 seeds) if running 3D maps.
-        dino_only_3d: dict[str, Any] | None = None
-        dino_only_b15_mean: float | None = None
-        if not skip_maps:
-            log(f"  Building {len(seeds)}-seed image-only DINOv2 3D baseline map at {scale_name}...")
-            base_b15s = []
-            for s in seeds:
-                coords_base = build_3d_umap_coords(dino_sub, seed=s, backend=map_backend, work_dir=p5_dir / "tmp_umap")
-                b15_q = compute_within_image_b15(coords_base, true_dino_top15, img_q)
-                base_b15s.append({"seed": s, **_safe_bootstrap_mean_ci(b15_q, n_resamples=n_boot, seed=s)})
-            dino_only_b15_mean = float(np.mean([x["mean"] for x in base_b15s]))
-            dino_only_3d = {
-                "mean_b15": round(dino_only_b15_mean, 6),
-                "std_b15": round(float(np.std([x["mean"] for x in base_b15s])), 6),
-                "per_seed": base_b15s,
-            }
-
+        log(f"=== Phase A (Ambient): scale {scale_name} (N={n_eval:,} pairs, 2N={2 * n_eval:,} points) ===")
+        img_q_by_scale[scale_name] = _select_eval_query_indices(n_eval, max_queries_per_mod, seed=42)
         ambient_arms: dict[str, Any] = {}
-        map3d_arms: dict[str, Any] = {}
 
         for arm_name, (I_full, T_full, arm_meta) in arms.items():
             log(f"  [{scale_name}] Ambient eval: {arm_name}")
@@ -1336,12 +1514,71 @@ def run_p5_pre(
             log(
                 f"    -> opp_mod@15={amb['opp_mod_share_k15']['overall']['mean']*100:.2f}% "
                 f"opp_mod@100={amb['opp_mod_share_k100']['overall']['mean']*100:.2f}% "
-                f"med_rank_joint={amb['matched_caption_rank_joint']['median']:.1f} "
-                f"med_rank_i2t={amb['matched_caption_rank_i2t']['median']:.1f}"
+                f"mKNN@10_cal={amb['mknn_k10_cross_space']['calibrated']*100:.2f}% "
+                f"mKNN@1%_cal={amb['mknn_prop_1pct_cross_space']['calibrated']*100:.2f}% "
+                f"med_rank_joint={amb['matched_caption_rank_joint']['median']:.1f}"
             )
 
-            if not skip_maps:
+        for sk_name, sk_info in skipped_arms.items():
+            ambient_arms[sk_name] = sk_info
+
+        ctrl_opp15 = ambient_arms["ctrl-shuffled-dino-qwen3-procrustes"]["opp_mod_share_k15"]["overall"]["mean"]
+        results_by_scale[scale_name] = {
+            "n_pairs": n_eval,
+            "control_opp_mod_k15_fails_5pct_trigger": bool(ctrl_opp15 <= MAP_3D_TRIGGER_THRESHOLD),
+            "ambient": ambient_arms,
+            "dino_only_3d_baseline": None,
+            "map_3d": {},
+        }
+
+    # 5. PHASE B (CONDITIONAL 3D MAPS, #1): Only run 3-seed joint 3D maps for arms > 5.0% at k=15, N=100K ambient!
+    triggered_3d_arms, maps_skipped_reason = select_3d_map_arms(
+        results_by_scale["N100K"]["ambient"],
+        threshold=MAP_3D_TRIGGER_THRESHOLD,
+        force_skip=skip_maps,
+    )
+    if not triggered_3d_arms:
+        log(
+            f"=== Phase B (3D Maps): SKIPPED ALL 36 JOINT 3D MAPS "
+            f"(reason={maps_skipped_reason!r}, threshold={MAP_3D_TRIGGER_THRESHOLD*100:.1f}% at k=15, N=100K) ==="
+        )
+        for scale_name in ("N10K", "N100K"):
+            results_by_scale[scale_name]["map_3d"] = {
+                "skipped": True,
+                "maps_skipped_reason": maps_skipped_reason,
+            }
+    else:
+        log(
+            f"=== Phase B (3D Maps): TRIGGERED for {len(triggered_3d_arms)} arm(s) "
+            f"clearing >{MAP_3D_TRIGGER_THRESHOLD*100:.1f}% at N=100K ambient: {triggered_3d_arms} ==="
+        )
+        for scale_name, n_eval in (("N10K", N_TEST_SMALL), ("N100K", N_TEST)):
+            img_q = img_q_by_scale[scale_name]
+            dino_sub = dino_te[:n_eval]
+            with gpu_lease(f"p5_pre_dino_truth_{scale_name}", f"Exact DINOv2 top-15 image truth ({scale_name})", vram_gb=12):
+                raw_dino_nb, _ = _call_faiss_topk(dino_sub[img_q], dino_sub, k=16, use_gpu=True)
+            true_dino_top15 = _drop_self_from_topk(raw_dino_nb, img_q, k=15)
+
+            log(f"  [{scale_name}] Building {len(seeds)}-seed image-only DINOv2 3D baseline map...")
+            base_b15s = []
+            for s in seeds:
+                coords_base = build_3d_umap_coords(dino_sub, seed=s, backend=map_backend, work_dir=p5_dir / "tmp_umap")
+                b15_q = compute_within_image_b15(coords_base, true_dino_top15, img_q)
+                base_b15s.append({"seed": s, **_safe_bootstrap_mean_ci(b15_q, n_resamples=n_boot, seed=s)})
+            dino_only_b15_mean = float(np.mean([x["mean"] for x in base_b15s]))
+            results_by_scale[scale_name]["dino_only_3d_baseline"] = {
+                "mean_b15": round(dino_only_b15_mean, 6),
+                "std_b15": round(float(np.std([x["mean"] for x in base_b15s])), 6),
+                "per_seed": base_b15s,
+            }
+
+            map3d_arms: dict[str, Any] = {}
+            for arm_name, (I_full, T_full, _) in arms.items():
+                if arm_name not in triggered_3d_arms:
+                    map3d_arms[arm_name] = {"skipped": True, "reason": "below_5pct_ambient_100k_trigger"}
+                    continue
                 log(f"  [{scale_name}] 3D joint map ({len(seeds)} seeds): {arm_name}")
+                I_s, T_s = I_full[:n_eval], T_full[:n_eval]
                 joint_emb = np.ascontiguousarray(np.vstack([I_s, T_s]), dtype=np.float32)
                 seed_res = []
                 for s in seeds:
@@ -1357,34 +1594,17 @@ def run_p5_pre(
                     )
                     seed_res.append(sr)
                 map3d_arms[arm_name] = aggregate_3d_map_seeds(seed_res)
-                log(
-                    f"    -> 3D opp_mod@15={map3d_arms[arm_name]['opp_mod_share_k15_overall']['mean']*100:.2f}% "
-                    f"AUC={map3d_arms[arm_name]['modality_linear_sep_auc']['mean']:.4f} "
-                    f"B15={map3d_arms[arm_name]['within_image_b15']['mean']*100:.2f}%"
-                )
-
-        for sk_name, sk_info in skipped_arms.items():
-            ambient_arms[sk_name] = sk_info
-            if not skip_maps:
+            for sk_name, sk_info in skipped_arms.items():
                 map3d_arms[sk_name] = sk_info
+            results_by_scale[scale_name]["map_3d"] = map3d_arms
 
-        # Verify negative control fails the 10% threshold (Plan §2 rule 3).
-        ctrl_opp15 = ambient_arms["ctrl-shuffled-dino-qwen3-procrustes"]["opp_mod_share_k15"]["overall"]["mean"]
-        results_by_scale[scale_name] = {
-            "n_pairs": n_eval,
-            "control_opp_mod_k15_failed_threshold_as_expected": bool(ctrl_opp15 < GATE_OPP_MOD_K15_THRESHOLD),
-            "ambient": ambient_arms,
-            "dino_only_3d_baseline": dino_only_3d,
-            "map_3d": map3d_arms if not skip_maps else {"skipped": True},
-        }
-
-    # 5. Evaluate exact 3-condition P5-pre gate rule.
+    # 6. Evaluate P5-pre gate (with S7 runs.csv curve & S6 scope notes embedded directly).
     gate = evaluate_p5_pre_gate(results_by_scale["N100K"]["ambient"], groundwork)
     wall_s = round(time.monotonic() - t0, 2)
 
     final_doc = {
         "experiment": "P5-pre",
-        "title": "Zero-Training Linear Ceiling & Gate for Good-View Text JEPA",
+        "title": "PRH-Proof Scaling-Law Reading & Ambient Linear Multimodal Ceiling (v2)",
         "p5_pre_config": {
             "split_seed": SPLIT_SEED,
             "n_train": N_TRAIN,
@@ -1397,11 +1617,16 @@ def run_p5_pre(
             "n_boot": n_boot,
             "skip_maps": skip_maps,
             "map_backend": map_backend,
-            "gate_opp_mod_k15_threshold": GATE_OPP_MOD_K15_THRESHOLD,
+            "map_3d_trigger_threshold": MAP_3D_TRIGGER_THRESHOLD,
+            "jina_rope_theta": JINA_ROPE_THETA_PIN,
         },
         "join_verification": join_stats,
-        "prh_proof_groundwork_ref": str(p5_dir / "prh_proof_groundwork.json"),
-        "prh_proof_checkpoint_released": bool(groundwork.get("checkpoint_audit", {}).get("checkpoint_released", False)),
+        "caption_audit": caption_audit,
+        "maps_triggered": bool(len(triggered_3d_arms) > 0),
+        "maps_trigger_threshold": MAP_3D_TRIGGER_THRESHOLD,
+        "maps_triggered_arms": triggered_3d_arms,
+        "maps_skipped_reason": maps_skipped_reason,
+        "prh_proof_groundwork_computed": groundwork,
         "scales": results_by_scale,
         "gate": gate,
         "wall_s": wall_s,
@@ -1413,9 +1638,12 @@ def run_p5_pre(
         "p5_pre_linear_ceiling",
         wall_s,
         gpu_used=True,
-        notes=f"skip_maps={skip_maps} verdict={gate['verdict']} recommend={gate['recommend_20h_jepa_training']}",
+        notes=(
+            f"maps_triggered={bool(triggered_3d_arms)} maps_skipped_reason={maps_skipped_reason} "
+            f"best_linear={gate['best_linear_arm']}:{gate['best_linear_opp_mod_share_k15']}"
+        ),
     )
-    log(f"Wrote {out_path} in {wall_s:.1f}s | Gate verdict: {gate['verdict']}")
+    log(f"Wrote {out_path} in {wall_s:.1f}s | maps_triggered={gate['maps_triggered']}")
     return final_doc
 
 
@@ -1433,6 +1661,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.prh_ckpt is not None:
+        raise NotImplementedError("--prh-ckpt is not implemented (no public prh-proof checkpoint exists)")
     if args.dry_run:
         run_dry_run(Path(OUT_ROOT))
         return 0

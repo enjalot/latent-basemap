@@ -28,10 +28,19 @@ def l2_normalize(X: np.ndarray, eps: float = 1e-12) -> np.ndarray:
     """Row-wise (last-axis) L2 normalization safe for zero vectors."""
     arr = np.asarray(X)
     out_dtype = np.float64 if arr.dtype == np.float64 else np.float32
-    x = arr.astype(np.float64, copy=False)
-    norms = np.linalg.norm(x, axis=-1, keepdims=True)
-    y = x / np.maximum(norms, float(eps))
-    return y.astype(out_dtype, copy=False)
+    if arr.ndim != 2 or arr.shape[0] <= 65536:
+        x = arr.astype(np.float64, copy=False)
+        norms = np.linalg.norm(x, axis=-1, keepdims=True)
+        y = x / np.maximum(norms, float(eps))
+        return y.astype(out_dtype, copy=False)
+    # 2026-11-26 takeover fix: row blocks, so a 1.85M x 1152 pool no longer needs a full float64
+    # copy (~17 GB per copy; this OOM-killed P1 Stage 1 under MemoryMax=64G). Same arithmetic.
+    out = np.empty(arr.shape, dtype=out_dtype)
+    for a in range(0, arr.shape[0], 65536):
+        b = min(arr.shape[0], a + 65536)
+        x = np.asarray(arr[a:b], dtype=np.float64)
+        out[a:b] = x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), float(eps))
+    return out
 
 
 def _top_r_right_singular_vectors(Xc: np.ndarray, rank: int) -> tuple[np.ndarray, np.ndarray]:
@@ -447,12 +456,12 @@ def faiss_exact_topk(
         raise ValueError(f"k must be >= 1 and refs non-empty, got k={k}, nr={nr}")
 
     if use_gpu:
-        try:
-            import torch
-            if torch.cuda.is_available():
-                return _torch_cuda_exact_topk(queries, refs, k_eff, batch_size=batch_size)
-        except Exception:
-            pass
+        # 2026-11-26 takeover fix: no silent CPU fallback. A CUDA error (incl. OOM under the
+        # 26 GiB cap) must surface, not turn into an uncapped multi-minute CPU faiss search.
+        import torch
+        if not torch.cuda.is_available():
+            raise RuntimeError("faiss_exact_topk(use_gpu=True) but CUDA is unavailable")
+        return _torch_cuda_exact_topk(queries, refs, k_eff, batch_size=batch_size)
 
     q_f32 = np.ascontiguousarray(queries, dtype=np.float32)
     # Chunk refs on CPU if array is large (> 2 GiB float32) to bound RAM cleanly
@@ -499,12 +508,29 @@ def mknn_per_query(nn_a: np.ndarray, nn_b: np.ndarray, k: int) -> np.ndarray:
     k_eff = min(int(k), a.shape[1], b.shape[1])
     if k_eff <= 0:
         raise ValueError(f"Invalid k={k} for shapes {a.shape}, {b.shape}")
-    a_sub = a[:, :k_eff]
-    b_sub = b[:, :k_eff]
+    a_sub = np.asarray(a[:, :k_eff], dtype=np.int64)
+    b_sub = np.asarray(b[:, :k_eff], dtype=np.int64)
     inv_k = 1.0 / float(k_eff)
+    # Vectorized exact set intersection (2026-11-26 takeover fix; the per-row Python-set loop
+    # made P1 Stage 1 take ~3-5 min per pair at k=2000). Rows are deduplicated first so the
+    # result equals |set(a_i) & set(b_i)| even if a list repeats an id; negative ids (padding)
+    # never count as overlap.
     out = np.empty(len(a), dtype=np.float64)
-    for i in range(len(a)):
-        out[i] = len(set(a_sub[i].tolist()).intersection(b_sub[i].tolist())) * inv_k
+    step = max(1, (8 * 1024 * 1024) // max(2 * k_eff, 1))
+    for r0 in range(0, len(a), step):
+        r1 = min(len(a), r0 + step)
+        sa = np.sort(a_sub[r0:r1], axis=1)
+        sb = np.sort(b_sub[r0:r1], axis=1)
+        # mark in-row duplicates with unique negative sentinels so they never match
+        da = np.zeros_like(sa, dtype=bool)
+        db = np.zeros_like(sb, dtype=bool)
+        da[:, 1:] = sa[:, 1:] == sa[:, :-1]
+        db[:, 1:] = sb[:, 1:] == sb[:, :-1]
+        sa = np.where(da | (sa < 0), -1, sa)
+        sb = np.where(db | (sb < 0), -2, sb)
+        cat = np.sort(np.concatenate([sa, sb], axis=1), axis=1)
+        eq = (cat[:, 1:] == cat[:, :-1]) & (cat[:, 1:] >= 0)
+        out[r0:r1] = eq.sum(axis=1) * inv_k
     return out
 
 

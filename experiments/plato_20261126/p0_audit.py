@@ -191,6 +191,45 @@ def gather_fw500_vectors(shards: list[dict[str, Any]], indices: np.ndarray, whic
     return l2_normalize(out)
 
 
+def load_jina_pinned(device: str = "cuda"):
+    """Load jina-v5-nano exactly as P0's verified contract: fp32, no prompt, max_seq 512, and
+    EuroBERT rotary inv_freq pinned to rope_theta=250,000 (May 2026 transformers 4.57 default)."""
+    import torch
+    from sentence_transformers import SentenceTransformer
+
+    m = SentenceTransformer(
+        "jinaai/jina-embeddings-v5-text-nano-retrieval",
+        device=device,
+        trust_remote_code=True,
+        local_files_only=True,
+    )
+    m.max_seq_length = 512
+    head_dim = int(getattr(m[0].auto_model.config, "head_dim", 64))
+    inv = 1.0 / (250000.0 ** (torch.arange(0, head_dim, 2, dtype=torch.float32) / head_dim))
+    m[0].auto_model.rotary_emb.inv_freq = inv.to(device)
+    return m
+
+
+def jina_contract_check(j_model, settings: dict[str, Any], cos_min: float = 0.999) -> dict[str, Any]:
+    """Re-embed P0's 128 FineWeb-500 check rows with `j_model` and compare with the saved May 2026
+    vectors. Raises if min cosine < cos_min (the campaign's Jina contract; takeover addition)."""
+    shards = list_fw500_aligned_shards(settings)
+    p0_cfg = settings["p0"]
+    h_n, t_n = int(p0_cfg["fw_reembed_head_count"]), int(p0_cfg["fw_reembed_tail_count"])
+    n0 = shards[0]["n_aligned"]
+    rows = np.concatenate([np.arange(0, h_n), np.arange(n0 - t_n, n0)]).astype(np.int64)
+    col = pq.read_table(shards[0]["parquet_path"], columns=["chunk_text"])["chunk_text"]
+    texts = [col[int(i)].as_py() or " " for i in rows]
+    texts = [t if t.strip() else " " for t in texts]
+    saved = l2_normalize(np.asarray(np.load(shards[0]["jina_path"], mmap_mode="r")[rows], np.float32))
+    re_j = l2_normalize(np.asarray(j_model.encode(texts, batch_size=32, normalize_embeddings=True, show_progress_bar=False), np.float32))
+    cos = np.sum(re_j * saved, axis=1)
+    out = {"rows_checked": int(len(rows)), "min_cos": round(float(cos.min()), 6), "mean_cos": round(float(cos.mean()), 6), "cos_min_required": cos_min}
+    if float(cos.min()) < cos_min:
+        raise RuntimeError(f"HARD STOP: Jina contract check failed: {out}")
+    return out
+
+
 def gather_fw500_texts(shards: list[dict[str, Any]], indices: np.ndarray) -> list[str]:
     """Gather `chunk_text` strings at global aligned indices across FineWeb parquet shards."""
     idx = np.asarray(indices, dtype=np.int64)
