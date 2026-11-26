@@ -199,7 +199,7 @@ def m1_describe() -> str:
            f"small old centroid = member count at or below the row-weighted {c['flag_quantile']:.2f} quantile; near a border = distance to the room's edge, in room radii, at or below its {c['flag_quantile']:.2f} quantile; "
            f"nearest new centroid not the old one = the row's top-1 transferred centroid in the new encoder differs from its old fine centroid; worst rooms = the {c['top_room_frac']:.0%} of rooms with the highest share of rows leaving. "
            "Each flag cell: share of the rows that change room carrying the flag / share of all rows carrying it (a flag explains room changes only if the first is well above the second).", "",
-           "| Pair | Rows | Set | Rows changing room | Far (> 1 radius) among changers | small old centroid | near a border | nearest new centroid not the old one | in the 10% worst rooms | any of the first three | none of the four |",
+           f"| Pair | Rows | Set | Rows changing room | Far (> 1 radius) among changers | small old centroid | near a border | nearest new centroid not the old one | in the {c['top_room_frac']:.0%} worst rooms | any of the first three | none of the four |",
            "| --- | --- | --- | ---: | ---: | --- | --- | --- | --- | ---: | ---: |"]
     for n, data, tag, per in _desc_rows():
         chg, chs = _mean(per, lambda p: p["changed_share"])
@@ -234,7 +234,7 @@ def m2_select() -> str:
     res = d["qwen3_onto_jina"]
     out = [f"Settings hash `{d['settings_sha256'][:12]}…`. Qwen3 onto the Jina 500-token map (1M rows), the only configuration looked at before freezing m. "
            f"Criterion: smallest m with |ratio(local) − ratio(keep-fine)| ≤ {c['select_tol']:.2f} at 15 and at 100 on every map seed. "
-           f"**Chosen m = {s['m_chosen']}** (criterion met: {tf(s['criterion_met'])}; absolute reading {s['m_abs_reading']}, one-sided reading {s['m_one_sided_reading']}).", "",
+           f"**Chosen m = {s['m_chosen']}** (criterion met: {tf(s['criterion_met'])}; smallest qualifying m, absolute reading: {s['m_abs_reading'] if s['m_abs_reading'] is not None else 'none in the grid'}; one-sided reading: {s['m_one_sided_reading'] if s['m_one_sided_reading'] is not None else 'none in the grid'}; with none qualifying, the pre-registered fallback is the largest m of the grid).", "",
            "| m | A seed | ratio 15 / 100 / 400 (local) | ratio 15 / 100 (keep-fine) | Δ15 / Δ100 | Rows kept 150 / 2,000 (local) | Rows kept 150 (keep-fine) | Median / p90 move (local) | Rows confined | Within 0.01 |",
            "| ---: | --- | --- | --- | --- | --- | ---: | --- | ---: | :---: |"]
     for m in c["m_grid"]:
@@ -274,12 +274,14 @@ def m2_summary() -> str:
            f"and its quality is no more than {c['rule_max_quality_drop']:.2f} below `keep-fine`'s at 15 and 100 on any text configuration and seed "
            f"({'holds everywhere' if sm['quality_drop_ok_all_text'] else 'fails on ' + ', '.join(f'`{k}`' for k in sm['quality_drop_failed'])}).",
            f"Without the two-swap chain (included conservatively): {'MET' if sm['met_without_chain'] else 'MISSED'}.",
-           f"Controls: the shuffled-assignment control fails quality on every configuration: {tf(sm['controls_fail_quality_all'])}. Baseline: `keep-fine` itself meets the 120-token clause on {sm['baseline_keep_fine_120_meet']} of 6 pairs and every 500-token configuration: {tf(sm['baseline_keep_fine_500_all_meet'])}; the rule can fail on the baseline: {tf(not sm['baseline_meets_rule'])}.", ""]
+           f"Controls: the shuffled-assignment control fails quality on every configuration: {tf(sm['controls_fail_quality_all'])}. Baseline: `keep-fine` itself meets the 120-token clause on {sm['baseline_keep_fine_120_meet']} of {sm['n120_tested']} pairs and every 500-token configuration: {tf(sm['baseline_keep_fine_500_all_meet'])}; the rule can fail on the baseline: {tf(not sm['baseline_meets_rule'])}.", ""]
     keys = [k for k in TEXT_ORDER + VIS_ORDER if k in rr]
-    keys.sort(key=lambda k: (rr[k]["meets"], TEXT_ORDER.index(k) if k in TEXT_ORDER else 99))
+    full = lambda k: rr[k]["meets"] and rr[k]["quality_drop_ok"]
+    keys.sort(key=lambda k: (full(k), rr[k]["meets"], TEXT_ORDER.index(k) if k in TEXT_ORDER else 99))
+    out.append("Per configuration: **MET** only if round 3's lines are met on every map seed and the quality-drop clause holds; the lines alone are printed as 'lines'.")
     for k in keys:
         r = rr[k]; w = r["worst"]
-        out.append(f"- **{'MET' if r['meets'] else 'MISSED'}** `{k}` [{_group(k)}] worst seed: quality ratio15 {w['ratio15']:.3f}, ratio100 {w['ratio100']:.3f} (vs keep-fine {w['d15']:+.3f} / {w['d100']:+.3f}; drop clause {ok(r['quality_drop_ok'])}); rows kept {w['room_kept150']:.3f} (keep-fine {r['keep_fine_worst']['room_kept150']:.3f}); median move {w['move_median']:.2f}"
+        out.append(f"- **{'MET' if full(k) else 'MISSED'}** (lines {ok(r['meets'])}, drop clause {ok(r['quality_drop_ok'])}) `{k}` [{_group(k)}] worst seed: quality ratio15 {w['ratio15']:.3f}, ratio100 {w['ratio100']:.3f} (vs keep-fine {w['d15']:+.3f} / {w['d100']:+.3f}; drop clause {ok(r['quality_drop_ok'])}); rows kept {w['room_kept150']:.3f} (keep-fine {r['keep_fine_worst']['room_kept150']:.3f}); median move {w['move_median']:.2f}"
                    + (f"; failed: {', '.join(CLAUSE[x] for x in r['missed_clauses'])}" if r["missed_clauses"] else "") + f". Control fails quality {tf(r['control_fails_quality'])}.")
     return "\n".join(out)
 
@@ -381,13 +383,13 @@ def r7_rows() -> list[tuple[bool | None, str, str, str]]:
     if p.exists():
         d = load7("m2/m2_results.json"); sm = d["rules"]["summary"]; rr = d["rules"]["per_config"]
         rows.append((sm["met"], f"M2 (keep-fine-local, m = {sm['m']}, is the recipe)",
-                     f"500-token all meet {tf(sm['all_500_meet'])}; 120-token {sm['n120_meet']} of {sm['n120_tested']} (line 5); quality within 0.02 of keep-fine everywhere {tf(sm['quality_drop_ok_all_text'])}",
+                     f"500-token all meet {tf(sm['all_500_meet'])}; 120-token {sm['n120_meet']} of {sm['n120_tested']} (line {settings7()['r7']['m2']['rule_120_min_pairs']}); quality within {settings7()['r7']['m2']['rule_max_quality_drop']:.2f} of keep-fine everywhere {tf(sm['quality_drop_ok_all_text'])}",
                      f"shuffled control fails quality {tf(sm['controls_fail_quality_all'])}; keep-fine baseline meets the rule {tf(sm['baseline_meets_rule'])}"))
         c = settings7()["r7"]["m2"]
         for k in c["rule_500_configs"] + c["rule_120_pairs"]:
             if k in rr:
                 r = rr[k]; w = r["worst"]
-                rows.append((r["meets"], f"M2 `{k}`", f"ratio15 {w['ratio15']:.3f}, ratio100 {w['ratio100']:.3f} (Δ vs keep-fine {w['d15']:+.3f} / {w['d100']:+.3f}), room kept {w['room_kept150']:.3f}, median move {w['move_median']:.2f}",
+                rows.append((bool(r["meets"] and r["quality_drop_ok"]), f"M2 `{k}` (lines {ok(r['meets'])}, drop clause {ok(r['quality_drop_ok'])})", f"ratio15 {w['ratio15']:.3f}, ratio100 {w['ratio100']:.3f} (Δ vs keep-fine {w['d15']:+.3f} / {w['d100']:+.3f}), room kept {w['room_kept150']:.3f}, median move {w['move_median']:.2f}",
                              f"control fails quality {tf(r['control_fails_quality'])}; keep-fine meets {tf(r['keep_fine_meets'])}"))
     rows.sort(key=lambda t: (t[0] is not False, t[0] is True))
     return rows
@@ -521,7 +523,7 @@ def recipes() -> str:
     out.append(f"Measured, `keep-fine` (round 5, worst seed): 500-token text pairs ratio15 ≥ {min(r['w']['r15'] for r in kf500):.3f}, ratio100 ≥ {min(r['w']['r100'] for r in kf500):.3f}, rows kept {min(r['w']['kept150'] for r in kf500):.3f}–{max(r['w']['kept150'] for r in kf500):.3f} (line {L['kept']:.2f}); "
                f"120-token configurations (rounds 5 and 7) rows kept {min(r['w']['kept150'] for r in kf120):.3f}–{max(r['w']['kept150'] for r in kf120):.3f}, p90 move up to {max(r['w']['p90'] for r in kf120):.2f} radii.")
     out.append(f"Measured, `keep-fine-local` m = {sm['m']} (round 7, worst seed): 500-token configurations ratio15 ≥ {w(s500, 'ratio15'):.3f}, ratio100 ≥ {w(s500, 'ratio100'):.3f}, rows kept {w(s500, 'room_kept150'):.3f}–{w(s500, 'room_kept150', False):.3f}, Δ vs keep-fine ≥ {min(w(s500, 'd15'), w(s500, 'd100')):+.3f}; "
-               f"round 5's 120-token pairs {sm['n120_meet']} of 6 meet, ratio15 ≥ {w(s120, 'ratio15'):.3f}, rows kept {w(s120, 'room_kept150'):.3f}–{w(s120, 'room_kept150', False):.3f}, p90 move ≤ {w(s120, 'move_p90', False):.2f} radii, Δ vs keep-fine ≥ {min(w(s120, 'd15'), w(s120, 'd100')):+.3f}.")
+               f"round 5's 120-token pairs {sm['n120_meet']} of {sm['n120_tested']} meet, ratio15 ≥ {w(s120, 'ratio15'):.3f}, rows kept {w(s120, 'room_kept150'):.3f}–{w(s120, 'room_kept150', False):.3f}, p90 move ≤ {w(s120, 'move_p90', False):.2f} radii, Δ vs keep-fine ≥ {min(w(s120, 'd15'), w(s120, 'd100')):+.3f}.")
     out.append("")
     # (c)
     vis = [k for k in VIS_ORDER if k in rr]
@@ -538,10 +540,11 @@ def recipes() -> str:
     tpl = min(k1["arms"][f"translate-place-s{s}|full"]["l2_six"]["mean"] for s in SEEDS)
     q2 = T4.load("q2/q2_results.json")["rule_q2"]
     w1 = min(v["e150_top3"] for v in q2["per_seed"].values()); w2 = min(v["l2_top3"] for v in q2["per_seed"].values())
+    KL = settings7()["r5"]["k1"]["lines"]
     out += ["**(d) Putting typed text on an image map (DINOv2 PCA-768 map, Qwen3 text): a route that falls short of its lines (round 3 V1, round 4 Q2, round 5 K1, round 6 H1 missed).**",
             "1. Train round 2's translator (ridge start, residual MLP, cosine loss) from text vectors to image vectors on the text people wrote for the map's images where it exists, mixed with machine captions (round 6 `mixed-trained`; H2 met).",
             "2. Place the translated vector by the map's own rule (round 3 V2 met); offer a short list of three rooms by the 50 nearest map rows' votes.",
-            f"Measured: machine captions land in the right room or its five nearest {tp:.2f}% at 150 rooms and {tpl:.2f}% at 2,049 (worst seed; V1 lines 80 / 50); top-three list {w1:.2f}% / {w2:.2f}% (Q2 lines 85 / 65). "
+            f"Measured: machine captions land in the right room or its five nearest {tp:.2f}% at 150 rooms and {tpl:.2f}% at 2,049 (worst seed; V1 lines {KL['v1_e150_six']:.0f} / {KL['v1_l2_six']:.0f}); top-three list {w1:.2f}% / {w2:.2f}% (Q2 lines {KL['q2_e150_top3']:.0f} / {KL['q2_l2_top3']:.0f}). "
             f"Human-written text (alt-text, prompts): `mixed-trained` worst seed {h1['best_worst_seed']:.2f}% at 150 rooms (H1 line {h1['line_pct']:.0f}), against {h1['arms']['florence-plain']['worst']:.2f}% for the caption-trained translator; "
             f"gain {h2['candidates']['mixed-trained']['diff_pts']:+.2f} points [{h2['candidates']['mixed-trained']['ci']['ci_low']:+.2f}, {h2['candidates']['mixed-trained']['ci']['ci_high']:+.2f}]; cost on machine captions {mc['seed_mean_diff_pts']:+.2f} points (seed mean). Nearest-caption lookup does not replace the translator (K1 missed)."]
     return "\n".join(out)
@@ -550,7 +553,8 @@ def recipes() -> str:
 def never_tested() -> str:
     """The largest row count any swap or placement test used, from the result files."""
     r5 = load5("r1/r1_results.json"); d = load7("m2/m2_results.json")
-    nmax = max([r5[k]["n_ref"] for k in R5_ORDER] + [1_850_000 if k in VIS_ORDER else 0 for k in d if k in VIS_ORDER])
+    m1 = load7("m1/m1_results.json")
+    nmax = max([r5[k]["n_ref"] for k in R5_ORDER] + [v["n_ref"] for v in m1.values() if isinstance(v, dict) and "n_ref" in v])
     return f"Largest reference set in any encoder-swap test (rounds 3 to 7): {nmax:,} rows."
 
 
@@ -561,15 +565,26 @@ def log_basemap() -> str:
     rw = [y["w"]["kept150"] - x["w"]["kept150"] for p in ("jina_onto_nomic", "nomic_onto_jina", "minilm_onto_bge", "bge_onto_minilm") for x, y in [(_row(rows, p, "fw120_1m"), _row(rows, p, "fw120"))]]
     en = [y["w"]["kept150"] - x["w"]["kept150"] for a, b in (("jina_onto_nomic", "minilm_onto_bge"), ("nomic_onto_jina", "bge_onto_minilm")) for x, y in [(_row(rows, a, "fw120_1m"), _row(rows, b, "fw120_1m"))]]
     return "\n".join([
-        f"- **M2 {'MET' if sm['met'] else 'MISSED'}** (m = {sm['m']}, chosen on Qwen3 onto Jina by the frozen criterion, met {tf(s['criterion_met'])}): 500-token configurations all meet {tf(sm['all_500_meet'])}; 120-token pairs {sm['n120_meet']} of 6 (line 5); quality within 0.02 of keep-fine everywhere {tf(sm['quality_drop_ok_all_text'])}; shuffled control fails quality {tf(sm['controls_fail_quality_all'])}.",
+        f"- **M2 {'MET' if sm['met'] else 'MISSED'}** (m = {sm['m']}, chosen on Qwen3 onto Jina by the frozen criterion, met {tf(s['criterion_met'])}): 500-token configurations all meet {tf(sm['all_500_meet'])}; 120-token pairs {sm['n120_meet']} of {sm['n120_tested']} (line {settings7()['r7']['m2']['rule_120_min_pairs']}); quality within {settings7()['r7']['m2']['rule_max_quality_drop']:.2f} of keep-fine everywhere {tf(sm['quality_drop_ok_all_text'])}; shuffled control fails quality {tf(sm['controls_fail_quality_all'])}.",
         f"- M1 (measurement): rows kept changes by {', '.join(f'{v:+.3f}' for v in ch)} for 500 → 120-token chunks (Jina/Nomic, 1M rows), {', '.join(f'{v:+.3f}' for v in rw)} for 1M → 2M rows, {', '.join(f'{v:+.3f}' for v in en)} for Jina/Nomic → MiniLM/bge-small."])
+
+
+def check_cpu() -> str:
+    c = load7("m2/check_cpu.json")
+    return "\n".join([f"Separately written CPU check (`r7_check_cpu.py`: numpy matmuls for membership, centroid means and both top-15 searches, cKDTree for the 3D map score; shares only the map's placement routine and the room cut) on `qwen3_onto_jina`, Jina map seed 42, m = {c['m']}:", "",
+        "| Number | CPU check | Stored by `r7_m2.py` |", "| --- | ---: | ---: |",
+        f"| B15, keep-fine-local | {c['B15_local']:.3f} | {c['stored']['B15_local']:.3f} |",
+        f"| B15, keep-fine | {c['B15_keep_fine']:.3f} | {c['stored']['B15_keep_fine']:.3f} |",
+        f"| rows kept (150), keep-fine-local | {c['room_kept150_local']:.4f} | {c['stored']['room_kept150_local']:.4f} |",
+        f"| rows confined | {c['confined_share']:.4f} | {c['stored']['confined_share']:.4f} |",
+        "", f"Largest difference: {c['max_abs_diff_pts']:.3f} points. CPU ratio15: keep-fine-local {c['ratio15_local']:.3f}, keep-fine {c['ratio15_keep_fine']:.3f} (best native B15 {c['native_best_B15']:.3f})."])
 
 
 SECTIONS = {"M1_SUMMARY": m1_summary, "M1_COMPARE": m1_compare, "M1_CONTRASTS": m1_contrasts, "M1_TABLES": m1_tables, "M1_DESCRIBE": m1_describe,
             "M2_SELECT": m2_select, "M2_SUMMARY": m2_summary, "M2_QUALITY": m2_quality, "M2_STABILITY": m2_stability, "M2_CONTROLS": m2_controls,
             "M2_TABLES": m2_tables, "M2_REPRO": m2_reproduction, "REPORT_DECISIONS": report_decisions, "ALL_ROUNDS": all_rounds,
             "SYNTH_FAILS": synth_fails, "SYNTH_HOLDS": synth_holds, "SYNTH_COUNTS": synth_counts, "RECIPES": recipes, "RESOURCES": resources,
-            "NEVER_TESTED": never_tested, "LOG_BASEMAP": log_basemap}
+            "NEVER_TESTED": never_tested, "CHECK_CPU": check_cpu, "LOG_BASEMAP": log_basemap}
 
 
 def replace_block(page: Path, name: str, body: str) -> None:
