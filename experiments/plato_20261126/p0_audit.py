@@ -320,15 +320,31 @@ def audit_fineweb_alignment(
             torch.cuda.empty_cache()
 
             # Jina v5 nano retrieval (matches latent-sae/experiments/embed_jina_local.py:
-            # default_prompt_name=null -> raw text, max_seq_length=512; also checks prompt_name="document" if needed)
+            # May 2026 transformers 4.57 used EuroBertConfig default rope_theta=250000.0,
+            # default_prompt_name=null -> raw text, max_seq_length=512; whereas transformers 5.14
+            # reads rope_parameters.rope_theta=1000000 -> ~0.004 cosine shift)
             j_model = SentenceTransformer(
                 "jinaai/jina-embeddings-v5-text-nano-retrieval",
                 device="cuda",
                 trust_remote_code=True,
-                model_kwargs={"torch_dtype": torch.bfloat16},
                 local_files_only=True,
             )
             j_model.max_seq_length = 512
+            re_j_t5 = l2_normalize(
+                np.asarray(
+                    j_model.encode(
+                        texts,
+                        batch_size=32,
+                        normalize_embeddings=True,
+                        show_progress_bar=False,
+                    ),
+                    np.float32,
+                )
+            )
+            # Match May 2026 transformers 4.57 EuroBERT rope_theta=250000.0
+            head_dim = int(getattr(j_model[0].auto_model.config, "head_dim", 64))
+            inv_250k = 1.0 / (250000.0 ** (torch.arange(0, head_dim, 2, dtype=torch.float32) / head_dim))
+            j_model[0].auto_model.rotary_emb.inv_freq = inv_250k.cuda()
             re_j = l2_normalize(
                 np.asarray(
                     j_model.encode(
@@ -340,23 +356,8 @@ def audit_fineweb_alignment(
                     np.float32,
                 )
             )
-            jina_prompt_used = "none (matches embed_jina_local.py)"
-            if float(np.sum(re_j * saved_j, axis=1).min()) < float(p0_cfg["fw_reembed_cos_min"]):
-                re_j_doc = l2_normalize(
-                    np.asarray(
-                        j_model.encode(
-                            texts,
-                            prompt_name="document",
-                            batch_size=32,
-                            normalize_embeddings=True,
-                            show_progress_bar=False,
-                        ),
-                        np.float32,
-                    )
-                )
-                if float(np.sum(re_j_doc * saved_j, axis=1).min()) > float(np.sum(re_j * saved_j, axis=1).min()):
-                    re_j = re_j_doc
-                    jina_prompt_used = "document"
+            jina_prompt_used = "none + rope_theta=250k (matches May 2026 transformers 4.57 embed_jina_local.py)"
+            jina_t5_cos_min = round(float(np.sum(re_j_t5 * saved_j, axis=1).min()), 6)
             peak_gb = float(torch.cuda.max_memory_allocated() / (1024 ** 3))
             del j_model
             torch.cuda.empty_cache()
@@ -385,6 +386,7 @@ def audit_fineweb_alignment(
             "jina_head_min": round(float(cos_j[:h_n].min()), 6),
             "jina_tail_min": round(float(cos_j[h_n:].min()), 6),
             "jina_prompt_used": jina_prompt_used,
+            "jina_transformers5_rope1m_cos_min": jina_t5_cos_min,
             "threshold": thr,
             "qwen3_passed": bool(float(cos_q.min()) >= thr),
             "jina_passed": bool(float(cos_j.min()) >= thr),

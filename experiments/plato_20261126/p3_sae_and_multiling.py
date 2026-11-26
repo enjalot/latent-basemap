@@ -1135,6 +1135,9 @@ def _ensure_p3a_embeddings(out_root: Path, seed: int = 42) -> tuple[np.ndarray, 
                 local_files_only=True,
             )
             model.max_seq_length = 512
+            # Match May 2026 transformers 4.57 EuroBERT rope_theta=250k used to train Jina-98K SAE
+            _hd = int(getattr(model[0].auto_model.config, "head_dim", 64))
+            model[0].auto_model.rotary_emb.inv_freq = (1.0 / (250000.0 ** (torch.arange(0, _hd, 2, dtype=torch.float32) / _hd))).cuda()
             out = np.empty((P3A_TOTAL, 768), dtype=np.float16)
             for s in range(0, P3A_TOTAL, 4096):
                 batch = texts[s : s + 4096]
@@ -1418,6 +1421,9 @@ def _ensure_flores_embeddings(out_root: Path, manifest: dict[str, Any]) -> dict[
             local_files_only=True,
         )
         model.max_seq_length = 512
+        # Match May 2026 transformers 4.57 EuroBERT rope_theta=250k used for saved FineWeb2 embeddings
+        _hd = int(getattr(model[0].auto_model.config, "head_dim", 64))
+        model[0].auto_model.rotary_emb.inv_freq = (1.0 / (250000.0 ** (torch.arange(0, _hd, 2, dtype=torch.float32) / _hd))).cuda()
         for split in ("dev", "devtest"):
             for code in flores_codes:
                 lines = (FLORES_DIR / split / f"{code}.{split}").read_text(encoding="utf-8").splitlines()
