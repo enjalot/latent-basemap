@@ -182,7 +182,8 @@ def new_centroid_share(X: np.ndarray, C_next: np.ndarray, K_prev: int) -> float:
     return float((i[:, 0] >= K_prev).mean())
 
 
-def evaluate_split(split: str, ctx, E, man2, tmap, qmap_b, settings, sha, dock_fns, margins, n_boot, out) -> dict[str, Any]:
+def evaluate_split(split: str, ctx, E, man2, tmap, qmap_b, settings, sha, dock_fns, margins, n_boot, out,
+                   surgery_all_seeds: bool = False, result_name: str = "t2_upgrade.json") -> dict[str, Any]:
     cfg = settings["r2"]["t2"]
     ks = list(cfg["ks"])
     arr = man2[f"{split}_arrive"]
@@ -227,7 +228,7 @@ def evaluate_split(split: str, ctx, E, man2, tmap, qmap_b, settings, sha, dock_f
         arms = {"append": None, "surgery-r4": float(settings["p1"]["surgery_fit_all_margin"])}
         if margins.get("docked") is not None:
             arms["surgery-docked"] = float(margins["docked"])
-        if seed != min(dock_fns):
+        if seed != min(dock_fns) and not surgery_all_seeds:
             arms = {"append": None}  # seeds beyond the first: append only (seed spread for U1)
         for arm, margin in arms.items():
             C.check_wall(); C.check_kernel_journal()
@@ -258,9 +259,9 @@ def evaluate_split(split: str, ctx, E, man2, tmap, qmap_b, settings, sha, dock_f
                                              "scores": {g: summ(v, n_boot) for g, v in pq.items()}, "wall_s": round(time.monotonic() - t0, 1)}
             C.log(TAG, f"{split} {arm} s{seed}: native A15 {pq['native_q_A']['k15'].mean():.4f} arriving B15 {pq['arriving_q_B']['k15'].mean():.4f} "
                        f"existing {info['existing_centroid_share']:.3f} familiar_on_new {info['familiar_on_new']:.3f}")
-            np.savez(OUT / f"perq_{split}_{arm}_s{seed}.npz", **{f"{g}__{k}": v for g, d in pq.items() for k, v in d.items()})
+            np.savez(OUT / f"perq_{result_name.split('.')[0]}_{split}_{arm}_s{seed}.npz", **{f"{g}__{k}": v for g, d in pq.items() for k, v in d.items()})
             out[split] = res
-            C.write_result(OUT / "t2_upgrade.json", out, settings, sha)
+            C.write_result(OUT / result_name, out, settings, sha)
     return res, perq
 
 
@@ -310,10 +311,47 @@ def rules(out, settings, perq_r, perq_t, n_boot) -> dict[str, Any]:
             "u2_reading": "mean gain >= 3.0 and paired CI clear of zero (conservative), false minting < 5%, native change >= -0.5 vs append"}
 
 
+def seed_extension(a, settings, sha, ctx, E, man2, tmap, qmap_b, probe, n_boot) -> None:
+    """Addendum run after the frozen seed-42 result: surgery arms for the other two translator
+    seeds on both splits (the frozen decision stays the seed-42 one; this shows the seed spread)."""
+    cfg = settings["r2"]["t2"]
+    seeds = [s for s in settings["r2"]["t1"]["seeds"] if s != min(settings["r2"]["t1"]["seeds"])]
+    margins = {"docked": cfg.get("margin_docked", {}).get(a.pair)}
+    out = {"pair": a.pair, "seeds": seeds, "note": "addendum: surgery arms for seeds beyond the frozen first seed",
+           "margin_docked": margins["docked"]}
+    perq = {}
+    for split in ("random", "topical"):
+        fns = {s: train_split_translator(ctx, man2[f"{split}_arrive"], settings, probe, s, split, "translator") for s in seeds}
+        res, pq = evaluate_split(split, ctx, E, man2, tmap, qmap_b, settings, sha, fns, margins, n_boot, out,
+                                 surgery_all_seeds=True, result_name="t2_seedext.json")
+        out[split] = res
+        perq[split] = pq
+        del fns
+        torch.cuda.empty_cache()
+    u2 = {}
+    for s in seeds:
+        base = perq["topical"][("append", s)]
+        for arm in ("surgery-docked", "surgery-r4"):
+            if (arm, s) not in perq["topical"]:
+                continue
+            pq = perq["topical"][(arm, s)]
+            g = paired_bootstrap_diff_ci(100 * pq["arriving_q_B_withheld"]["k15"], 100 * base["arriving_q_B_withheld"]["k15"], n_boot=n_boot, seed=91)
+            dn = paired_bootstrap_diff_ci(100 * pq["native_q_A"]["k15"], 100 * base["native_q_A"]["k15"], n_boot=n_boot, seed=92)
+            fm = out["topical"]["arms"][f"{arm}-s{s}"]["familiar_on_new"]
+            u2[f"{arm}-s{s}"] = {"gain_withheld_arriving_B15_pts": g, "native_change_A15_pts": dn, "false_minting": fm,
+                                 "meets": bool(g["diff_mean"] >= cfg["rule_u2_min_gain_pts"] and g["ci_low"] > 0 and fm < cfg["false_mint_max"]
+                                               and dn["diff_mean"] >= -cfg["rule_u2_max_native_drop_pts"])}
+    out["U2_by_seed"] = u2
+    out["complete"] = True
+    C.write_result(OUT / "t2_seedext.json", out, settings, sha)
+    C.log(TAG, f"seed extension U2: {[(k, v['meets']) for k, v in u2.items()]}")
+
+
 def main() -> int:
     global OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--pair", default="qwen3_to_jina")
+    ap.add_argument("--seed-extension", action="store_true")
     ap.add_argument("--arm-kind", default="translator", choices=["translator", "whitened-procrustes", "ridge-rescaled"])
     a = ap.parse_args()
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -335,6 +373,9 @@ def main() -> int:
         qmap_b = C.load_target_map(settings, src)
         man2 = build_manifest(a.pair, settings, len(E[tgt]["ref"]), E[tgt]["ref"], tmap)
         probe = T.ValProbe(E[tgt]["val"], int(settings["r2"]["t1"]["val_k"]))
+        if a.seed_extension:
+            seed_extension(a, settings, sha, ctx, E, man2, tmap, qmap_b, probe, n_boot)
+            return 0
         seeds = list(settings["r2"]["t1"]["seeds"]) if a.arm_kind == "translator" else [0]
         out = {"pair": a.pair, "arm_kind": a.arm_kind, "chosen_loss": settings["r2"]["t1"]["chosen_loss"]}
         # ---- random split: translators, calibration of the docked margin, arms

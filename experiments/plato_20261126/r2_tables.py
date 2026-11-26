@@ -193,7 +193,9 @@ def t1_summary() -> str:
            f"- The baseline the translator starts from (ridge at the same pairs) fails T1 on {len(base_fail)} of {len(_t1_rules_rows(d))} pairs, so the rule can fail on the baseline.",
            f"- Loss frozen for all later runs: `{d['chosen_loss']}`.",
            f"- **Training cap bound at the full pool:** {n_cap} of {len(full_runs)} full-pool translator runs stopped at the frozen step/epoch cap, not by patience, on {len(capped)} pairs "
-           f"({', '.join(f'`{p}`' for p in capped)}); full-pool scores are those of capped training, so T2 is measured against a cap that bound."]
+           f"({', '.join(f'`{p}`' for p in capped)}); full-pool scores are those of capped training, so T2 is measured against a cap that bound.",
+           f"- **Runs that never improved on their ridge start** (best checkpoint = step 0, kept by design): "
+           + (", ".join(f"`{p}` {b} seed {m['seed']}" for p in d["pairs"] for b, br in d["pairs"][p]["budgets"].items() for m in br["translator"]["train_meta"] if m["best_step"] == 0) or "none") + "."]
     return "\n".join(out)
 
 
@@ -457,10 +459,26 @@ def report_decisions() -> str:
     return "\n".join(out)
 
 
+def t2_seedext() -> str:
+    out = ["Run after the frozen result, because the text pair's first-seed topical translator stalled at its ridge start. Surgery arms for the other two translator seeds, each against `append` with the same seed (topical split, withheld-room arriving queries, k = 15). The frozen U2 decision remains the first seed's.", "",
+           "| Pair | Arm, seed | Translator val gain (pts) | Gain vs append (pts) [CI] | False minting | Native change (pts) | U2 lines met |", "| --- | --- | ---: | --- | ---: | ---: | :---: |"]
+    for pair in ("nomic_to_jina", "clip_to_dino"):
+        f = R2 / "t2" / pair / "t2_seedext.json"
+        if not f.exists():
+            out.append(f"| `{pair}` | not run | — | — | — | — | — |")
+            continue
+        d = load(f"t2/{pair}/t2_seedext.json")
+        for k, u in d.get("U2_by_seed", {}).items():
+            g = u["gain_withheld_arriving_B15_pts"]
+            tm = d["topical"]["arms"][k]["translator_meta"]
+            out.append(f"| `{pair}` | `{k}` | {100 * tm.get('val_gain', float('nan')):+.2f} | {g['diff_mean']:+.2f} [{g['ci_low']:+.2f}, {g['ci_high']:+.2f}] | {100 * u['false_minting']:.2f}% | {u['native_change_A15_pts']['diff_mean']:+.2f} | `{u['meets']}` |")
+    return "\n".join(out)
+
+
 SECTIONS = {"T1_LOSS": t1_loss, "T1_RULES": t1_rules, "T1_STAGE1": t1_stage1, "T1_TRAIN": t1_train, "T1_MAP": t1_map, "T1_SUMMARY": t1_summary,
             "T3_TABLES": t3_tables, "T3_SUMMARY": t3_summary, "T3_CONFIRM": t3_confirm, "T4_TABLES": t4_tables,
             "T2_TABLES_nomic_to_jina": lambda: t2_tables("nomic_to_jina"), "T2_SUMMARY_nomic_to_jina": lambda: t2_summary("nomic_to_jina"),
-            "T2_TABLES_clip_to_dino": lambda: t2_tables("clip_to_dino"), "T2_SUMMARY_clip_to_dino": lambda: t2_summary("clip_to_dino"), "T5_TABLES": t5_tables, "RESOURCES": resources, "REPORT_DECISIONS": report_decisions}
+            "T2_TABLES_clip_to_dino": lambda: t2_tables("clip_to_dino"), "T2_SUMMARY_clip_to_dino": lambda: t2_summary("clip_to_dino"), "T5_TABLES": t5_tables, "RESOURCES": resources, "REPORT_DECISIONS": report_decisions, "T2_SEEDEXT": t2_seedext}
 
 
 def inject(page: Path) -> None:
