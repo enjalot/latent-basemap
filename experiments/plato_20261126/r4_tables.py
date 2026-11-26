@@ -358,9 +358,6 @@ def main() -> int:
     return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
 
 # ------------------------------------------------------------------------------------------ synthesis (S1)
 def _rounds_rows() -> list[tuple[str, str, str, str, str]]:
@@ -411,12 +408,16 @@ def synth_recipes() -> str:
     lr = l1["rules"]
     out = []
     # (a) second text encoder queries an existing map, rows not re-embedded
+    t1rows = dict(R2T._t1_rules_rows(R2T.load("t1/t1_budgets.json")))
+    tn = t1rows["nomic_to_jina"]["T1"]["translator"]
+    t1_note = (f"The translator itself does improve the old space's neighbours for Nomic onto Jina (round 2 T1 met: A400 gain {tn['gain_A400_pts']['diff_mean']:+.2f} points), "
+               "but that does not carry to the map.")
     ua = t2n["rules"]["U1"]["append"]["per_seed"]; uq = [u4["qwen3_to_jina"]["arms"][f"translator-s{s}"] for s in SEEDS]
     out += ["**(a) Letting a second text encoder query an existing map, without re-embedding the map's rows: no recipe.** "
             f"Every route tested misses its rule. Translating the new encoder's rows into the old space and placing them (round 2 U1, Nomic onto Jina; round 3 U4, Qwen3 onto Jina) reaches "
             f"ratio15 {min(x['ratio15_vs_native_map'] for x in ua):.3f}–{max(x['ratio15_vs_native_map'] for x in ua):.3f} (Nomic) and "
             f"{min(x['ratio15'] for x in uq):.3f}–{max(x['ratio15'] for x in uq):.3f} (Qwen3) of the native map (line 0.90). "
-            "If the rows can be re-embedded, use (b) instead, which makes the new encoder a native user of the same layout.", ""]
+            + t1_note + " If the rows can be re-embedded, use (b) instead, which makes the new encoder a native user of the same layout.", ""]
     # (b) replace a text encoder
     rec = []
     for p in ("qwen3_onto_jina", "nomic_onto_jina"):
@@ -443,7 +444,7 @@ def synth_recipes() -> str:
     w = lambda d, k: min(v[k] for v in d.values())
     out += ["**(d) Putting typed text on an image map (DINOv2 PCA-768 map, Qwen3 text): a recipe that falls short of the coarse line (V1 missed; measurements).**",
             f"1. Caption {v1['n_fit']:,} map images with a captioner (Florence-2 here) and embed the captions with the text encoder.",
-            f"2. Train round 2's translator (ridge start, residual MLP, cosine loss) from caption vectors to image vectors; with truncation augmentation if queries are short (round 3: training took {min(m['train_s'] for m in tm.values()):.0f}–{max(m['train_s'] for m in tm.values()):.0f} s per seed on the GPU).",
+            f"2. Train round 2's translator (ridge start, residual MLP, cosine loss) from caption vectors to image vectors; with truncation augmentation if queries are short (round 3: training took {min(m['train_s'] for m in tm.values()):.1f}–{max(m['train_s'] for m in tm.values()):.1f} s per seed on the GPU, on cached embeddings).",
             f"3. Place the translated vector by the map's own rule; no gallery search needed (round 3 V2 met: placing is within {abs(min(m['diff'] for v in v1['rule_v2']['per_seed'].values() for m in v['measures'].values())):.2f} points of retrieving from all 19.3M rows).",
             f"4. Offer a short list rather than one room: votes of the 50 nearest map rows, top three rooms, contain the image's room {w(rq['per_seed'], 'e150_top3'):.2f}% at 150 rooms and {w(rq['per_seed'], 'l2_top3'):.2f}% at 2,049 rooms (worst seed and translator; rule Q2 {'met' if rq['met'] else 'missed'}, lines 85 / 65).",
             f"Measured: right room or its five nearest {w(r1, 'e150_six'):.2f}% at 150 rooms (line 80, missed) and {w(r1, 'l2_six'):.2f}% at 2,049 rooms (line 50); five-word queries {min(r3v.values()):.2f}% at 150 rooms with augmentation (line 60, met). "
@@ -452,3 +453,7 @@ def synth_recipes() -> str:
 
 
 SECTIONS.update({"SYNTH_HOLDS": synth_holds, "SYNTH_FAILS": synth_fails, "SYNTH_RECIPES": synth_recipes})
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
