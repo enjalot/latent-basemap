@@ -241,7 +241,16 @@ def t3_summary() -> str:
             best[K] = (w, c[w][ea]["regret_six"], c[w][ea]["regret_in"], c[w][eb]["regret_six"], c[w][eb]["regret_in"])
         detail = "; ".join(f"K={K}: {w} six {a6:.3f}/{b6:.3f}, in {ai:.3f}/{bi:.3f}" for K, (w, a6, ai, b6, bi) in best.items())
         ctrl_fail = all(not v["other_candidates_meet"].get("ctrl-random-same-sizes", False) for v in dec["per_K"].values())
-        line = f"`{pid}` ({ea}/{eb}): largest K = {dec['largest_K']}; lowest-max-regret joint per K: {detail}; random control fails at every K: `{ctrl_fail}`"
+        clear = []
+        for K, v in dec["per_K"].items():
+            c = blk["per_K"][K]["candidates"]
+            for w in v["passing_w"]:
+                cn = f"joint-w{w}"
+                ok = all(c[cn][e]["regret_six_ci"][1] <= 0.10 and c[cn][e]["regret_in_ci"][1] <= 0.20 for e in (ea, eb))
+                clear.append(f"K={K} w={w}: {'upper CI bounds under both lines' if ok else 'an upper CI bound crosses a line'}")
+        own_pass = [f"K={K}: {cn}" for K, v in dec["per_K"].items() for cn, ok in v["other_candidates_meet"].items() if ok and cn.startswith("own-") and not cn.endswith("-s43")]
+        line = (f"`{pid}` ({ea}/{eb}): largest K = {dec['largest_K']}; lowest-max-regret joint per K: {detail}; random control fails at every K: `{ctrl_fail}`; "
+                f"passing settings: {'; '.join(clear) if clear else 'none'}; one encoder's OWN rooms already meet both lines (control does not fail) at: {', '.join(own_pass) if own_pass else 'no K'}")
         (met if dec["largest_K"] is not None else miss).append(line)
     out = ["**Decision test A1 (generated). Misses first.**", ""]
     out += [f"- **A1 missed (no K):** {m}." for m in miss]
@@ -257,7 +266,8 @@ def t3_summary() -> str:
     if (R2 / "t3" / "t3_confirm19m.json").exists():
         c = load("t3/t3_confirm19m.json")
         jc = c["candidates"][f"joint-w{c['w']}"]
-        out.append(f"- 19.3M confirmation (K={c['K']}, w={c['w']}; {c['why']}): DINO six/in regret {jc['dino']['regret_six']:.3f}/{jc['dino']['regret_in']:.3f}, CLIP {jc['clip']['regret_six']:.3f}/{jc['clip']['regret_in']:.3f}; A1 thresholds met: `{c['a1_thresholds_met']}`.")
+        out.append(f"- 19.3M confirmation (K={c['K']}, w={c['w']}; {c['why']}): DINO six/in regret {jc['dino']['regret_six']:.3f}/{jc['dino']['regret_in']:.3f}, CLIP {jc['clip']['regret_six']:.3f}/{jc['clip']['regret_in']:.3f}; A1 thresholds met: `{c['a1_thresholds_met']}`; own partitions that also meet both lines at 19.3M: "
+                   + (", ".join(cn for cn in c["candidates"] if cn.startswith("own-") and all(c["candidates"][cn][e]["regret_six"] <= 0.10 and c["candidates"][cn][e]["regret_in"] <= 0.20 for e in ("dino", "clip"))) or "none") + ".")
     return "\n".join(out)
 
 
@@ -287,8 +297,8 @@ def t4_tables() -> str:
 
 
 # ------------------------------------------------------------------------------------------ T2
-def t2_tables() -> str:
-    d = load("t2/t2_upgrade.json")
+def t2_tables(pair: str) -> str:
+    d = load(f"t2/{pair}/t2_upgrade.json")
     out = [f"Pair `{d['pair']}`, arm kind `{d['arm_kind']}`, loss `{d['chosen_loss']}`. Map scores in points (query bootstrap CIs); native queries against the target's truth, arriving queries against the arriving encoder's truth.", ""]
     cal = d["calibration"]
     out += ["**Margin calibration (random split, docked-familiar rows):**", "",
@@ -318,10 +328,10 @@ def t2_tables() -> str:
     return "\n".join(out)
 
 
-def t2_summary() -> str:
-    d = load("t2/t2_upgrade.json")
+def t2_summary(pair: str) -> str:
+    d = load(f"t2/{pair}/t2_upgrade.json")
     r = d["rules"]
-    out = ["**Decision tests U1, U2 (generated). Misses first.**", ""]
+    out = [f"**Decision tests U1, U2 for `{pair}` (generated). Misses first.**", ""]
     lines = []
     for arm, u in r["U1"].items():
         per = u["per_seed"]
@@ -386,7 +396,8 @@ def resources() -> str:
 
 SECTIONS = {"T1_LOSS": t1_loss, "T1_RULES": t1_rules, "T1_STAGE1": t1_stage1, "T1_TRAIN": t1_train, "T1_MAP": t1_map, "T1_SUMMARY": t1_summary,
             "T3_TABLES": t3_tables, "T3_SUMMARY": t3_summary, "T3_CONFIRM": t3_confirm, "T4_TABLES": t4_tables,
-            "T2_TABLES": t2_tables, "T2_SUMMARY": t2_summary, "T5_TABLES": t5_tables, "RESOURCES": resources}
+            "T2_TABLES_nomic_to_jina": lambda: t2_tables("nomic_to_jina"), "T2_SUMMARY_nomic_to_jina": lambda: t2_summary("nomic_to_jina"),
+            "T2_TABLES_clip_to_dino": lambda: t2_tables("clip_to_dino"), "T2_SUMMARY_clip_to_dino": lambda: t2_summary("clip_to_dino"), "T5_TABLES": t5_tables, "RESOURCES": resources}
 
 
 def inject(page: Path) -> None:
