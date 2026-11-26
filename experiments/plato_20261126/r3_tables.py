@@ -142,6 +142,10 @@ def v1_tables() -> str:
     tm = d["translator_meta"]
     out.append("Translator training: " + "; ".join(f"seed {s} val {100 * m['val0']:.2f} → {100 * m['val_best']:.2f} at step {m['best_step']} of {m['steps']} ({m['stopped']})" for s, m in tm.items())
                + f"; ridge alpha {d['ridge_alpha']}.")
+    if (R3 / "v1" / "check_v1_s42.json").exists():
+        c = load("v1/check_v1_s42.json")["scores"]
+        out.append("Self-check with separately written scoring code (`r3_check_v1.py`: seed 42 re-placed from the saved fp16 docked vectors; rooms via pandas, nearest row via sklearn): "
+                   + "; ".join(f"{lv} in room {c[lv]['room']:.2f} vs {c[lv]['v1_room']:.2f}, six-room {c[lv]['six']:.2f} vs {c[lv]['v1_six']:.2f}" for lv in ("e150", "l2")) + ".")
     return "\n".join(out)
 
 
@@ -261,6 +265,16 @@ def u3_tables() -> str:
                 stab = "— (other frame) | — | — | —"
             out.append(f"| `{arm}` | {b['k15']['mean']:.2f} | {b['k100']['mean']:.2f} | {b['k400']['mean']:.2f} | {rat} | {a['k15']['mean']:.2f} | {a['k100']['mean']:.2f} | {stab} |")
         out.append("")
+    # reproduction check against round 1's native-B-procrustes3d (seed mean over the same three maps)
+    p1 = json.loads((R.R1_ROOT / "p1" / "p1_stage2.json").read_text())
+    rmap = {"qwen3_onto_jina": "qwen3_to_jina", "nomic_onto_jina": "nomic_to_jina", "siglip2_onto_dino": "siglip2_to_dino", "clip_onto_dino": "clip_to_dino"}
+    chk = []
+    for p, q in rmap.items():
+        if p in d and "arms" in d[p] and q in p1["pairs"]:
+            r1 = p1["pairs"][q]["methods"]["native-B-procrustes3d"]
+            mine = {t: np.mean([d[p]["arms"][f"native-aligned-s{s}"][t]["k15"]["mean"] for s in SEEDS]) for t in ("B_truth", "A_truth")}
+            chk.append(f"`{p}` B15 {mine['B_truth']:.2f} vs {100 * r1['B_truth']['k15']['mean']:.2f}, A15 {mine['A_truth']:.2f} vs {100 * r1['A_truth']['k15']['mean']:.2f}")
+    out.append("**Reproduction check** (`native-aligned`, mean of three seeds, here vs round 1's `native-B-procrustes3d` in `p1_stage2.json`): " + "; ".join(chk) + ".")
     return "\n".join(out)
 
 
@@ -333,6 +347,66 @@ def x1_tables() -> str:
 
 
 SECTIONS.update({"U4_SUMMARY": u4_summary, "U4_TABLES": u4_tables, "X1_TABLES": x1_tables})
+
+
+# ------------------------------------------------------------------------------------------ report
+def resources() -> str:
+    r = json.loads((R3 / "resources.json").read_text())
+    L = r["limits"]
+    rows = [("GPU stage-hours (lease wall time)", f"{r['gpu_stage_h']:.3f} h", f"{L['gpu_h']} h"),
+            ("CPU core-hours (systemd units, journal 'Consumed ... CPU time'; interactive helpers not counted)", f"{r['cpu_core_h']:.3f} h", f"{L['cpu_core_h']} h"),
+            ("Peak VRAM, in-process torch (subprocess workers not counted)", f"{r['peak_vram_gib']:.2f} GiB", f"{L['vram_gib']} GiB"),
+            ("Round-3 directory", f"{r['r3_dir_gib']:.3f} GiB", f"{L['disk_gib']} GiB"),
+            ("/data2 free", f"{r['data2_free_gib']:.0f} GiB", f">= {L['data2_min_free_gib']:.0f} GiB"),
+            ("/data free", f"{r['data_free_gib']:.0f} GiB", f">= {L['data_min_free_gib']:.0f} GiB"),
+            ("Wall clock (from the round-3 start)", f"{r['wall_h']:.2f} h", f"{L['wall_h']} h"),
+            ("Kernel alert lines (nvidia_uvm / soft lockup / general protection)", f"{len(r['kernel_alert_lines'])}", "0")]
+    out = [f"Measured {r['measured_utc']}.", "", "| Resource | Used | Limit |", "| --- | ---: | ---: |"] + [f"| {a} | {b} | {c} |" for a, b, c in rows]
+    out += ["", "CPU by unit: " + ", ".join(f"`{k}` {v:.3f} h" for k, v in r["cpu_core_h_by_unit"].items()) + "."]
+    return "\n".join(out)
+
+
+def report_decisions() -> str:
+    rows = []
+    v1 = load("v1/v1_results.json")
+    r = v1["rule_v1"]
+    w = min(r["per_seed"].values(), key=lambda x: x["e150_six"])
+    wl = min(r["per_seed"].values(), key=lambda x: x["l2_six"])
+    rows.append((r["met"], "V1 (text lands usefully on the 19.3M map)", f"worst seed six-room: 150-room {w['e150_six']:.2f}% (line {r['line_e150_six_pts']:.0f}), 2,049-room {wl['l2_six']:.2f}% (line {r['line_l2_six_pts']:.0f})",
+                 f"`{not any(r['controls'].values())}`; ridge baseline fails: `{not r['baseline_ridge_meets']}`"))
+    r2 = v1["rule_v2"]
+    worst = min(m["diff"] for v in r2["per_seed"].values() for m in v["measures"].values())
+    rows.append((r2["met"], "V2 (placing directly as good as retrieving first)", f"worst place − retrieve {worst:+.2f} pts (line −{r2['max_gap_pts']:.0f})",
+                 f"`{not any(r2['controls_meet_vs_retrieve_s42'].values())}` (shuffled, ridge)"))
+    if (R3 / "v2" / "v2_results.json").exists():
+        v2 = load("v2/v2_results.json"); r3 = v2["rule_v3"]
+        rows.append((r3["met"], "V3 (5-word queries usable, augmented translator)", f"150-room six-room per seed " + ", ".join(f"{v:.2f}%" for v in r3["per_seed_aug_w5_e150_six"].values()) + f" (line {r3['line_pts']:.0f})",
+                     f"`{not r3['control_shuffled_meets']}`; un-augmented baseline fails: `{not r3['baseline_base_translator_meets']}`"))
+    if (R3 / "u3" / "u3_results.json").exists():
+        u3 = load("u3/u3_results.json")
+        for p in U3_ORDER:
+            if p not in u3.get("rules", {}):
+                continue
+            rr = u3["rules"][p]
+            t = rr["arms"]["transfer"]["per_seed"]["transfer"]
+            rows.append((rr["met"], f"U3 `{p}`", (f"met by {', '.join(rr['met_by'])}; " if rr["met"] else "") + f"transfer: ratio15 {t['ratio15']:.3f}, ratio100 {t['ratio100']:.3f}, room kept {t['room_kept150']:.3f}, median move {t['move_median']:.2f}",
+                         f"shuffled fails quality `{rr['control_fails_quality']}`; native-aligned fails stability `{not any(v['stability'] for v in rr['native_aligned'].values())}`"))
+    if (R3 / "u4" / "u4_results.json").exists():
+        u4 = load("u4/u4_results.json")
+        for p in U4_ORDER:
+            if p not in u4 or not u4[p].get("done"):
+                continue
+            x = u4[p]; per = [x["arms"][f"translator-s{s}"] for s in SEEDS]
+            rows.append((x["rule_u1"]["met"], f"U4 / U1 `{p}` (append)", "ratio15 " + "/".join(f"{a['ratio15']:.3f}" for a in per) + "; ratio100 " + "/".join(f"{a['ratio100']:.3f}" for a in per)
+                         + "; native change15 " + "/".join(f"{a['native_change15_pts']:+.2f}" for a in per),
+                         f"ridge baseline fails `{not x['rule_u1']['baseline_ridge_meets']}`; shuffled fails `{not x['rule_u1']['control_shuffled_meets']}`"))
+    rows.sort(key=lambda t: t[0])
+    out = ["| Rule | Outcome | Key numbers | Controls / baseline fail |", "| --- | --- | --- | --- |"]
+    out += [f"| {n} | {'MET' if m else 'MISSED'} | {k} | {c} |" for m, n, k, c in rows]
+    return "\n".join(out)
+
+
+SECTIONS.update({"RESOURCES": resources, "REPORT_DECISIONS": report_decisions})
 
 
 def replace_block(page: Path, name: str, body: str) -> None:
