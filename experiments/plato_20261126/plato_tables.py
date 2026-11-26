@@ -805,8 +805,8 @@ def gen_p5_summary(out_root: Path = OUT_ROOT) -> str:
     lines = ["**Gate and measurements (generated).**", ""]
     lines.append(f"- **Map trigger (> {100*float(g['threshold']):.1f}% ambient opposite-modality share at k=15, N=100K, any separate-encoder linear arm):** "
                  f"{'TRIGGERED' if g.get('maps_triggered') else 'NOT triggered — all joint 3D maps skipped'}; best arm `{g.get('best_linear_arm')}` at {100*float(g.get('best_linear_opp_mod_share_k15') or 0):.2f}%; "
-                 f"per arm {g.get('per_arm_opp_mod_share_k15')}; shuffled control {100*float(g.get('control_shuffled_opp_mod_share_k15') or 0):.3f}% (fails: `{g.get('control_fails_trigger')}`).")
-    lines.append(f"- Not eligible to trigger (dual / unified encoders, reported for context): {g.get('comparators_not_eligible_opp_mod_share_k15')}.")
+                 f"per arm " + ", ".join(f"`{k}` {100*v:.2f}%" for k, v in (g.get('per_arm_opp_mod_share_k15') or {}).items()) + f"; shuffled control {100*float(g.get('control_shuffled_opp_mod_share_k15') or 0):.3f}% (fails: `{g.get('control_fails_trigger')}`).")
+    lines.append("- Not eligible to trigger (dual / unified encoders, reported for context): " + ", ".join(f"`{k}` {100*v:.2f}%" for k, v in (g.get('comparators_not_eligible_opp_mod_share_k15') or {}).items()) + ".")
     return "\n".join(lines)
 
 
@@ -824,41 +824,35 @@ def gen_p5_pre(out_root: Path = OUT_ROOT) -> str:
     lines.append("")
 
     if p5.get("scales"):
-        lines.append("| Scale | Arm | Ambient Opp-Mod `k=15` (%) | Ambient Opp-Mod `k=100` (%) | 3D Map Opp-Mod `k=15` (%) | Median Matched Rank (Joint Amb / 3D) | Median `I->T` Rank (Amb / 3D) | 3D Modality AUC | Within-Image `B@15` (%) |")
-        lines.append("| ---: | --- | ---: | ---: | ---: | :---: | :---: | ---: | ---: |")
+        lines.append("Ambient cosine space, joint pool of N images + N mapped captions (self excluded). Opposite-modality share = fraction of a query's k nearest that are of the other modality (overall [95% query-bootstrap CI], then image-query and caption-query halves). Ranks are 0-based medians of the matched caption in the joint 2N pool and among the N captions. `mKNN` = image-space vs caption-space neighbor overlap of the same pair index, analytic-null calibrated; it depends only on how the caption side's own neighbor lists change, and a centred Procrustes map changes them very little (it is a rotation up to centring, scale and the added target mean), so Procrustes arms and their shuffled control score almost the same here and only the opposite-modality share separates them.")
+        lines.append("")
+        lines.append("| N | Arm | Opp-mod `k=15` (%) | image q / caption q (%) | Opp-mod `k=100` (%) | Median rank joint / `I->T` | cal `mKNN@10` (%) | cal `mKNN@N/100` (%) |")
+        lines.append("| ---: | --- | :---: | :---: | ---: | :---: | ---: | ---: |")
+        any_map = False
         for scale_name in ("N10K", "N100K"):
             sd = (p5["scales"] or {}).get(scale_name)
             if not sd:
                 continue
             n_pairs = int(sd.get("n_pairs", 0))
-            amb_map = sd.get("ambient") or {}
-            m3d_map = sd.get("map_3d") or {}
-            dino_only = sd.get("dino_only_3d_baseline") or {}
-            if dino_only:
-                lines.append(
-                    f"| {n_pairs:,} | `dino-only-3d-baseline` | — | — | — | — | — | — | {_pct(dino_only.get('mean_b15'))}% |"
-                )
-            for arm_name, ad in amb_map.items():
+            m3d = sd.get("map_3d") or {}
+            any_map = any_map or not m3d.get("skipped", False)
+            for arm_name, ad in (sd.get("ambient") or {}).items():
                 if not isinstance(ad, dict) or ad.get("skipped"):
                     continue
-                md = m3d_map.get(arm_name) if isinstance(m3d_map, dict) else None
-                if isinstance(md, dict) and md.get("skipped"):
-                    md = None
-                amb_o15 = ((ad.get("opp_mod_share_k15") or {}).get("overall") or {}).get("mean")
-                amb_o100 = ((ad.get("opp_mod_share_k100") or {}).get("overall") or {}).get("mean")
-                amb_rj = (ad.get("matched_caption_rank_joint") or {}).get("median")
-                amb_ri = (ad.get("matched_caption_rank_i2t") or {}).get("median")
-                map_o15 = (md.get("opp_mod_share_k15_overall") or {}).get("mean") if md else None
-                map_rj = (md.get("median_matched_caption_rank_joint") or {}).get("mean") if md else None
-                map_ri = (md.get("median_matched_caption_rank_i2t") or {}).get("mean") if md else None
-                auc3d = (md.get("modality_linear_sep_auc") or {}).get("mean") if md else None
-                b15 = (md.get("within_image_b15") or {}).get("mean") if md else None
+                o = (ad.get("opp_mod_share_k15") or {})
+                ov, oi, ot = o.get("overall") or {}, o.get("image_queries") or {}, o.get("text_queries") or {}
+                o100 = ((ad.get("opp_mod_share_k100") or {}).get("overall") or {}).get("mean")
+                rj = (ad.get("matched_caption_rank_joint") or {}).get("median")
+                ri = (ad.get("matched_caption_rank_i2t") or {}).get("median")
+                m10 = (ad.get("mknn_k10_cross_space") or {}).get("calibrated")
+                mp = (ad.get("mknn_prop_1pct_cross_space") or {}).get("calibrated")
                 lines.append(
-                    f"| {n_pairs:,} | `{arm_name}` | {_pct(amb_o15)}% | {_pct(amb_o100)}% | {_pct(map_o15)}% "
-                    f"| {_fmt_f(amb_rj, 1)} / {_fmt_f(map_rj, 1)} "
-                    f"| {_fmt_f(amb_ri, 1)} / {_fmt_f(map_ri, 1)} "
-                    f"| {_fmt_f(auc3d, 4)} | {_pct(b15)}% |"
+                    f"| {n_pairs:,} | `{arm_name}` | {_pct(ov.get('mean'))} [{_pct(ov.get('ci_low'))}, {_pct(ov.get('ci_high'))}] "
+                    f"| {_pct(oi.get('mean'))} / {_pct(ot.get('mean'))} | {_pct(o100)} | {_fmt_f(rj, 1)} / {_fmt_f(ri, 1)} | {_pct(m10)} | {_pct(mp)} |"
                 )
+        if not any_map:
+            lines.append("")
+            lines.append("No joint 3D maps were built (trigger not met), so no map-level columns.")
 
         gate = p5.get("gate") or {}
         lines.append("")
