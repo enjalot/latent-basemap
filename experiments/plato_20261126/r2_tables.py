@@ -388,7 +388,7 @@ def resources() -> str:
     d2 = shutil.disk_usage("/data2").free / 1024 ** 3
     d1 = shutil.disk_usage("/data").free / 1024 ** 3
     wall = (json.loads((R2 / "resources_wall.json").read_text())["wall_h"]) if (R2 / "resources_wall.json").exists() else None
-    rows = [("GPU stage-hours (lease wall time)", f"{used_gpu:.3f} h", "6.0 h"), ("CPU core-hours (systemd CPUUsageNSec)", f"{cpu:.3f} h", "40 h"),
+    rows = [("GPU stage-hours (lease wall time)", f"{used_gpu:.3f} h", "6.0 h"), ("CPU core-hours (systemd units, 'Consumed ... CPU time'; interactive helper commands not counted)", f"{cpu:.3f} h", "40 h"),
             ("Peak VRAM, in-process torch (subprocess workers not counted)", f"{peak:.2f} GiB", "26 GiB"),
             ("Round-2 directory", f"{disk:.3f} GiB", "25 GiB"), ("/data2 free", f"{d2:.0f} GiB", ">= 150 GiB"), ("/data free", f"{d1:.0f} GiB", ">= 100 GiB")]
     if wall is not None:
@@ -429,8 +429,14 @@ def report_decisions() -> str:
         if u2:
             g = u2["gain_withheld_arriving_B15_pts"]
             r4 = d2["rules"]["U2"].get("surgery-r4")
-            rows.append((u2["meets"], f"U2 `{pair}` (surgery-docked, topical)", "MET" if u2["meets"] else "MISSED",
-                         f"gain {g['diff_mean']:+.2f} [{g['ci_low']:+.2f}, {g['ci_high']:+.2f}]; false minting {100 * u2['false_minting']:.2f}%; native {u2['native_change_A15_pts']['diff_mean']:+.2f}",
+            stalled = [k for k, a in d2["topical"]["arms"].items() if a["arm"] == "surgery-docked" and a["translator_meta"].get("best_step") == 0]
+            ext = ""
+            if (R2 / "t2" / pair / "t2_seedext.json").exists():
+                dx = load(f"t2/{pair}/t2_seedext.json")
+                ext = "; addendum seeds: " + ", ".join(f"{k} {v['gain_withheld_arriving_B15_pts']['diff_mean']:+.2f} (meets `{v['meets']}`)" for k, v in dx["U2_by_seed"].items() if k.startswith("surgery-docked"))
+            rows.append((u2["meets"], f"U2 `{pair}` (surgery-docked, topical)", "MISSED" if not u2["meets"] else "MET",
+                         f"gain {g['diff_mean']:+.2f} [{g['ci_low']:+.2f}, {g['ci_high']:+.2f}]; false minting {100 * u2['false_minting']:.2f}%; native {u2['native_change_A15_pts']['diff_mean']:+.2f}"
+                         + ("; first-seed translator never left its ridge start" if stalled else "") + ext,
                          f"surgery-r4 meets: `{r4['meets'] if r4 else None}`; append is the baseline"))
         else:
             rows.append((False, f"U2 `{pair}` (surgery-docked, topical)", "NOT TESTABLE", "no grid margin met the calibration line" , "—"))
