@@ -475,10 +475,31 @@ def t2_seedext() -> str:
     return "\n".join(out)
 
 
+def t5_maps() -> str:
+    f = R2 / "t5" / "t5_maps.json"
+    if not f.exists():
+        return "Not run."
+    d = load("t5/t5_maps.json")
+    out = [f"Arm `{d['arm']}`; {d['pairing']}. 3D Euclidean neighbors in a cuML UMAP of the joint pool (round 1's map settings). Within-image B15 = share of an image's true 15 DINOv2 neighbors among its 15 nearest images in the joint map; retention = that over the image-only DINOv2 map's B15. Seed mean (std).", "",
+           "| N | Opp k15 overall | image q / caption q (k15, seed mean) | Opp k100 | Modality separability AUC | Within-image B15 | Image-only B15 | Retention | Median rank caption for image q (joint / among captions) | Ambient opp15, retrained vs T5 run (per seed) |",
+           "| ---: | --- | --- | ---: | --- | ---: | ---: | --- | --- | --- |"]
+    for n, sc in d["scales"].items():
+        m = sc["map_3d"]
+        im = np.mean([r["opp_mod_share_k15"]["image_queries"]["mean"] for r in m["per_seed"]])
+        tx = np.mean([r["opp_mod_share_k15"]["text_queries"]["mean"] for r in m["per_seed"]])
+        ret = m.get("within_image_b15_retention_ratio", {})
+        chk = "; ".join(f"s{k}: {100 * v['opp15_retrained']:.2f} vs {100 * v['opp15_t5_run']:.2f}" for k, v in sc["ambient_consistency"].items())
+        out.append(f"| {int(n):,} | {100 * m['opp_mod_share_k15_overall']['mean']:.2f} ({100 * m['opp_mod_share_k15_overall']['std']:.2f}) | {100 * im:.2f} / {100 * tx:.2f} | "
+                   f"{100 * m['opp_mod_share_k100_overall']['mean']:.2f} | {m['modality_linear_sep_auc']['mean']:.3f} ({m['modality_linear_sep_auc']['std']:.3f}) | "
+                   f"{100 * m['within_image_b15']['mean']:.2f} | {100 * sc['dino_only_3d_baseline']['mean_b15']:.2f} | {ret.get('mean', float('nan')):.3f} | "
+                   f"{m['median_matched_caption_rank_joint']['mean']:.1f} / {m['median_matched_caption_rank_i2t']['mean']:.1f} | {chk} |")
+    return "\n".join(out)
+
+
 SECTIONS = {"T1_LOSS": t1_loss, "T1_RULES": t1_rules, "T1_STAGE1": t1_stage1, "T1_TRAIN": t1_train, "T1_MAP": t1_map, "T1_SUMMARY": t1_summary,
             "T3_TABLES": t3_tables, "T3_SUMMARY": t3_summary, "T3_CONFIRM": t3_confirm, "T4_TABLES": t4_tables,
             "T2_TABLES_nomic_to_jina": lambda: t2_tables("nomic_to_jina"), "T2_SUMMARY_nomic_to_jina": lambda: t2_summary("nomic_to_jina"),
-            "T2_TABLES_clip_to_dino": lambda: t2_tables("clip_to_dino"), "T2_SUMMARY_clip_to_dino": lambda: t2_summary("clip_to_dino"), "T5_TABLES": t5_tables, "RESOURCES": resources, "REPORT_DECISIONS": report_decisions, "T2_SEEDEXT": t2_seedext}
+            "T2_TABLES_clip_to_dino": lambda: t2_tables("clip_to_dino"), "T2_SUMMARY_clip_to_dino": lambda: t2_summary("clip_to_dino"), "T5_TABLES": t5_tables, "RESOURCES": resources, "REPORT_DECISIONS": report_decisions, "T2_SEEDEXT": t2_seedext, "T5_MAPS": t5_maps}
 
 
 def inject(page: Path) -> None:
