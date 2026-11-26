@@ -360,3 +360,95 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# ------------------------------------------------------------------------------------------ synthesis (S1)
+def _rounds_rows() -> list[tuple[str, str, str, str, str]]:
+    rows = []
+    for line in all_rounds().splitlines()[2:]:
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        rows.append(tuple(c[:5]))
+    return rows
+
+
+def _is_met(outcome: str) -> bool | None:
+    o = outcome.upper()
+    if o.startswith("MISSED") or o.startswith("NOT TESTABLE") or "NO LEVEL" in o:
+        return False
+    if o.startswith("MET") or o.startswith("K* =") or o.startswith("LARGEST K") or o.startswith("TRIGGERED"):
+        return True
+    return None
+
+
+def synth_holds() -> str:
+    out = []
+    for rd, rule, outc, key, ctrl in _rounds_rows():
+        if _is_met(outc):
+            out.append(f"- Round {rd}, {rule}: {outc}; {key}. Controls: {ctrl}.")
+    return "\n".join(out)
+
+
+def synth_fails() -> str:
+    out = []
+    for rd, rule, outc, key, ctrl in _rounds_rows():
+        m = _is_met(outc)
+        if m is False:
+            out.append(f"- Round {rd}, {rule}: {outc}; {key}.")
+    other = [(rd, rule, outc) for rd, rule, outc, key, ctrl in _rounds_rows() if _is_met(outc) is None]
+    if other:
+        out.append("- Neither met nor missed (gates and measurements): " + "; ".join(f"round {rd} {rule} ({outc})" for rd, rule, outc in other) + ".")
+    return "\n".join(out)
+
+
+def synth_recipes() -> str:
+    from experiments.plato_20261126 import r3_tables as R3T
+    from experiments.plato_20261126 import r2_tables as R2T
+    from experiments.plato_20261126 import r4_common as _R
+    _R._patch_earlier_writers()
+    l1 = load("l1/l1_results.json"); q2 = load("q2/q2_results.json")
+    v1 = R3T.load("v1/v1_results.json"); v2 = R3T.load("v2/v2_results.json"); u4 = R3T.load("u4/u4_results.json")
+    t2n = R2T.load("t2/nomic_to_jina/t2_upgrade.json")
+    lr = l1["rules"]
+    out = []
+    # (a) second text encoder queries an existing map, rows not re-embedded
+    ua = t2n["rules"]["U1"]["append"]["per_seed"]; uq = [u4["qwen3_to_jina"]["arms"][f"translator-s{s}"] for s in SEEDS]
+    out += ["**(a) Letting a second text encoder query an existing map, without re-embedding the map's rows: no recipe.** "
+            f"Every route tested misses its rule. Translating the new encoder's rows into the old space and placing them (round 2 U1, Nomic onto Jina; round 3 U4, Qwen3 onto Jina) reaches "
+            f"ratio15 {min(x['ratio15_vs_native_map'] for x in ua):.3f}–{max(x['ratio15_vs_native_map'] for x in ua):.3f} (Nomic) and "
+            f"{min(x['ratio15'] for x in uq):.3f}–{max(x['ratio15'] for x in uq):.3f} (Qwen3) of the native map (line 0.90). "
+            "If the rows can be re-embedded, use (b) instead, which makes the new encoder a native user of the same layout.", ""]
+    # (b) replace a text encoder
+    rec = []
+    for p in ("qwen3_onto_jina", "nomic_onto_jina"):
+        x = lr[p]["levels"]["keep-fine"]["per_seed"]["keep-fine"]; A = l1[p]["arms"]
+        rec.append(f"`{p}`: ratio15 {x['ratio15']:.3f}, ratio100 {x['ratio100']:.3f}, rows in their 150-room room {x['room_kept150']:.3f}, median move {x['move_median']:.2f} radii; "
+                   f"old encoder's A15 {A['A-map (no change)']['A_truth']['k15']['mean']:.2f} → {A['keep-fine']['A_truth']['k15']['mean']:.2f}")
+    kc = {p: lr[p]["levels"]["keep-coarse"]["per_seed"] for p in ("qwen3_onto_jina", "nomic_onto_jina")}
+    out += ["**(b) Replacing a text encoder under an existing map (rule U3 round 3, L1 round 4: met for Qwen3 and Nomic onto the Jina map).**",
+            "1. Re-embed every row of the map with the new encoder (cost: one embedding pass over the corpus; not measured in these rounds).",
+            "2. Keep each fine centroid's member rows (each row's nearest fine centroid in the old encoder) and its 3D position; set its vector to the normalised mean of its members' new vectors; drop centroids with no members. No training.",
+            "3. Place every row (and every new row later) with its new vector by the map's own rule (15 nearest fine centroids, micro_source10).",
+            "4. Do not refit the centroids afterwards (round 3: every refit moved too many rows) and do not keep only coarse centroids or rooms (round 4: "
+            + "; ".join(f"`{p}` keep-coarse rows kept {min(v['room_kept150'] for v in kc[p].values()):.3f}–{max(v['room_kept150'] for v in kc[p].values()):.3f}" for p in kc) + ", line 0.80).",
+            "Measured: " + "; ".join(rec) + ". The old encoder's users lose; the layout serves the new encoder.", ""]
+    # (c) vision
+    vis = []
+    for p in ("clip_onto_siglip2", "siglip2_onto_dino", "clip_onto_dino"):
+        lv = lr[p]["levels"]
+        vis.append(f"`{p}`: " + ", ".join(f"{g} ratio100 {_worst(lv[g]['per_seed'], 'ratio100'):.3f} / rows kept {_worst(lv[g]['per_seed'], 'room_kept150'):.3f}" for g in LEVELS))
+    out += ["**(c) Replacing a vision encoder under an existing map: no recipe.** No level of the old map (fine centroids, coarse centroids, rooms) passes L1 for any vision pair tested (worst seed): "
+            + "; ".join(vis) + ". Lines: ratio 0.90, rows kept 0.80. A new vision encoder needs its own map.", ""]
+    # (d) text on an image map
+    r1 = v1["rule_v1"]["per_seed"]; tm = v1["translator_meta"]; r3v = v2["rule_v3"]["per_seed_aug_w5_e150_six"]; rq = q2["rule_q2"]
+    w = lambda d, k: min(v[k] for v in d.values())
+    out += ["**(d) Putting typed text on an image map (DINOv2 PCA-768 map, Qwen3 text): a recipe that falls short of the coarse line (V1 missed; measurements).**",
+            f"1. Caption {v1['n_fit']:,} map images with a captioner (Florence-2 here) and embed the captions with the text encoder.",
+            f"2. Train round 2's translator (ridge start, residual MLP, cosine loss) from caption vectors to image vectors; with truncation augmentation if queries are short (round 3: training took {min(m['train_s'] for m in tm.values()):.0f}–{max(m['train_s'] for m in tm.values()):.0f} s per seed on the GPU).",
+            f"3. Place the translated vector by the map's own rule; no gallery search needed (round 3 V2 met: placing is within {abs(min(m['diff'] for v in v1['rule_v2']['per_seed'].values() for m in v['measures'].values())):.2f} points of retrieving from all 19.3M rows).",
+            f"4. Offer a short list rather than one room: votes of the 50 nearest map rows, top three rooms, contain the image's room {w(rq['per_seed'], 'e150_top3'):.2f}% at 150 rooms and {w(rq['per_seed'], 'l2_top3'):.2f}% at 2,049 rooms (worst seed and translator; rule Q2 {'met' if rq['met'] else 'missed'}, lines 85 / 65).",
+            f"Measured: right room or its five nearest {w(r1, 'e150_six'):.2f}% at 150 rooms (line 80, missed) and {w(r1, 'l2_six'):.2f}% at 2,049 rooms (line 50); five-word queries {min(r3v.values()):.2f}% at 150 rooms with augmentation (line 60, met). "
+            "All of it on one captioner's text from the same pool as the training captions (Q1: no other text on disk)."]
+    return "\n".join(out)
+
+
+SECTIONS.update({"SYNTH_HOLDS": synth_holds, "SYNTH_FAILS": synth_fails, "SYNTH_RECIPES": synth_recipes})
