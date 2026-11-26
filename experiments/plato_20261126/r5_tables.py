@@ -180,6 +180,16 @@ def r2_table() -> str:
         else:
             out.append(f"| {m} | {s['n_pass']} | {s['n_miss']} | {s['min_pass']:.3f}–{s['max_pass']:.3f} | {s['min_miss']:.3f}–{s['max_miss']:.3f} | "
                        f"{'yes (' + s['direction'] + ')' if s['separates'] else 'no'} | {s['gap']:+.3f} |")
+    asym = set(d["asymmetric_pairs"])
+    rest = [r for r in d["table"] if f"{r['A']}|{r['B']}@{r['kind']}" not in asym and f"{r['B']}|{r['A']}@{r['kind']}" not in asym]
+    if asym and rest:
+        out += ["", f"Post-hoc description, not a rule: the same separation with the pair(s) that pass one way and miss the other left out ({len(rest)} directed pairs remain):", "",
+                "| Number | range among passes | range among misses | separates? | gap |", "| --- | --- | --- | :---: | ---: |"]
+        for m in ("nbr15", "nbr1pct", "ami_ratio", "cka"):
+            P = [r[m] for r in rest if r["outcome"]["meets"]]; M = [r[m] for r in rest if not r["outcome"]["meets"]]
+            if P and M:
+                g = max(min(P) - max(M), min(M) - max(P))
+                out.append(f"| {m} | {min(P):.3f}–{max(P):.3f} | {min(M):.3f}–{max(M):.3f} | {'yes' if g > 0 else 'no'} | {g:+.3f} |")
     out += ["", "Pairs that pass one way and miss the other (no symmetric number can separate them): "
             + (", ".join(f"`{x}`" for x in d["asymmetric_pairs"]) if d["asymmetric_pairs"] else "none") + ".",
             "AMI E[MI] methods used: " + ", ".join(sorted({m for p in d["pairs"].values() for m in p["ami_methods"]})) + "; same-encoder AMI per pair: "
