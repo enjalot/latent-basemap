@@ -197,7 +197,13 @@ def b1_sections(sha, settings):
         v = "shows both effects on every cross-family pair, seed and direction; neither hypothesis alone explains the gap"
     else:
         v = "does not support a verdict on depth versus pooling (neither signature holds on every cross-family pair, seed and direction)"
+    pool_rev = sum(1 for r in cr if r["pool_mid"][2] < 0)
+    pool_rev_f = sum(1 for r in cr if r["pool_fin"][2] < 0)
+    dep_e_any = sum(1 for r in cr if 100 * r["dep_e"][0] >= float(cfg["rule"]["min_gain_vs_final_pts"]) and r["dep_e"][1] > 0)
+    dep_c_neg = sum(1 for r in cr if r["dep_c"][2] < 0)
     S["B1_VERDICT"] = (f"- Reading of the two-by-two (generated, cross-family pairs only): the table **{v}**.\n"
+                       f"- Opposite sign to the pooling signature (entity − chunk-mean with the interval below zero): {pool_rev} of {len(cr)} cells at the peak, {pool_rev_f} of {len(cr)} at the final layer.\n"
+                       f"- Depth gain in the entity row ≥ {cfg['rule']['min_gain_vs_final_pts']:g} pts with the interval above zero: {dep_e_any} of {len(cr)} cells; depth gain in chunk means with the interval below zero: {dep_c_neg} of {len(cr)} cells.\n"
                        f"- Pooling signature (entity − chunk-mean at peak ≥ {gap:g} pts, interval above zero): {pool_any} of {len(cr)} pair×seed×direction cells.\n"
                        f"- Depth signature in chunk means (peak − final ≥ {cfg['rule']['min_gain_vs_final_pts']:g} pts, interval above zero): {dep_any} of {len(cr)} cells; "
                        f"peak below final with the interval below zero in every cell: {yes(depth_neg)}.\n"
@@ -411,6 +417,112 @@ def b3_sections(sha, settings):
         for g, v in top:
             grows.append([cap, f"`{g}`", pts(v["val_opp"]), pts(v["val_r10"]), f"{v['score']:.3f}"])
     S["B3A_GRID"] = "Top of the B3a validation grid, seed 42 (selection score = min(opp gain / 5 pts, R@10 / (2 × baseline R@10)); ≥ 1 would mean both clauses met on val).\n\n" + table(["Captions", "Text layer | image layer | map", "Val opp@15", "Val R@10", "Score"], grows)
+    return S
+
+
+
+# ================================================================== resources + report
+import subprocess  # noqa: E402
+
+UNITS = ["br-b0-data", "br-b0-models", "br-extract-text", "br-b1-score", "br-extract-vision", "br-b2-score", "br-b3a-score", "br-b3b", "br-b4"]
+HF_NEW = ["models--facebook--dinov2-base", "models--Qwen--Qwen2.5-1.5B", "models--HuggingFaceTB--SmolLM2-1.7B", "models--allenai--OLMo-2-0425-1B", "models--Qwen--Qwen2.5-VL-3B-Instruct"]
+
+
+def _parse_cpu(txt):
+    m = re.search(r"Consumed (.+?) CPU time", txt)
+    if not m:
+        return 0.0
+    tot = 0.0
+    for num, unit in re.findall(r"([\d.]+)(h|min|ms|s)", m.group(1)):
+        tot += float(num) * {"h": 3600, "min": 60, "s": 1, "ms": 1e-3}[unit]
+    return tot
+
+
+def resources():
+    cpu = {}
+    for u in UNITS:
+        out = subprocess.run(["journalctl", "--user", "-u", u, "--no-pager", "-o", "cat", "--since", C.start_utc().replace("T", " ").replace("Z", "")],
+                             capture_output=True, text=True, env={"TZ": "UTC", "PATH": "/usr/bin:/bin"}).stdout
+        secs = sum(_parse_cpu(ln) for ln in out.splitlines() if "Consumed" in ln)
+        if secs:
+            cpu[u] = secs / 3600.0
+    led = [json.loads(x) for x in C.LEDGER.read_text().splitlines() if x.strip()]
+    leases = [r for r in led if r.get("accounting") == "lease"]
+    hf = 0
+    for d in HF_NEW:
+        for root, _, files in __import__("os").walk(f"/data/hf/hub/{d}"):
+            for f in files:
+                fp = __import__("os").path.join(root, f)
+                if not __import__("os").path.islink(fp):
+                    hf += __import__("os").path.getsize(fp)
+    return {"gpu_h": sum(r["gpu_h"] for r in leases), "wait_h": sum(r.get("lease_wait_s", 0) for r in leases) / 3600.0,
+            "peak_vram": max([r.get("peak_vram_gib", 0) for r in leases] or [0]), "n_leases": len(leases), "cpu": cpu,
+            "campaign_gib": C.dir_size_gib(C.OUT_ROOT), "hf_gib": hf / 2 ** 30, "data2": C.free_gib("/data2"), "data": C.free_gib("/data"),
+            "wall_h": C.wall_h(), "kernel": len(C.kernel_alert_lines())}
+
+
+def report_sections(sha, settings):
+    S = {}
+    r = resources()
+    L = settings["limits"]
+    S["RESOURCES"] = (f"Measured {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}.\n\n" + table(["Resource", "Used", "Limit"], [
+        ["GPU stage-hours (lease wall time, " + str(r["n_leases"]) + " leases)", f"{r['gpu_h']:.3f} h", f"{L['gpu_stage_hours_max']} h"],
+        ["Waiting for the lease (not GPU time)", f"{r['wait_h']:.3f} h", "—"],
+        ["CPU core-hours (systemd units, journal 'Consumed … CPU time'; interactive helpers not counted)", f"{sum(r['cpu'].values()):.3f} h", f"{L['cpu_core_hours_max']} h"],
+        ["Peak VRAM, in-process torch", f"{r['peak_vram']:.2f} GiB", f"{L['vram_cap_gib']} GiB"],
+        ["Campaign folder", f"{r['campaign_gib']:.2f} GiB", f"{L['disk_new_gib_max']} GiB"],
+        ["New HF model cache (five fetched checkpoints)", f"{r['hf_gib']:.2f} GiB", f"{L['hf_cache_new_gib_max']} GiB"],
+        ["/data2 free", f"{r['data2']:.0f} GiB", f">= {L['min_data2_free_gib']:g} GiB"],
+        ["/data free", f"{r['data']:.0f} GiB", f">= {L['min_data_free_gib']:g} GiB"],
+        ["Wall clock from campaign start", f"{r['wall_h']:.2f} h", f"{L['wall_clock_hours_max']} h"],
+        ["Kernel alert lines (nvidia_uvm / soft lockup / general protection)", str(r["kernel"]), "0"]]) +
+        "\n\nCPU by unit: " + ", ".join(f"`{u}` {h:.3f} h" for u, h in r["cpu"].items()) + ".")
+    # decision table
+    rows = []
+    b1 = load("b1.json", sha)
+    if b1:
+        o = b1["rule"]["outcome"]
+        cl = "; ".join(f"`{pn}`: alignment {yes(p['any_alignment'])}, rank-256 {yes(p['any_rank256'])}, guard {yes(p['any_guard'])}" for pn, p in b1["rule"]["pairs"].items())
+        ctl = all(p["controls"]["shuffled_f0.50"]["fails_rule_every_seed"] and p["controls"]["length_only"]["fails_rule_every_seed"] for p in b1["rule"]["pairs"].values())
+        base = all(p["controls"]["baseline_final_as_candidate"]["fails_rule_every_seed"] for p in b1["rule"]["pairs"].values())
+        rows.append(["B1 (mid layers beat final for chunk means)", "MET" if o["met"] else "MISSED", f"{o['pairs_passing']} of {len(b1['rule']['pairs'])} pairs pass (line {o['min_pairs']}); clause held at some depth on every seed — {cl}", f"controls fail {yes(ctl)}; final layer as candidate fails {yes(base)}"])
+    b2 = load("b2.json", sha)
+    if b2:
+        o = b2["rule"]["outcome"]
+        det = []
+        for pn, by in b2["rule"]["per_pair_seed"].items():
+            g = min(x["gain_pts"] for r_ in by.values() for x in r_["alignment"]["dirs"].values())
+            gr = min(x["ratio"] for r_ in by.values() for x in r_["guard"]["refs"].values())
+            det.append(f"`{pn}` worst gain {g:+.2f} pts, worst guard ratio {gr:.3f}")
+        c = all(v["shuffled"]["fails_every_seed"] for v in b2["rule"]["controls"].values())
+        cb = all(v["final_as_candidate"]["fails_every_seed"] for v in b2["rule"]["controls"].values())
+        rows.append(["B2 (vision mid/pre-head beats final by 10 pts)", "MET" if o["met"] else "MISSED", "; ".join(det), f"shuffled fails {yes(c)}; final pair as candidate fails {yes(cb)}"])
+    a = load("b3a.json", sha)
+    if a:
+        r_ = a["rule"]["original"]
+        g = min(x["opp"]["gain_pts"] for x in r_["per_seed"].values())
+        rat = min(x["recall"]["ratio"] for x in r_["per_seed"].values())
+        rows.append(["B3a (separate mid-layer backbones vs baseline-p5-linear)", "MET" if r_["outcome"]["met"] else "MISSED", f"worst-seed opp-share gain {g:+.2f} pts (line +5.0, CI); worst R@10 ratio {rat:.2f} (line 2.0)", f"shuffled fails {yes(r_['ctrl_shuffled_fails_every_seed'])}; baseline fails {yes(r_['baseline_as_candidate_fails_every_seed'])}"])
+    bb = load("b3b.json", sha)
+    if bb and "rule" in bb:
+        r_ = bb["rule"]["original"]
+        g = min(bb["seeds"][sd]["original"]["rule_seed"]["opp"]["gain_pts"] for sd in bb["seeds"])
+        rat = min(bb["seeds"][sd]["original"]["rule_seed"]["recall"]["ratio"] for sd in bb["seeds"])
+        rows.append(["B3b (unified VLM, zero translation, vs baseline-p5-linear)", "MET" if r_["outcome"]["met"] else "MISSED", f"worst-seed opp-share gain {g:+.2f} pts (line +5.0, CI); worst R@10 ratio {rat:.2f} (line 1.0)", f"shuffled fails {yes(r_['ctrl_shuffled_fails_every_seed'])}; baseline fails {yes(r_['baseline_as_candidate_fails_every_seed'])}"])
+    b4 = load("b4.json", sha)
+    rows.append(["B4 (basemap consequence; measurement)", "ran" if b4 else "not run", "runs only if B1 or B2 is met", "—"])
+    S["DECISIONS"] = table(["Rule", "Outcome", "Key numbers (worst seed)", "Controls / baseline"], rows)
+    # reference bars B3 (seed ranges)
+    if a:
+        rr = []
+        for cap in settings["b3"]["captions"]:
+            for arm in ["baseline-p5-linear", "ref-translator", "ref-siglip2-raw", "ref-siglip2-centred", "b3a-selected"]:
+                v = [a["seeds"][sd][cap]["arms"][arm] for sd in a["seeds"]]
+                rr.append([cap, arm, f"{min(pts(x['opp']['mean']) for x in v)} – {max(pts(x['opp']['mean']) for x in v)}", f"{min(pts(x['r10']['mean']) for x in v)} – {max(pts(x['r10']['mean']) for x in v)}"])
+            if bb and "seeds" in bb:
+                v = [bb["seeds"][sd][cap]["selected_summary"] for sd in bb["seeds"]]
+                rr.append([cap, "b3b-zero-selected", f"{min(pts(x['opp']['mean']) for x in v)} – {max(pts(x['opp']['mean']) for x in v)}", f"{min(pts(x['r10']['mean']) for x in v)} – {max(pts(x['r10']['mean']) for x in v)}"])
+        S["REFBARS"] = "Range over the three split seeds (points; 10K + 10K test pool).\n\n" + table(["Captions", "Arm", "Opp-share@15", "Symmetric R@10"], rr)
     return S
 
 
