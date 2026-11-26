@@ -338,7 +338,17 @@ def x1_tables() -> str:
             "| Pair | vs | A15 | A100 | A400 | B15 | B400 |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for p, r in d["pairs"].items():
         for key, lab in (("vs_r2_capped_s42", "round 2 capped (same seed)"), ("vs_whitened", "whitened Procrustes")):
-            out.append(f"| `{p}` | {lab} | " + " | ".join(f"{r['diffs'][k][key]['mean']:+.2f} [{r['diffs'][k][key]['ci_low']:+.2f}, {r['diffs'][k][key]['ci_high']:+.2f}]" for k in ("A15", "A100", "A400", "B15", "B400")) + " |")
+            out.append(f"| `{p}` | {lab} | " + " | ".join(f"{r['diffs'][k][key]['diff_mean']:+.2f} [{r['diffs'][k][key]['ci_low']:+.2f}, {r['diffs'][k][key]['ci_high']:+.2f}]" for k in ("A15", "A100", "A400", "B15", "B400")) + " |")
+    from experiments.plato_20261126 import r2_common as C2
+    from experiments.plato_20261126.plato_metrics import paired_bootstrap_diff_ci
+    t2line = load_r2("t1/t1_budgets.json")["settings_used"]["r2"]["t1"]["rule_t2_min_gain_pts"]
+    cells = []
+    for p in d["pairs"]:
+        lo = np.load(R3 / "x1" / f"perq_{p}_x8_s42.npz")["A400"].astype(np.float64)
+        zz = np.load(C2.R2_ROOT / "t1" / "perq" / f"{p}__100000__translator-cos-s42.npz")["A400"].astype(np.float64)
+        dd = paired_bootstrap_diff_ci(100 * lo, 100 * zz, n_boot=1000, seed=8)
+        cells.append(f"`{p}` {dd['diff_mean']:+.2f} [{dd['ci_low']:+.2f}, {dd['ci_high']:+.2f}]")
+    out += ["", f"Measurement, not a re-decision of round 2's T2 (line {t2line:.1f} points at A400, full pool over 100K pairs): long run minus round 2's 100K translator, seed 42, A400: " + "; ".join(cells) + "."]
     out += ["", "Validation curve of the long run (val_nn15 %, every 4th evaluation):", ""]
     for p, r in d["pairs"].items():
         h = r["long"]["history"]
