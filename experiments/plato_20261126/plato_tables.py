@@ -484,6 +484,16 @@ def gen_p2(out_root: Path = OUT_ROOT) -> str:
                     perm_lines.append(
                         f"| `{pid}` | {pc['n_perm']} | {100*pc['perm_null_mean']:.4f} | {100*pc['analytic_null']:.4f} | {100*pc['perm_null_se']:.4f} | `{pc['agrees_within_3se']}` |"
                     )
+        cm = next((pd.get("caption_metadata") for pd in p2_nb["pairs"].values() if pd.get("caption_metadata")), None)
+        if cm:
+            jc = cm.get("jina_contract_check") or {}
+            lines.append("")
+            lines.append(
+                f"**MONET 250K caption audit:** {cm['n_rows']:,} Florence-2 captions; {100*cm['frac_stripped']:.2f}% had a boilerplate opening stripped (regex in frozen settings `p2.florence_prefix_regex`); "
+                f"{100*cm['frac_source_synthetic_z_image']:.2f}% of rows are `source = synthetic-z-image` ({100*cm['frac_source_any_synthetic']:.2f}% any `synthetic-*`). "
+                f"Jina caption embeddings: fp32, `rope_theta = 250,000`, contract check on P0's 128 FineWeb rows min cos {jc.get('min_cos')} (required {jc.get('cos_min_required')}). "
+                "Captions are one machine captioner's view and include synthetic images: a weaker stand-in for the human alt-text in *Plato's Cave*."
+            )
         if perm_lines:
             lines.append("")
             lines.append("#### P2.1b Analytic-null check at N=1,000, k=10 (row-permutation null vs `k/(N-1)`, %)")
@@ -583,6 +593,49 @@ def gen_p2(out_root: Path = OUT_ROOT) -> str:
             )
 
     return "\n".join(lines)
+
+
+def gen_p2_summary(out_root: Path = OUT_ROOT) -> str:
+    """Generated P2 summary: K* decision per pair (with controls), misses first, plus headline curves."""
+    settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
+    rm = _load_verified(out_root / "p2" / "p2_rooms.json", settings, sha, "p2_rooms")
+    nb = _load_verified(out_root / "p2" / "p2_neighbors.json", settings, sha, "p2_neighbors")
+    miss: list[str] = []
+    met: list[str] = []
+    info: list[str] = []
+    if rm is not None:
+        thr_a = float(rm["settings_used"]["p2"]["rule_ami_ratio_min"])
+        thr_c = float(rm["settings_used"]["p2"]["rule_excess_contain6_min"])
+        for pid, pd in rm["pairs"].items():
+            dec = pd.get("decision_macro_atlas") or {}
+            rows = pd.get("rooms") or []
+            cells = "; ".join(
+                f"K={r['K']}: AMI ratio {r['ami_ratio']:.3f}, excess {r['containment_6_B_in_A']['excess_contain_6']:.3f}"
+                + (f" (ctrl {r['controls']['ctrl_shuffled_labels_ami_ratio']:.3f} / {r['controls']['ctrl_shuffled_nn_excess_contain_6']:.3f})" if r.get("controls") else "")
+                for r in rows)
+            ctrl_ok = all(not (r.get("controls") or {}).get("ctrl_passes_rule", False) for r in rows)
+            txt = (f"**`{pid}` (N={pd['N']:,}; rule: AMI ratio >= {thr_a:.2f} AND excess containment >= {thr_c:.2f}):** "
+                   f"K* = `{dec.get('K_star')}` (passing K: `{dec.get('passing_Ks')}`); controls fail at every K: `{ctrl_ok}`. {cells}.")
+            (met if dec.get("K_star") is not None else miss).append(txt)
+    if nb is not None:
+        for pid, pd in nb["pairs"].items():
+            cur = pd.get("curve") or []
+            if not cur:
+                continue
+            first, last = cur[0], cur[-1]
+            def _v(r, key):
+                d = r.get(key)
+                return f"{100*d['calibrated']:.2f}" if d else "—"
+            info.append(
+                f"`{pid}`: calibrated `mKNN@1%` {_v(first, 'headline_proportional_1pct_mknn')} at N={first['N']:,} -> {_v(last, 'headline_proportional_1pct_mknn')} at N={last['N']:,}; "
+                f"`mKNN@0.1%` {_v(first, 'headline_proportional_01pct_mknn')} -> {_v(last, 'headline_proportional_01pct_mknn')}; "
+                f"fixed `mKNN@15` {100*first['fixed_k_mknn']['15']['calibrated']:.2f} -> {100*last['fixed_k_mknn']['15']['calibrated']:.2f}."
+            )
+    out = ["**Misses and surprises first.**", ""]
+    out += [f"- {x}" for x in miss] or ["- (none)"]
+    out += ["", "**Met:**", ""] + ([f"- {x}" for x in met] or ["- (none)"])
+    out += ["", "**Measurements (headline curves, first -> largest N, calibrated %):**", ""] + ([f"- {x}" for x in info] or ["- (pending)"])
+    return "\n".join(out)
 
 
 # ------------------------------------------------------------------ P3 Tables
@@ -709,6 +762,54 @@ def gen_p3(out_root: Path = OUT_ROOT) -> str:
     return "\n".join(lines)
 
 
+def gen_p3_summary(out_root: Path = OUT_ROOT) -> str:
+    settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
+    p3a = _load_verified(out_root / "p3" / "p3a_sae_alignment.json", settings, sha, "p3a_sae_alignment")
+    p3b = _load_verified(out_root / "p3" / "p3b_room_overlay_summary.json", settings, sha, "p3b_room_overlay_summary")
+    p3c = _load_verified(out_root / "p3" / "p3c_multilingual.json", settings, sha, "p3c_multilingual")
+    miss, met, info = [], [], []
+    if p3a is not None:
+        thr = float(p3a["settings_used"]["p3a"]["rule_min_lift_pts"])
+        for arm_key, arm in (p3a.get("arms") or {}).items():
+            dec = arm.get("decision_84k") or {}
+            d = dec.get("a_sae_cos_minus_x_cent_k15") or {}
+            ctrl = dec.get("controls") or {}
+            txt = (f"**P3a `{arm_key}` (`a_sae_cos` beats `x_cent` on calibrated `mKNN@15`, 84K pool, by >= {thr:.1f} pt with paired CI above 0):** "
+                   f"{'MET' if dec.get('passes_p3a_decision_rule') else 'MISSED'}; difference {100*d.get('diff_mean', float('nan')):+.2f} pts "
+                   f"[{100*d.get('ci_low', float('nan')):+.2f}, {100*d.get('ci_high', float('nan')):+.2f}]; shuffled-pair control passes: `{ctrl.get('ctrl_shuffled_pair_passes_rule')}`.")
+            (met if dec.get("passes_p3a_decision_rule") else miss).append(txt)
+            sub = (arm.get("eval_0318_subsamples_1k") or {}).get("paired_diff_vs_x_cent_across_reps", {}).get("a_sae_cos_minus_x_cent")
+            if sub:
+                info.append(f"P3a `{arm_key}` at `0318`'s protocol (20 x N=1,000, `mKNN@10`): `a_sae_cos` minus `x_cent` {100*sub['diff_mean']:+.2f} pts [{100*sub['ci_low']:+.2f}, {100*sub['ci_high']:+.2f}].")
+    if p3b is not None:
+        for pid, pd in (p3b.get("pairs") or {}).items():
+            for k, kd in sorted((pd.get("by_K") or {}).items(), key=lambda kv: int(kv[0])):
+                c = (kd.get("correlations") or {}).get("mknn15_vs_log_mass") or {}
+                info.append(f"P3b `{pid}` K={k}: room `mKNN@15` vs log mass Spearman {c.get('rho', float('nan')):+.3f} [{c.get('ci_low', float('nan')):+.3f}, {c.get('ci_high', float('nan')):+.3f}] over {kd.get('n_scored_rooms')} rooms.")
+    if p3c is not None:
+        agg = (p3c.get("causal_parallel_flores200") or {}).get("aggregate_20_langs_dev_and_devtest") or {}
+        for arm, ad in agg.items():
+            info.append(f"P3c `{arm}`: FLORES `R@1` dev {100*ad['dev']['mean_recall_at_1_sym']:.2f} / devtest {100*ad['devtest']['mean_recall_at_1_sym']:.2f}.")
+    out = ["**Misses and surprises first.**", ""] + ([f"- {x}" for x in miss] or ["- (none)"])
+    out += ["", "**Met:**", ""] + ([f"- {x}" for x in met] or ["- (none)"])
+    out += ["", "**Measurements:**", ""] + ([f"- {x}" for x in info] or ["- (pending)"])
+    return "\n".join(out)
+
+
+def gen_p5_summary(out_root: Path = OUT_ROOT) -> str:
+    settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
+    p5 = _load_verified(out_root / "p5_pre" / "p5_pre_results.json", settings, sha, "p5_pre_results")
+    if p5 is None:
+        return "*(P5-pre pending)*"
+    g = p5.get("gate") or {}
+    lines = ["**Gate and measurements (generated).**", ""]
+    lines.append(f"- **Map trigger (> {100*float(g['threshold']):.1f}% ambient opposite-modality share at k=15, N=100K, any separate-encoder linear arm):** "
+                 f"{'TRIGGERED' if g.get('maps_triggered') else 'NOT triggered — all joint 3D maps skipped'}; best arm `{g.get('best_linear_arm')}` at {100*float(g.get('best_linear_opp_mod_share_k15') or 0):.2f}%; "
+                 f"per arm {g.get('per_arm_opp_mod_share_k15')}; shuffled control {100*float(g.get('control_shuffled_opp_mod_share_k15') or 0):.3f}% (fails: `{g.get('control_fails_trigger')}`).")
+    lines.append(f"- Not eligible to trigger (dual / unified encoders, reported for context): {g.get('comparators_not_eligible_opp_mod_share_k15')}.")
+    return "\n".join(lines)
+
+
 # ------------------------------------------------------------------ P5-pre Tables
 def gen_p5_pre(out_root: Path = OUT_ROOT) -> str:
     settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
@@ -802,28 +903,52 @@ def gen_p5_pre(out_root: Path = OUT_ROOT) -> str:
     return "\n".join(lines)
 
 
-# ------------------------------------------------------------------ Full Report
-def gen_report(out_root: Path = OUT_ROOT) -> str:
+def gen_decisions(out_root: Path = OUT_ROOT) -> str:
+    """One row per pre-registered decision rule across the campaign, misses first (generated)."""
+    settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
+    rows: list[tuple[bool, str]] = []
+    s2 = _load_verified(out_root / "p1" / "p1_stage2.json", settings, sha, "p1_stage2")
+    s3 = _load_verified(out_root / "p1" / "p1_stage3.json", settings, sha, "p1_stage3")
+    if s2 is not None:
+        dr = s2["decision_rules"]
+        det = dr.get("rule1_detail") or {}
+        worst = max((max(r[dr["rule1_arm"]]["gap_A_pts"], r[dr["rule1_arm"]]["gap_B_pts"]) for r in det.values()), default=float("nan"))
+        rows.append((bool(dr.get("rule1_pass")), f"| P1 Rule 1 | docking (`{dr['rule1_arm']}`) within 1.0 pt of `direct-to-pos` on map `B@400`, both truths, all 4 pairs | {'MET' if dr.get('rule1_pass') else 'MISSED'} | largest gap (d2p minus docking) {worst:+.2f} pts | `{dr.get('rule1_controls_fail')}` | met against a near-chance competitor |"))
+        r2 = dr.get("rule2_per_pair") or {}
+        w2 = max((v[t]["docking_specific_extra_loss_pts"] for v in r2.values() for t in ("A_truth", "B_truth")), default=float("nan"))
+        drops = [v["A_truth"]["total_pca256_drop_pts"] for v in r2.values()]
+        rows.append((bool(dr.get("rule2_pass")), f"| P1 Rule 2 | docking-specific extra loss at rank 256 <= 3.0 pts, both truths, all 8 pairs | {'MET (as written)' if dr.get('rule2_pass') else 'MISSED'} | worst extra loss {w2:+.2f} pts; total drop {min(drops):.2f} to {max(drops):.2f} pts | not testable (null aligner passes) | 256 not adopted (conservative) |"))
+    if s3 is not None:
+        for pname, pd in (s3.get("pairs") or {}).items():
+            sm = (pd.get("modes") or {}).get("dock_plus_surgery_m033") or {}
+            if "existing_centroid_share" in sm:
+                rows.append((sm.get("rule3_pass") is True, f"| P1 Rule 3 `{pname}` | >= 50% on existing centroids AND arriving `B15` lift >= +5.0 AND native drop <= 0.5 | {'MET' if sm.get('rule3_pass') is True else 'MISSED'} | existing {100*float(sm['existing_centroid_share']):.2f}%; lift {sm['arriving_B_b15_lift_pts']:+.2f}; native {sm['native_A_b15_delta_pts']:+.2f} | baseline (pure dock) has lift 0 | |"))
+    rm = _load_verified(out_root / "p2" / "p2_rooms.json", settings, sha, "p2_rooms")
+    if rm is not None:
+        for pid, pd in rm["pairs"].items():
+            dec = pd.get("decision_macro_atlas") or {}
+            ctrl_ok = all(not (r.get("controls") or {}).get("ctrl_passes_rule", False) for r in pd.get("rooms") or [])
+            best = max(pd.get("rooms") or [], key=lambda r: r["ami_ratio"], default=None)
+            rows.append((dec.get("K_star") is not None, f"| P2 `K*` `{pid}` | largest K with AMI ratio >= 0.70 AND excess containment >= 0.75 | {'K* = ' + str(dec.get('K_star')) if dec.get('K_star') is not None else 'MISSED (no K)'} | best AMI ratio {best['ami_ratio']:.3f} at K={best['K']} | `{ctrl_ok}` | {'grid top; true ceiling may be higher' if dec.get('K_star') == 8192 else ''} |"))
+    p3a = _load_verified(out_root / "p3" / "p3a_sae_alignment.json", settings, sha, "p3a_sae_alignment")
+    if p3a is not None:
+        for arm_key, arm in (p3a.get("arms") or {}).items():
+            dec = arm.get("decision_84k") or {}
+            d = dec.get("a_sae_cos_minus_x_cent_k15") or {}
+            ctrl = (dec.get("controls") or {}).get("ctrl_shuffled_pair_passes_rule")
+            rows.append((bool(dec.get("passes_p3a_decision_rule")), f"| P3a `{arm_key}` | `a_sae_cos` beats `x_cent` cal `mKNN@15` (84K) by >= 1.0 pt, paired CI above 0 | {'MET' if dec.get('passes_p3a_decision_rule') else 'MISSED'} | {100*d.get('diff_mean', float('nan')):+.2f} pts [{100*d.get('ci_low', float('nan')):+.2f}, {100*d.get('ci_high', float('nan')):+.2f}] | `{ctrl is False}` | |"))
+    p5 = _load_verified(out_root / "p5_pre" / "p5_pre_results.json", settings, sha, "p5_pre_results")
+    if p5 is not None:
+        g = p5.get("gate") or {}
+        rows.append((not g.get("maps_triggered"), f"| P5-pre map trigger | some separate-encoder linear arm > 5.0% ambient opp-modality share, k=15, N=100K | {'TRIGGERED' if g.get('maps_triggered') else 'NOT triggered (maps skipped)'} | best `{g.get('best_linear_arm')}` {100*float(g.get('best_linear_opp_mod_share_k15') or 0):.2f}% | `{g.get('control_fails_trigger')}` | gate, not a pass/fail result |"))
+    hdr = ["| Step / rule | Pre-registered line | Outcome | Key numbers | Controls fail | Note |", "| --- | --- | --- | --- | :---: | --- |"]
+    ordered = [r for ok, r in rows if not ok] + [r for ok, r in rows if ok]
+    return "\n".join(hdr + ordered)
+
+
+def gen_resources(out_root: Path = OUT_ROOT) -> str:
     settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
     lines: list[str] = []
-    lines.append("# Plato Campaign — Programmatic Results Tables")
-    lines.append("")
-    lines.append(f"- **Campaign:** `{settings['campaign']}` (`{settings['version']}`)")
-    lines.append(f"- **Frozen settings SHA-256:** `{sha}`")
-    lines.append("")
-
-    for title, fn in (
-        ("## P0 — Audit, Alignment Proofs & Intrinsic Ceilings", gen_p0),
-        ("## P1 — Cross-Encoder Docking Funnel", gen_p1),
-        ("## P2 — Scale Horizon & Macro-Atlas Room Ceiling", gen_p2),
-        ("## P3 — Agreement Overlays, 120-Tok SAE & Parallel Languages", gen_p3),
-        ("## P5-pre — Zero-Training Multimodal Linear Ceiling & Gate", gen_p5_pre),
-    ):
-        lines.append(title)
-        lines.append("")
-        lines.append(fn(out_root))
-        lines.append("")
-
     # Ledger accounting summary if present
     ledger_path = out_root / "ledger.jsonl"
     if ledger_path.exists():
@@ -851,12 +976,38 @@ def gen_report(out_root: Path = OUT_ROOT) -> str:
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------ Full Report
+def gen_report(out_root: Path = OUT_ROOT) -> str:
+    settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
+    lines: list[str] = []
+    lines.append("# Plato Campaign — Programmatic Results Tables")
+    lines.append("")
+    lines.append(f"- **Campaign:** `{settings['campaign']}` (`{settings['version']}`)")
+    lines.append(f"- **Frozen settings SHA-256:** `{sha}`")
+    lines.append("")
+
+    for title, fn in (
+        ("## P0 — Audit, Alignment Proofs & Intrinsic Ceilings", gen_p0),
+        ("## P1 — Cross-Encoder Docking Funnel", gen_p1),
+        ("## P2 — Scale Horizon & Macro-Atlas Room Ceiling", gen_p2),
+        ("## P3 — Agreement Overlays, 120-Tok SAE & Parallel Languages", gen_p3),
+        ("## P5-pre — Zero-Training Multimodal Linear Ceiling & Gate", gen_p5_pre),
+    ):
+        lines.append(title)
+        lines.append("")
+        lines.append(fn(out_root))
+        lines.append("")
+
+    lines.append(gen_resources(out_root))
+    return "\n".join(lines)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Plato deterministic Markdown table generator")
     ap.add_argument(
         "--section",
         required=True,
-        choices=["p0", "p1", "p1_summary", "p2", "p2_summary", "p3", "p3_summary", "p5_pre", "p5_summary", "report", "all"],
+        choices=["p0", "p1", "p1_summary", "p2", "p2_summary", "p3", "p3_summary", "p5_pre", "p5_summary", "decisions", "resources", "report", "all"],
     )
     ap.add_argument("--out-root", type=Path, default=OUT_ROOT)
     ap.add_argument("--write", type=Path, default=None, help="Optional output markdown file path")
@@ -869,6 +1020,11 @@ def main() -> int:
         "p0": gen_p0,
         "p1": gen_p1,
         "p1_summary": gen_p1_summary,
+        "p2_summary": gen_p2_summary,
+        "p3_summary": gen_p3_summary,
+        "p5_summary": gen_p5_summary,
+        "decisions": gen_decisions,
+        "resources": gen_resources,
         "p2": gen_p2,
         "p3": gen_p3,
         "p5_pre": gen_p5_pre,
