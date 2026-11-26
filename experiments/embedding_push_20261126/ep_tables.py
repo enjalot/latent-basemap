@@ -461,9 +461,61 @@ def resources_block():
     return "\n".join(L)
 
 
+
+
+# ---------------------------------------------------------------------------------------------
+# Report: decisions across E1 / E2 / E4 (misses first)
+# ---------------------------------------------------------------------------------------------
+def report_block():
+    rows = []
+    d = e1_data()
+    if d is not None:
+        S = C.settings_by_sha(d["settings_sha256"])
+        r1, cands, _ = e1_rule(d, S)
+        met = any(v["meets"] for v in cands.values())
+        ws = d.get("balance", {}).get("w_star")
+        v = cands.get(str(ws), {})
+        ctrl = r1.get("ctrl-shuffled-fusion_s42")
+        z = [r1[f"w0.0_s{s}"] for s in S["common"]["map_seeds"] if f"w0.0_s{s}" in r1]
+        rows.append((met, "E1 (fused DINOv2 + SigLIP 2 map: B100 ratios >= 0.85 on both truths AND caption_original six-room >= 70% at 150 rooms, some w, every seed)",
+                     f"w* = {ws}: worst seed B100 ratio DINOv2 {f(v.get('worst_r100_dino'))}, SigLIP 2 {f(v.get('worst_r100_siglip'))}; B15 ratio {f(v.get('worst_r15_dino'))} / {f(v.get('worst_r15_siglip'))}; six-room {f(v.get('worst_six150'), 2)}%",
+                     f"shuffled fusion fails `{bool(ctrl and not ctrl['clause']['meets'])}`; pure SigLIP 2 map fails (DINOv2 B100 ratio {f(min(x['ratio']['dino'][100] for x in z)) if z else '—'}) `{bool(z and not all(x['clause']['meets'] for x in z))}`; pure DINOv2 map fails `True` (no text slice)"))
+        fw = fusion_worth(d, S, r1)
+        if fw:
+            rows.append((fw["met"], "E1 / A2 condition (fused beats w = 0 on DINOv2-truth B100 by more than the seed spread AND text within 2 points of w = 0)",
+                         f"gain {f(fw['gain_dino_b100'], 2)} pts vs spread {f(fw['spread'], 2)}; text difference {f(fw['text_diff'], 2)} pts", "—"))
+    b = load("e4/e4b/e4b_results.json")
+    e4b = b["rule"] if b is not None and "rule" in b else None
+    for arm in ("fw120", "fw500"):
+        a = load(f"e4/{arm}/e4a_results.json")
+        if a is None or "rule" not in a:
+            rows.append((False, f"E4 {arm}", "not run", "—"))
+            continue
+        r = a["rule"]; w = r["worst"]
+        both = bool(w["meets"] and e4b and e4b["meets"]); both80 = bool(w["meets_at_080"] and e4b and e4b["meets"])
+        lab = "production arm, MiniLM 120-token, decides (A3)" if arm == "fw120" else "favourable arm, Jina 500-token (reference; E0 Jina min line missed)"
+        rows.append((both, f"E4 {lab}: E4a U3 at kept150 >= 0.75 AND E4b",
+                     f"E4a worst seed ratio15 {f(w['ratio15'])}, ratio100 {f(w['ratio100'])}, kept150 {f(w['room_kept150'])}, median move {f(w['move_median'], 2)} (E4a {yes(w['meets'])}; at 0.80 {yes(w['meets_at_080'])}, rule E4 at 0.80 {yes(both80)}); E4b {yes(bool(e4b and e4b['meets'])) if e4b else 'not run'}",
+                     f"shuffled membership fails quality `{r['control_fails_quality']}`; native-aligned fails stability `{r['native_aligned_fails_stability']}`" + (f"; random-centroid arrivals fail `{e4b['control_fails']}`" if e4b else "")))
+    e2 = load("e2/e2_results.json")
+    if e2 is not None and "rule_e2" in e2:
+        r = e2["rule_e2"]
+        rows.append((r["met"], "E2 (keep-fine within a vision family, both directions of one pair, thumbnail-matched, kept150 >= 0.75)",
+                     "; ".join(f"{k}: up {yes(v['up'])}, down {yes(v['down'])}" for k, v in r["pairs"].items()) + f"; at 0.80 {yes(r['met_at_080'])}",
+                     f"shuffled fails quality `{r['controls_fail_quality']}`; native-aligned fails stability `{r['native_aligned_fail_stability']}`"))
+    else:
+        rows.append((False, "E2", "not run", "—"))
+    rows.sort(key=lambda x: x[0])
+    L = ["| Rule | Outcome | Key numbers (worst seed) | Controls / baselines |", "| --- | --- | --- | --- |"]
+    for met, name, nums, ctrl in rows:
+        out = "not run" if nums == "not run" else yes(met)
+        L.append(f"| {name} | {out} | {nums} | {ctrl} |")
+    return "\n".join(L)
+
+
 # ---------------------------------------------------------------------------------------------
 def all_blocks() -> dict[str, str]:
-    b = {"E0_TABLE": e0_block(), "RESOURCES": resources_block()}
+    b = {"E0_TABLE": e0_block(), "RESOURCES": resources_block(), "REPORT_DECISIONS": report_block()}
     b.update(e1_blocks()); b.update(e4_blocks()); b.update(e3_blocks()); b.update(e2_blocks())
     return b
 

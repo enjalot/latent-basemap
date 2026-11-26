@@ -72,10 +72,35 @@ def main() -> int:
             done = int(json.loads(donef.read_text())["rows"]) if donef.exists() else 0
             t0 = time.monotonic(); r0 = done
             C.log(TAG, f"{arm}: {n:,} rows, resume at {done:,}")
+            cache = None
+            if arm == "fw500":
+                # reuse round 1's saved Nomic vectors (same model and settings; contract in E0) for the rows they cover;
+                # a fresh re-embedding of a sample of those rows is compared with the cache below (alignment proof)
+                spl = np.load(f"{S['assets']['r1_p0']}/splits_fw500.npz")
+                cache = np.full(n, -1, np.int64); src = []
+                off_ = 0
+                for role in ("ref", "query", "anchor_100k", "val"):
+                    mp = r1_to_first5m(S, spl[role])
+                    ok_ = (mp >= 0) & (mp < n)
+                    cache[mp[ok_]] = off_ + np.flatnonzero(ok_)
+                    src.append(np.load(f"{S['assets']['r1_p1']}/nomic_fw500/nomic_{role}.f16.npy"))
+                    off_ += len(spl[role])
+                src = np.concatenate(src)
+                res.setdefault("fw500_reuse", {})["rows_from_round1_cache"] = int((cache >= 0).sum())
+                C.log(TAG, f"fw500: {(cache >= 0).sum():,} rows reused from round 1's Nomic cache")
             while done < n:
                 e = min(n, done + step)
-                v = D.st_encode(m, D.texts(shards, np.arange(done, e)), bs, ec["prefix"])
-                arr[done:e] = v.astype(np.float16)
+                rows_ = np.arange(done, e)
+                if cache is not None:
+                    hit = cache[rows_] >= 0
+                    if hit.any():
+                        arr[rows_[hit]] = src[cache[rows_[hit]]]
+                    todo = rows_[~hit]
+                else:
+                    todo = rows_
+                if len(todo):
+                    v = D.st_encode(m, D.texts(shards, todo), bs, ec["prefix"])
+                    arr[todo] = v.astype(np.float16)
                 done = e
                 if (done // step) % 4 == 0 or done == n:
                     arr.flush(); donef.write_text(json.dumps({"rows": done}))
@@ -84,6 +109,16 @@ def main() -> int:
                 C.log(TAG, f"{arm}: {done:,}/{n:,} ({(done - r0) / max(el, 1e-6):.0f} rows/s)")
                 C.check_wall(); C.check_kernel_journal()
             arr.flush(); del arr
+            if cache is not None:
+                chk = np.sort(np.random.default_rng(22).choice(np.flatnonzero(cache >= 0), 2000, replace=False))
+                fresh = D.st_encode(m, D.texts(shards, chk), bs, ec["prefix"])
+                cs_ = (fresh * l2_normalize(src[cache[chk]].astype(np.float32))).sum(1)
+                res["fw500_reuse"].update({"fresh_vs_cache_rows": 2000, "cos_min": float(cs_.min()), "cos_median": float(np.median(cs_)),
+                                           "passed": bool(cs_.min() >= 0.999)})
+                C.log(TAG, "reuse check", json.dumps(res["fw500_reuse"]))
+                C.write_result(p, res, S, sha)
+                if not res["fw500_reuse"]["passed"]:
+                    raise RuntimeError("HARD STOP: round 1's Nomic cache does not match a fresh embedding at the mapped rows")
             os.replace(part, final)
             res[arm] = {"rows": n, "seconds": round(time.monotonic() - t0, 1), "rows_per_s": round((n - r0) / max(time.monotonic() - t0, 1e-6), 1),
                         "batch_size": bs, "complete": True}
