@@ -133,6 +133,17 @@ def r1_tables() -> str:
             single = rr["nomic_onto_jina"]["per_seed"]
             out += ["", "Beside it, the single swap Jina → Nomic on the same Jina maps (config b): " + "; ".join(
                 f"A{s}: ratio15 {p['ratio15']:.3f}, ratio100 {p['ratio100']:.3f}, room kept {p['room_kept150']:.3f}, move {p['move_median']:.2f}" for s, p in single.items()) + "."]
+    cc = R5 / "r1" / "coords" / "coords_check.json"
+    if cc.exists():
+        c = load("r1/coords/coords_check.json")
+        out += ["", f"**Reproduction and saved coordinates.** `keep-fine` re-run for every configuration and map seed ({len(c['pairs'])} runs) to save its coordinates (`r1/coords/`): "
+                f"largest difference to the scores above {c.get('max_abs_diff_pts', float('nan')):.2e} points (B15, B100, rows kept x 100)."]
+        cp = R5 / "r1" / "coords" / "check_cpu.json"
+        if cp.exists():
+            k = load("r1/coords/check_cpu.json")
+            out.append("Separately written CPU check from the saved coordinates (sklearn exact 3D neighbours and Python sets for B15; NumPy nearest room centre, before and after, for rows kept): "
+                       + "; ".join(f"`{n}`: B15 {v['B15_cpu']:.2f} vs {v['B15_r1']:.2f}, rows kept {v['room_kept_cpu']:.4f} vs {v['room_kept_r1']:.4f}" for n, v in k.items()
+                                   if not n.startswith("settings") and isinstance(v, dict) and "B15_cpu" in v) + ".")
     emb = R5 / "fw120" / "embed_results.json"
     if emb.exists():
         out += ["", embed_checks()]
@@ -298,8 +309,60 @@ def report_decisions() -> str:
     return "\n".join(["| Rule | Outcome | Key numbers (worst seed) | Controls / baseline |", "| --- | --- | --- | --- |"] + [r for _, r in rows])
 
 
+def recipes() -> str:
+    d = load("r1/r1_results.json"); rr = d["rules"]; rule = d["rule_r1"]
+    k = load("k1/k1_results.json"); r2 = load("r2/r2_results.json")
+    w = lambda n: rr[n]["worst"]
+    met = [n for n in rr if n in CONFIG_OF and rr[n]["meets"]]
+    miss = [n for n in rr if n in CONFIG_OF and not rr[n]["meets"]]
+    rng = lambda names, key, lo=True: (min if lo else max)(w(n)[key] for n in names)
+    e = next((v for v in rr.values() if "chain" in v), None)
+    out = ["**(b) Replacing a text encoder under an existing map: a result on the 500-token text pairs, not a general recipe (rule R1 missed).**",
+           "Steps unchanged from round 4: re-embed every row with the new encoder; keep each fine centroid's members and 3D position, set its vector to the normalised mean of its members' new vectors, drop empty centroids; place every row by the map's own rule; do not refit or keep only coarser levels.",
+           f"What changed in round 5: on FineWeb-Edu 500-token text it held in the other direction (Jina onto the Qwen3 and Nomic maps), on frozen maps of three seeds, on {d['qwen3_onto_jina_all']['n_ref']:,} rows, and twice in a row; worst seed over those configurations ratio15 {rng([n for n in met if CONFIG_OF[n] in 'abc'], 'ratio15'):.3f}, ratio100 {rng([n for n in met if CONFIG_OF[n] in 'abc'], 'ratio100'):.3f}, rows kept {rng([n for n in met if CONFIG_OF[n] in 'abc'], 'room_kept150'):.3f}"
+           + (f"; two swaps in a row: rows kept against the original layout {min(v['room_kept150_vs_A'] for v in e['chain']['arms'].values()):.3f}" if e else "") + ". "
+           f"On 120-token chunks with MiniLM, bge-small, Nomic and Jina it met the rule for {rule['d_passes']} of {rule['d_tested']} directed pairs (line {rule['d_min_pairs']}): quality stays near native "
+           f"(worst ratio15 among the misses {rng(miss, 'ratio15'):.3f}) but rows kept in their 150-room room fall to {rng(miss, 'room_kept150'):.3f}–{rng(miss, 'room_kept150', lo=False):.3f} (line 0.80). "
+           "Use it for the tested 500-token pairs; for other chunk lengths or encoders, measure rows kept on a sample before relying on it. "
+           f"R2 found no single cheap number that predicts the outcome on all {len(r2['table'])} pairs tried.",
+           ""]
+    ln = k["lines"]; cw = ln["combo_worst_seed"]; rk = k["rule_k1"]
+    tp = min(k["arms"][f"translate-place-s{s}|full"]["e150_six"]["mean"] for s in SEEDS)
+    tpl = min(k["arms"][f"translate-place-s{s}|full"]["l2_six"]["mean"] for s in SEEDS)
+    ck = k["arms"][f"{rk['primary']}|full"]
+    out += ["**(d) Putting typed text on an image map: unchanged route, nearest captions are not a replacement (rule K1 missed).**",
+            "Steps unchanged from round 4 (translator from caption to image vectors, placed by the map's own rule, a short list of rooms by the 50 nearest map rows' votes).",
+            f"What changed in round 5: answering a query with its nearest captions' images instead (no translator) lands in the right room or its five nearest {ck['e150_six']['mean']:.2f}% at 150 rooms and {ck['l2_six']['mean']:.2f}% at 2,049, "
+            f"below `translate-place`'s worst seed ({tp:.2f}% / {tpl:.2f}%). A three-room list alternating the two methods holds the image's room {cw['e150_top3']:.2f}% / {cw['l2_top3']:.2f}% (worst translator seed; round 4's lines 85 / 65), "
+            "above either list alone. The combination needs captions of a spread of the map's images at query time; the translator does not."]
+    return "\n".join(out)
+
+
+def log_basemap() -> str:
+    d = load("r1/r1_results.json"); rr = d["rules"]; rule = d["rule_r1"]
+    k = load("k1/k1_results.json"); rk = k["rule_k1"]; r2 = load("r2/r2_results.json")
+    miss = [n for n in rr if n in CONFIG_OF and not rr[n]["meets"]]
+    abc = [n for n in rr if n in CONFIG_OF and CONFIG_OF[n] in "abc"]
+    e = next((v for v in rr.values() if "chain" in v), None)
+    lines = [f"- **Misses:** R1 — `keep-fine` meets U3 in a, b, c ({len(abc)} configurations, three map seeds each) but only {rule['d_passes']} of {rule['d_tested']} directed pairs on 120-token chunks (line {rule['d_min_pairs']}); "
+             + "; ".join(f"`{n}` rows kept {rr[n]['worst']['room_kept150']:.3f}" for n in miss) + " (line 0.80; quality ratios stay near native).",
+             f"- K1 — nearest-caption lookup minus translate-place, six-room share, worst seed: {min(v['e150']['diff'] for v in rk['per_seed'].values()):+.2f} pts at 150 rooms, {min(v['l2']['diff'] for v in rk['per_seed'].values()):+.2f} at 2,049 (line +2.0); capped combination top-3 {k['lines']['combo_worst_seed']['e150_top3']:.2f} / {k['lines']['combo_worst_seed']['l2_top3']:.2f} (Q2 lines 85 / 65).",
+             f"- R2 — no single cheap number (nbr15, nbr1%, AMI ratio, CKA) separates passes from misses over {len(r2['table'])} directed pairs; the asymmetric pair " + ", ".join(f"`{x}`" for x in r2["asymmetric_pairs"]) + " passes one way only.",
+             f"- **Met:** a, b, c worst seed ratio15 {min(rr[n]['worst']['ratio15'] for n in abc):.3f}, ratio100 {min(rr[n]['worst']['ratio100'] for n in abc):.3f}, rows kept {min(rr[n]['worst']['room_kept150'] for n in abc):.3f}"
+             + (f"; e (two swaps, measurement) rows kept vs the original Jina layout {min(v['room_kept150_vs_A'] for v in e['chain']['arms'].values()):.3f}." if e else ".")]
+    return "\n".join(lines)
+
+
+def log_embed() -> str:
+    d = load("fw120/embed_results.json"); pr = d["minilm_alignment_proof"]; s = d["selection"]
+    lines = [f"- Saved `all-MiniLM-L6-v2` 120-token embeddings (raw float32, no header) line up row for row with `/data/chunks/fineweb-edu-sample-10BT-chunked-120` on shards {s['shards']}: {pr['rows_checked']} re-embedded rows, min cosine {pr['cos_min']:.6f}; the next-row control has median {pr['control_next_row_cos_median']:.3f}. Shard 37's saved file is not a whole number of rows (never used).",
+             "- " + "; ".join(f"{e}: {v['rows']:,} rows in {v['seconds']:.0f} s ({v['rows_per_s']:.0f} rows/s, batch {v['batch_size']})" for e, v in d["embedded"].items()) + " on the 5090 (fp16 storage).",
+             "- Contracts: " + "; ".join(f"{e} min cos {c['cos_min']:.6f}" for e, c in d["contracts"].items() if c.get("checked", True)) + "; bge-small has no saved vectors to check against."]
+    return "\n".join(lines)
+
+
 SECTIONS = {"R1_SUMMARY": r1_summary, "R1_TABLES": r1_tables, "R2_SUMMARY": r2_summary, "R2_TABLE": r2_table,
-            "K1_SUMMARY": k1_summary, "K1_TABLES": k1_tables, "RESOURCES": resources, "REPORT_DECISIONS": report_decisions}
+            "K1_SUMMARY": k1_summary, "K1_TABLES": k1_tables, "RESOURCES": resources, "REPORT_DECISIONS": report_decisions, "RECIPES": recipes, "LOG_BASEMAP": log_basemap, "LOG_EMBED": log_embed}
 
 
 def replace_block(page: Path, name: str, body: str) -> None:
