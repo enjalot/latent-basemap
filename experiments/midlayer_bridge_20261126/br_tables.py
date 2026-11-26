@@ -357,6 +357,27 @@ def b2_sections(sha, settings):
     return S
 
 
+
+def b2r_sections(sha, settings):
+    rd = load("b2_readings.json", sha)
+    if rd is None:
+        raise FileNotFoundError
+    rows = []
+    for reading in ("frozen", "no-repool", "literal"):
+        for pn, by in rd[reading]["per_pair_seed"].items():
+            for sd, r in by.items():
+                al = "; ".join(f"{d} {x['gain_pts']:+.2f} [{x['lo_pts']:+.2f}, {x['hi_pts']:+.2f}]" for d, x in r["alignment"]["dirs"].items())
+                gd = "; ".join(f"{g}: {x['selected'] * 100:.2f}/{x['final'] * 100:.2f} = {x['ratio']:.3f}" for g, x in r["guard"]["refs"].items())
+                rows.append([reading, f"`{pn}`", sd, f"`{r['selected']}`", al, "pass" if r["alignment"]["ok"] else "MISS", gd, "pass" if r["guard"]["ok"] else "MISS", "PASS" if r["ok"] else "MISS"])
+    oc = "; ".join(f"{r}: **{'MET' if rd[r]['outcome']['met'] else 'MISSED'}**" for r in ("frozen", "no-repool", "literal"))
+    S = {"B2_READINGS": (f"Rule B2 under three readings of \"a val-selected intermediate or pre-head layer pair\": {oc}. "
+                         f"**Deciding reading: `{rd['deciding_reading']}` (the most conservative) → Rule B2 {'MET' if rd['met'] else 'MISSED'}.** Readings agree: {yes(rd['readings_agree'])}.\n\n"
+                         "Guard column: selected layer's mKNN@1% against the reference / its model's final output against the same reference (points) = ratio.\n\n" +
+                         table(["Reading", "Pair", "Seed", "Selected (A|B)", "Gain vs final, pts [95% CI]", "Alignment", "Guard", "Guard clause", "Seed outcome"], rows))}
+    S["B2_DECIDES"] = f"- **Rule B2 (deciding reading `{rd['deciding_reading']}`): {'MET' if rd['met'] else 'MISSED'}**; under the freeze's own selection (`frozen`): {'MET' if rd['frozen']['outcome']['met'] else 'MISSED'}."
+    return S
+
+
 # ================================================================== B3
 ARM_ORDER = ["baseline-p5-linear", "ref-translator", "ref-siglip2-raw", "ref-siglip2-centred", "b3a-selected", "ctrl-shuffled-pairs"]
 
@@ -424,7 +445,7 @@ def b3_sections(sha, settings):
 # ================================================================== resources + report
 import subprocess  # noqa: E402
 
-UNITS = ["br-b0-data", "br-b0-models", "br-extract-text", "br-b1-score", "br-extract-vision", "br-b2-score", "br-b3a-score", "br-b3b", "br-b4"]
+UNITS = ["br-b0-data", "br-b0-models", "br-extract-text", "br-b1-score", "br-extract-vision", "br-b2-score", "br-chain-b2-b3", "br-b3a-score", "br-b3b", "br-b4"]
 HF_NEW = ["models--facebook--dinov2-base", "models--Qwen--Qwen2.5-1.5B", "models--HuggingFaceTB--SmolLM2-1.7B", "models--allenai--OLMo-2-0425-1B", "models--Qwen--Qwen2.5-VL-3B-Instruct"]
 
 
@@ -455,7 +476,7 @@ def resources():
                 fp = __import__("os").path.join(root, f)
                 if not __import__("os").path.islink(fp):
                     hf += __import__("os").path.getsize(fp)
-    return {"gpu_h": sum(r["gpu_h"] for r in leases), "wait_h": sum(r.get("lease_wait_s", 0) for r in leases) / 3600.0,
+    return {"gpu_h": sum(r["gpu_h"] for r in leases), "wait_h": sum(r.get("lease_wait_s", 0) for r in led if r.get("accounting") in ("lease", "wait")) / 3600.0,
             "peak_vram": max([r.get("peak_vram_gib", 0) for r in leases] or [0]), "n_leases": len(leases), "cpu": cpu,
             "campaign_gib": C.dir_size_gib(C.OUT_ROOT), "hf_gib": hf / 2 ** 30, "data2": C.free_gib("/data2"), "data": C.free_gib("/data"),
             "wall_h": C.wall_h(), "kernel": len(C.kernel_alert_lines())}
@@ -496,7 +517,16 @@ def report_sections(sha, settings):
             det.append(f"`{pn}` worst gain {g:+.2f} pts, worst guard ratio {gr:.3f}")
         c = all(v["shuffled"]["fails_every_seed"] for v in b2["rule"]["controls"].values())
         cb = all(v["final_as_candidate"]["fails_every_seed"] for v in b2["rule"]["controls"].values())
-        rows.append(["B2 (vision mid/pre-head beats final by 10 pts)", "MET" if o["met"] else "MISSED", "; ".join(det), f"shuffled fails {yes(c)}; final pair as candidate fails {yes(cb)}"])
+        rd = load("b2_readings.json", sha)
+        if rd is not None:
+            det = []
+            for pn, by in rd[rd["deciding_reading"]]["per_pair_seed"].items():
+                g = min(x["gain_pts"] for r_ in by.values() for x in r_["alignment"]["dirs"].values())
+                gr = min(x["ratio"] for r_ in by.values() for x in r_["guard"]["refs"].values())
+                det.append(f"`{pn}` (`{list(by.values())[0]['selected']}`) worst gain {g:+.2f} pts, worst guard ratio {gr:.3f}")
+            det.append(f"freeze's own selection reading: {'MET' if rd['frozen']['outcome']['met'] else 'MISSED'}")
+            o = {"met": rd["met"]}
+        rows.append([f"B2 (vision mid/pre-head beats final by 10 pts; deciding reading `{rd['deciding_reading'] if rd else 'frozen'}`)", "MET" if o["met"] else "MISSED", "; ".join(det), f"shuffled fails {yes(c)}; final pair as candidate fails {yes(cb)}"])
     a = load("b3a.json", sha)
     if a:
         r_ = a["rule"]["original"]
@@ -543,13 +573,15 @@ def fill(page: Path, sections: dict[str, str]) -> list[str]:
 def all_sections(sha, settings):
     S = {}
     S.update(b0_sections(sha, settings))
-    for mod in ("b1", "b2", "b3", "report"):
+    for mod in ("b1", "b2", "b2r", "b3", "report"):
         fn = globals().get(f"{mod}_sections")
         if fn is not None:
             try:
                 S.update(fn(sha, settings))
             except FileNotFoundError:
                 pass
+            except KeyError as exc:  # a step still writing its result file
+                print(f"section {mod} incomplete (KeyError {exc}); its markers are left unfilled")
     return S
 
 
