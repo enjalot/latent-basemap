@@ -121,17 +121,38 @@ def feature_stats(F: dict, jump, stay, seed):
     return out
 
 
+def top15_cpu(X, Cf, k=15, block=20000):
+    """Exact float32 top-k on the CPU (numpy BLAS, 8 threads) — used when E3 runs while the GPU queue waits."""
+    I = np.empty((len(X), k), np.int64); Sx = np.empty((len(X), k), np.float32)
+    for a in range(0, len(X), block):
+        s = np.asarray(X[a:a + block], np.float32) @ Cf.T
+        ii = np.argpartition(-s, k - 1, axis=1)[:, :k]
+        ss = np.take_along_axis(s, ii, 1)
+        o = np.argsort(-ss, 1)
+        I[a:a + block] = np.take_along_axis(ii, o, 1); Sx[a:a + block] = np.take_along_axis(ss, o, 1)
+    return I, Sx
+
+
 def main() -> int:
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument("--cpu", action="store_true")
+    args = ap.parse_args()
     S, sha = C.load_settings()
     C.assert_constants(S, EXPECTED, TAG)
     C.check_all(TAG)
     cfg = S["e3"]
     p = OUT / "e3_results.json"
     out = json.loads(p.read_text()) if p.exists() else {"configs": {}}
+    if out.get("complete"):
+        C.log(TAG, "E3 already complete; nothing to do")
+        return 0
     for kk in ("settings_sha256", "settings_used", "timestamp_utc"):
         out.pop(kk, None)
+    out["top15_device"] = "cpu (numpy float32, exact)" if args.cpu else "cuda (float32, TF32 off)"
     sets = {}
-    with C.gpu_lease("ep-e3", "E3 jumper forensics: Map-A top-15 features (1M rows x 8 maps)", vram_gb=8, job_timeout_s=3 * 0.4 * 3600):
+    import contextlib
+    cm = contextlib.nullcontext() if args.cpu else C.gpu_lease("ep-e3", "E3 jumper forensics: Map-A top-15 features (1M rows x 8 maps)", vram_gb=8, job_timeout_s=3 * 0.4 * 3600)
+    with cm:
         cache_X = {}
         for name, (A, B, rows, src) in CONFIGS.items():
             C.heartbeat(); C.check_wall()
@@ -148,7 +169,7 @@ def main() -> int:
                 XA = cache_X[key]
                 assert len(XA) == len(jump)
                 Cf = l2_normalize(np.asarray(M["c_fine"], np.float32))
-                I15, S15 = K.top15(XA, Cf)
+                I15, S15 = top15_cpu(XA, Cf) if args.cpu else K.top15(XA, Cf)
                 from scipy.spatial import cKDTree
                 croom = cKDTree(z["room_centers150"]).query(np.asarray(M["w_fine"], np.float64), k=1)[1]
                 lab = croom[I15]
