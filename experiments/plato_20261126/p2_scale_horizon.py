@@ -163,6 +163,9 @@ def P2_FROZEN_CONSTANTS() -> dict[str, Any]:
         "p2.jina_rope_theta": JINA_ROPE_THETA,
         "p2.jina_dtype": "float32",
         "p2.qwen3_dtype": "bfloat16",
+        "p2.ami_exact_max_pairs": 1_000_000,
+        "p2.ami_exact_max_n": 2_100_000,
+        "p2.ami_emi_mc_perms": 16,
     }
 
 
@@ -346,6 +349,7 @@ def compute_ari_ami(
     labels_b: np.ndarray,
     *,
     exact_pair_limit: int = 1_000_000,
+    exact_max_n: int = 2_100_000,
     n_perm_emi: int = 16,
     seed: int = 42,
 ) -> dict[str, Any]:
@@ -362,7 +366,7 @@ def compute_ari_ami(
     ka = int(len(np.unique(a)))
     kb = int(len(np.unique(b)))
 
-    if ka * kb <= exact_pair_limit:
+    if ka * kb <= exact_pair_limit and len(a) <= exact_max_n:
         ami = float(adjusted_mutual_info_score(a, b, average_method="arithmetic"))
         return {
             "ari": ari,
@@ -904,9 +908,12 @@ def exact_topk_streamed_gpu(
     best_scores = torch.full((n_q, k), -1e9, dtype=torch.float32, device="cuda")
     best_ids = torch.full((n_q, k), -1, dtype=torch.int32, device="cuda")
 
-    for a in range(0, n_pool, db_block):
+    t_stream = time.monotonic()
+    for bi, a in enumerate(range(0, n_pool, db_block)):
         b = min(n_pool, a + db_block)
         m = b - a
+        if bi % 16 == 0:
+            log(f"  [{src.tag}] streamed top-{k}: rows {a:,}/{n_pool:,} ({time.monotonic() - t_stream:.0f}s)")
         db_blk = src.gather(pool_indices[a:b])
         db_t = torch.from_numpy(np.ascontiguousarray(db_blk, dtype=np.float32)).cuda()
         k_blk = min(k_search, m)
@@ -1102,6 +1109,7 @@ else:
                     th.join(timeout=0.05)
 
     for e, nrows in enumerate(em.recipe["epoch_rows"]):
+        print(f"[emeans-worker] epoch {e} rows={nrows} t={time.time():.0f}", flush=True)
         fed = 0
         inb = 0
         buf = []
@@ -1198,8 +1206,11 @@ def assign_centroids_gpu(src: VectorSource, centroids: np.ndarray, *, block: int
     k = len(centroids)
     qb = max(256, min(4096, (128 * 1024 * 1024) // max(k, 1)))
     labels = np.empty(src.n_rows, dtype=np.int32)
-    for a in range(0, src.n_rows, block):
+    t_as = time.monotonic()
+    for bi, a in enumerate(range(0, src.n_rows, block)):
         b = min(src.n_rows, a + block)
+        if bi % 16 == 0:
+            log(f"  [{src.tag}] assign K={k}: rows {a:,}/{src.n_rows:,} ({time.monotonic() - t_as:.0f}s)")
         x_blk = src.read_block(a, b)
         x_t = torch.from_numpy(np.ascontiguousarray(x_blk, dtype=np.float32)).cuda()
         parts = []
@@ -1602,8 +1613,23 @@ def run_rooms_for_pair(
             c_b[ROOM_SEEDS[0]], lab_b[ROOM_SEEDS[0]], query_idx, nn_b15, nn_a15, seed=seed + 1
         )
 
+        # Controls (takeover addition, plan rule 3): B's labels shuffled across rows, and B's 15-NN
+        # lists shuffled across queries. The K* rule must fail on both.
+        rng_c = np.random.default_rng(seed + 7000 + k_rooms)
+        ctrl_ami = compute_ari_ami(lab_a[ROOM_SEEDS[0]], lab_b[ROOM_SEEDS[0]][rng_c.permutation(n_total)], seed=seed + 5)
+        ctrl_contain = compute_six_room_containment(
+            c_a[ROOM_SEEDS[0]], lab_a[ROOM_SEEDS[0]], query_idx, nn_a15, nn_b15[rng_c.permutation(len(query_idx))], seed=seed + 2
+        )
+        ctrl_ratio = float(ctrl_ami["ami"] / max(ami_same_mean, 1e-12))
+        control_block = {
+            "ctrl_shuffled_labels_ami_ratio": ctrl_ratio,
+            "ctrl_shuffled_nn_excess_contain_6": float(ctrl_contain["excess_contain_6"]),
+            "ctrl_passes_rule": bool(ctrl_ratio >= MACRO_ATLAS_AMI_RATIO_MIN and ctrl_contain["excess_contain_6"] >= MACRO_ATLAS_EXCESS_CONTAIN_MIN),
+        }
+
         wall = time.monotonic() - t0
         row = {
+            "controls": control_block,
             "K": int(k_rooms),
             "N": int(n_total),
             "ari_same_A": float(same_a["ari"]),

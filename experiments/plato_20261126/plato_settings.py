@@ -234,6 +234,9 @@ def build_default_settings() -> dict[str, Any]:
             "jina_rope_theta": 250000.0,
             "jina_dtype": "float32",
             "qwen3_dtype": "bfloat16",
+            "ami_exact_max_pairs": 1000000,
+            "ami_exact_max_n": 2100000,
+            "ami_emi_mc_perms": 16,
         },
         "p3a": {
             "n_chunks_120tok": 200000,

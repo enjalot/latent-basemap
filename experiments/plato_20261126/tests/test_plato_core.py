@@ -294,8 +294,9 @@ def test_plato_tables_matches_p2_p3_p5_real_schemas(tmp_path: Path) -> None:
                     "category": "vision_cross_objective",
                     "single_model_comparator": False,
                     "curve": [{
-                        "N": 1000, "k_proportional": 10,
-                        "headline_proportional_mknn": {"raw": 0.25, "calibrated": 0.24, "p_value": 0.005},
+                        "N": 1000, "k_proportional_01pct": 10, "k_proportional_1pct": 10,
+                        "headline_proportional_01pct_mknn": {"raw": 0.25, "calibrated": 0.24, "raw_ci": [0.24, 0.26]},
+                        "headline_proportional_1pct_mknn": {"raw": 0.25, "calibrated": 0.24, "raw_ci": [0.24, 0.26]},
                         "fixed_k_mknn": {"15": {"raw": 0.22, "calibrated": 0.21, "p_value": 0.005}, "100": {"raw": 0.30, "calibrated": 0.22, "p_value": 0.005}},
                         "cka_linear": {"raw": 0.45, "calibrated": 0.44, "p_value": 0.005},
                     }],
@@ -352,10 +353,15 @@ def test_plato_tables_matches_p2_p3_p5_real_schemas(tmp_path: Path) -> None:
         tmp_path / "p3" / "p3a_sae_alignment.json",
         {
             "k_proportional_01pct": 84,
-            "sae_test_fvu": {"minilm_49k": 0.12, "jina_98k": 0.15},
-            "representations": {"x_cent": {"mknn": {"15": {"raw": 0.35, "calibrated": 0.35, "p_value": 0.005}, "100": {"raw": 0.40, "calibrated": 0.40, "p_value": 0.005}, "84": {"raw": 0.39, "calibrated": 0.39, "p_value": 0.005}}}},
-            "paired_bootstrap_diffs_vs_x_cent": {},
-            "decision": {"passes_p3a_decision_rule": False},
+            "arms": {"matched_16k_topk32": {
+                "sae_test_fvu": {"minilm": 0.12, "jina": 0.15},
+                "eval_full_84k": {
+                    "representations": {"x_cent": {"mknn": {"15": {"raw": 0.35, "calibrated": 0.35}, "100": {"raw": 0.40, "calibrated": 0.40}, "84": {"raw": 0.39, "calibrated": 0.39}}}},
+                    "paired_bootstrap_diffs_vs_x_cent": {},
+                },
+                "decision_84k": {"passes_p3a_decision_rule": False, "controls": {}},
+                "sae_info": {},
+            }},
         },
         settings, sha,
     )
@@ -363,7 +369,7 @@ def test_plato_tables_matches_p2_p3_p5_real_schemas(tmp_path: Path) -> None:
         tmp_path / "p3" / "p3c_multilingual.json",
         {
             "causal_parallel_flores200": {
-                "aggregate_20_langs": {"raw": {"mean_recall_at_1_sym": 0.80, "mean_recall_at_10_sym": 0.92, "mean_mknn_at_15_raw": 0.55, "mean_mknn_at_15_cal": 0.54}},
+                "aggregate_20_langs_dev_and_devtest": {"raw": {"dev": {"mean_recall_at_1_sym": 0.81, "mean_recall_at_10_sym": 0.93, "mean_mknn_at_15_cal": 0.55}, "devtest": {"mean_recall_at_1_sym": 0.80, "mean_recall_at_10_sym": 0.92, "mean_mknn_at_15_cal": 0.54}, "mean_overfit_gap_r1": 0.01}},
                 "pooled_21_langs_same_lang_15nn": {"raw": {"same_lang_15nn_share_parallel_21langs": 0.65}},
             },
             "descriptive_fineweb2_chunk_map": {"conditions": {"raw": {"overall_same_lang_15nn_share": 0.91, "overall_ci": [0.90, 0.92]}}},
@@ -371,7 +377,7 @@ def test_plato_tables_matches_p2_p3_p5_real_schemas(tmp_path: Path) -> None:
         settings, sha,
     )
     md_p3 = plato_tables.gen_p3(tmp_path)
-    assert "fineweb1m_jina_vs_qwen3" in md_p3 and "x_cent" in md_p3 and "80.00%" in md_p3 and "91.00%" in md_p3
+    assert "fineweb1m_jina_vs_qwen3" in md_p3 and "x_cent" in md_p3 and "80.00" in md_p3 and "91.00" in md_p3
 
     # P5-pre real schema
     plato_settings.write_json_result(
@@ -401,16 +407,13 @@ def test_plato_tables_matches_p2_p3_p5_real_schemas(tmp_path: Path) -> None:
                 }
             },
             "gate": {
-                "verdict": "STOP_KEEP_RETRIEVAL_HIGHLIGHT",
-                "recommend_20h_jepa_training": False,
-                "conditions": {
-                    "condition_1_no_released_checkpoint_closes_question": {"passed": True, "checkpoint_released": False},
-                    "condition_2_scaling_law_exceeds_cached_encoders": {"passed": False},
-                    "condition_3_linear_upper_bound_ambient_opp_mod_k15_ge_10pct_at_100k": {"passed": False, "best_linear_arm": "dino + qwen3-ridge", "best_opp_mod_share_k15": 0.031},
-                },
+                "threshold": 0.05, "trigger_arms_eligible": ["dino + qwen3-ridge"], "maps_triggered": False,
+                "maps_triggered_arms": [], "maps_skipped_reason": "no_separate_encoder_linear_arm_above_5pct_ambient_100k",
+                "best_linear_arm": "dino + qwen3-ridge", "best_linear_opp_mod_share_k15": 0.031,
+                "control_shuffled_opp_mod_share_k15": 0.0001, "control_fails_trigger": True,
             },
         },
         settings, sha,
     )
     md_p5 = plato_tables.gen_p5_pre(tmp_path)
-    assert "dino + qwen3-ridge" in md_p5 and "3.10%" in md_p5 and "STOP_KEEP_RETRIEVAL_HIGHLIGHT" in md_p5
+    assert "dino + qwen3-ridge" in md_p5 and "3.10%" in md_p5 and "no_separate_encoder_linear_arm_above_5pct_ambient_100k" in md_p5

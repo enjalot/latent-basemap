@@ -191,6 +191,50 @@ def gen_p0(out_root: Path = OUT_ROOT) -> str:
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------ P1 decision summary (generated prose)
+def gen_p1_summary(out_root: Path = OUT_ROOT) -> str:
+    """Bullet summary of the three P1 decision rules, misses first. All numbers come from JSON."""
+    settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
+    s1 = _load_verified(out_root / "p1" / "p1_stage1.json", settings, sha, "p1_stage1")
+    s2 = _load_verified(out_root / "p1" / "p1_stage2.json", settings, sha, "p1_stage2")
+    s3 = _load_verified(out_root / "p1" / "p1_stage3.json", settings, sha, "p1_stage3")
+    miss: list[str] = []
+    met: list[str] = []
+    info: list[str] = []
+    if s1 is not None:
+        info.append(f"Settings hash for P1: `{s1['settings_sha256']}`. Stage-1 top-3 arms: `{s1.get('top3_arms')}`.")
+    if s2 is not None:
+        dr = s2["decision_rules"]
+        det = dr.get("rule1_detail") or {}
+        parts = [f"`{p}` A {r[dr['rule1_arm']]['gap_A_pts']:+.2f} / B {r[dr['rule1_arm']]['gap_B_pts']:+.2f}" for p, r in det.items()]
+        txt = (f"**Rule 1 (docking within {s2['settings_used']['p1']['rule1_max_b400_gap_pts']:.1f} pt of `direct-to-pos` on map `B@400`, both truths, every pair):** "
+               f"{'MET' if dr.get('rule1_pass') else 'MISSED'} for `{dr['rule1_arm']}`; gaps (direct-to-pos minus docking, pts): " + "; ".join(parts)
+               + f". Controls fail it: `{dr.get('rule1_controls_fail')}`.")
+        (met if dr.get("rule1_pass") else miss).append(txt)
+        r2 = dr.get("rule2_per_pair") or {}
+        worst = max(((p, t, v[t]["docking_specific_extra_loss_pts"]) for p, v in r2.items() for t in ("A_truth", "B_truth")), key=lambda x: x[2], default=None)
+        drops = [v["A_truth"]["total_pca256_drop_pts"] for v in r2.values()]
+        txt2 = (f"**Rule 2 (docking-specific extra loss at rank 256 <= {s2['settings_used']['p1']['rule2_max_pca256_extra_loss_pts']:.1f} pts, both truths, every pair), as written:** "
+                f"{'MET' if dr.get('rule2_pass') else 'MISSED'}; worst extra loss {worst[2]:+.2f} pts (`{worst[0]}`, {worst[1]}); "
+                f"total A-truth drop from full width to PCA-256 ranges {min(drops):.2f} to {max(drops):.2f} pts.") if worst else "Rule 2: no rows."
+        (met if dr.get("rule2_pass") else miss).append(txt2)
+    if s3 is not None:
+        for pname, pd in (s3.get("pairs") or {}).items():
+            sm = (pd.get("modes") or {}).get("dock_plus_surgery_m033") or {}
+            if "existing_centroid_share" not in sm:
+                continue
+            txt3 = (f"**Rule 3 `{pname}` (>= 50% docked rows on existing centroids AND arriving `B15` lift >= +5.0 AND native drop <= 0.5):** "
+                    f"{'MET' if sm.get('rule3_pass') is True else 'MISSED'}; existing-centroid share {100*float(sm['existing_centroid_share']):.2f}%, "
+                    f"new fine centroids {sm.get('new_fine_centroids_minted', '—')}, new coarse rooms {sm.get('new_rooms_minted', '—')}, "
+                    f"arriving `B15` lift {sm.get('arriving_B_b15_lift_pts', float('nan')):+.2f} pts, native `B15` change {sm.get('native_A_b15_delta_pts', float('nan')):+.2f} pts.")
+            (met if sm.get("rule3_pass") is True else miss).append(txt3)
+    out = ["**Misses and surprises first.**", ""]
+    out += [f"- {x}" for x in miss] or ["- (none)"]
+    out += ["", "**Met:**", ""] + ([f"- {x}" for x in met] or ["- (none)"])
+    out += ["", "**Run facts:**", ""] + [f"- {x}" for x in info]
+    return "\n".join(out)
+
+
 # ------------------------------------------------------------------ P1 Tables
 def gen_p1(out_root: Path = OUT_ROOT) -> str:
     settings, sha = load_frozen_settings(out_root / "frozen-settings.json")
@@ -214,10 +258,21 @@ def gen_p1(out_root: Path = OUT_ROOT) -> str:
 
         lines.append("### P1 Stage 1 — Exact GPU Search Funnel (4,096 Queries, 1,000-Resample Bootstrap 95% CIs)")
         lines.append("")
-        lines.append("| Pair (`B -> A`) | Regime | Arm | `A`-truth `B@15` | `A`-truth `B@400` | `B`-truth `B@400` (vs native A) | `B`-truth `B@400` (vs docked B) |")
-        lines.append("| --- | --- | --- | :---: | :---: | :---: | :---: |")
+        p0doc = _load_verified(out_root / "p0" / "p0_audit.json", settings, sha, "p0_audit") or {}
+        ceil0 = p0doc.get("raw_cross_encoder_ceilings") or {}
+        ceil_map = {
+            "qwen3_to_jina": "fw1m_qwen3_vs_jina", "jina_to_qwen3": "fw1m_qwen3_vs_jina",
+            "clip_to_dino": "monet2m_dino_vs_clip", "siglip2_to_dino": "monet2m_dino_vs_siglip2",
+            "siglip2_to_clip": "monet2m_clip_vs_siglip2", "clip_to_siglip2": "monet2m_clip_vs_siglip2",
+        }
+        lines.append("Column `P0 ceiling` = raw exact overlap of the two encoders' own top-400 lists (P0.3; for Nomic pairs, the Stage-1 Nomic<->Jina ceiling at k=15 shown above). A docked `A`-truth `B@400` near it means docking loses little beyond the encoders' intrinsic disagreement.")
+        lines.append("")
+        lines.append("| Pair (`B -> A`) | Regime | Arm | `A`-truth `B@15` | `A`-truth `B@400` | `B`-truth `B@400` (vs native A) | `B`-truth `B@400` (vs docked B) | P0 ceiling `mKNN@400` |")
+        lines.append("| --- | --- | --- | :---: | :---: | :---: | :---: | ---: |")
         for pair_name, pdata in (s1.get("pairs") or {}).items():
             regime = pdata.get("regime", "—")
+            c0 = (ceil0.get(ceil_map.get(pair_name, "")) or {}).get("mknn@400")
+            c0s = _pct(c0.get("raw")) if c0 else "—"
             for arm_name, arm in (pdata.get("arms") or {}).items():
                 vs_a = arm.get("docked_q_vs_native_A") or {}
                 vs_b = arm.get("docked_q_vs_docked_B") or {}
@@ -227,7 +282,7 @@ def gen_p1(out_root: Path = OUT_ROOT) -> str:
                 lines.append(
                     f"| `{pair_name}` | `{regime}` | `{arm_name}` "
                     f"| {_fmt_ci_pct(a_tr.get('k15'))} | {_fmt_ci_pct(a_tr.get('k400'))} "
-                    f"| {_fmt_ci_pct(b_tr.get('k400'))} | {_fmt_ci_pct(bd_tr.get('k400'))} |"
+                    f"| {_fmt_ci_pct(b_tr.get('k400'))} | {_fmt_ci_pct(bd_tr.get('k400'))} | {c0s} |"
                 )
 
         # PCA-r rank curve vs single-encoder truncation baselines (unconfounded 256-d knee)
@@ -326,13 +381,38 @@ def gen_p1(out_root: Path = OUT_ROOT) -> str:
                 )
         if s2.get("decision_rules"):
             dr = s2["decision_rules"]
+            thr1 = float(s2["settings_used"]["p1"]["rule1_max_b400_gap_pts"])
+            thr2 = float(s2["settings_used"]["p1"]["rule2_max_pca256_extra_loss_pts"])
             lines.append("")
-            lines.append(
-                f"**P1 Rules 1 & 2:** Winner = `{s2.get('stage2_winner')}` | "
-                f"Rule 1 (beats/matches `direct-to-pos` within 1.0 pt `B400`): `{dr.get('rule1_pass')}` "
-                f"(`{dr.get('rule1_per_pair')}`) | "
-                f"Rule 2 (`PCA-256` extra docking loss <= 3.0 pts): `{dr.get('rule2_pass')}`"
-            )
+            lines.append(f"#### P1 Rule 1 — `{dr.get('rule1_arm')}` vs `direct-to-pos` (matched anchors), map-level `B@400` gap in pts (pass iff both gaps <= {thr1:.1f})")
+            lines.append("")
+            lines.append("| Pair | Arm | `direct-to-pos` | Gap `A`-truth | Gap `B`-truth | Pass | Gap vs other `direct-to-pos` (A / B) |")
+            lines.append("| --- | --- | --- | ---: | ---: | :---: | --- |")
+            for pname, row in (dr.get("rule1_detail") or {}).items():
+                for arm in [dr.get("rule1_arm"), "ctrl-random-rot", "ctrl-shuffled-pair"]:
+                    r = row.get(arm) or {}
+                    other = "; ".join(f"`{k}`: {v['gap_A_pts']:+.2f} / {v['gap_B_pts']:+.2f}" for k, v in (r.get("gap_vs_other_d2p") or {}).items())
+                    lines.append(
+                        f"| `{pname}` | `{arm}` | `{row.get('d2p_matched')}` | {r.get('gap_A_pts', float('nan')):+.2f} "
+                        f"| {r.get('gap_B_pts', float('nan')):+.2f} | `{r.get('pass')}` | {other or '—'} |"
+                    )
+            lines.append("")
+            lines.append(f"**Rule 1 overall (all pairs):** `{dr.get('rule1_pass')}` | controls fail Rule 1: `{dr.get('rule1_controls_fail')}`")
+            lines.append("")
+            lines.append(f"#### P1 Rule 2 — docking-specific extra loss at rank 256, exact-search `B@400` pts (pass iff A- and B-truth both <= {thr2:.1f})")
+            lines.append("")
+            lines.append("| Pair | Truth | Full-width | PCA-256 | Total drop | Single-encoder trunc loss | Extra loss | `ctrl-random-rot` full-width | Pass |")
+            lines.append("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |")
+            for pname, row in (dr.get("rule2_per_pair") or {}).items():
+                for truth in ("A_truth", "B_truth"):
+                    r = row[truth]
+                    lines.append(
+                        f"| `{pname}` | {truth[0]} | {r['full_width_b400_pts']:.2f} | {r['pca256_b400_pts']:.2f} | {r['total_pca256_drop_pts']:+.2f} "
+                        f"| {r['single_encoder_trunc_loss_pts']:.2f} | {r['docking_specific_extra_loss_pts']:+.2f} "
+                        f"| {row['ctrl_random_rot_full_width_b400_pts'][truth]:.2f} | `{row['pass']}` |"
+                    )
+            lines.append("")
+            lines.append(f"**Rule 2 overall (all pairs):** `{dr.get('rule2_pass')}` | Stage-2 winner: `{s2.get('stage2_winner')}` (top-3 evaluated: `{s2.get('top3_evaluated')}`)")
 
     if s3 is not None:
         lines.append("")
@@ -374,20 +454,43 @@ def gen_p2(out_root: Path = OUT_ROOT) -> str:
 
     # P2.1 Scale curves
     if p2_nb is not None and p2_nb.get("pairs"):
-        lines.append("### P2.1 Neighbor Overlap Across Scale N (Proportional-`k` Headline + Fixed-`k` + CKA)")
+        lines.append("### P2.1 Neighbor Overlap Across Scale N (headlines `k = N/100` and `k = 0.1% N`; fixed `k` secondary; analytic null `k/(N-1)`)")
         lines.append("")
-        lines.append("| Pair | Regime | N | Prop `k` (`0.1%`) | `mKNN@0.1%` (raw / cal %) | `mKNN@15` (raw / cal %) | `mKNN@100` (raw / cal %) | Linear CKA (raw / cal, `<=100K`) |")
-        lines.append("| --- | --- | ---: | ---: | :---: | :---: | :---: | :---: |")
+        lines.append("Cells are raw / chance-calibrated %, with the 95% query-bootstrap interval of the raw value. CKA is linear CKA raw / permutation-calibrated on at most 100K rows.")
+        lines.append("")
+        lines.append("| Pair | Type | N | `k` 1% | `mKNN@1%` | `k` 0.1% | `mKNN@0.1%` | `mKNN@10` | `mKNN@15` | `mKNN@100` | Linear CKA |")
+        lines.append("| --- | --- | ---: | ---: | :---: | ---: | :---: | :---: | :---: | :---: | :---: |")
+
+        def _mk(d: dict[str, Any] | None) -> str:
+            if not d:
+                return "—"
+            ci = d.get("raw_ci")
+            base = f"{100*float(d['raw']):.2f} / {100*float(d['calibrated']):.2f}"
+            return base + (f" [{100*float(ci[0]):.2f}, {100*float(ci[1]):.2f}]" if ci else "")
+
+        perm_lines: list[str] = []
         for pid, pdata in p2_nb["pairs"].items():
-            tag = "single-model" if pdata.get("single_model_comparator") else pdata.get("category", "separate")
+            tag = "single-model comparator" if pdata.get("single_model_comparator") else pdata.get("category", "separate")
             for r in pdata.get("curve") or []:
                 fk = r.get("fixed_k_mknn") or {}
                 lines.append(
-                    f"| `{pid}` | `{tag}` | {int(r['N']):,} | {int(r['k_proportional'])} "
-                    f"| {_fmt_cal(r.get('headline_proportional_mknn'))} "
-                    f"| {_fmt_cal(fk.get('15'))} | {_fmt_cal(fk.get('100'))} "
+                    f"| `{pid}` | `{tag}` | {int(r['N']):,} | {r.get('k_proportional_1pct') if r.get('k_proportional_1pct') is not None else '—'} "
+                    f"| {_mk(r.get('headline_proportional_1pct_mknn'))} | {int(r['k_proportional_01pct'])} | {_mk(r.get('headline_proportional_01pct_mknn'))} "
+                    f"| {_mk(fk.get('10'))} | {_mk(fk.get('15'))} | {_mk(fk.get('100'))} "
                     f"| {_fmt_cal(r.get('cka_linear'), dec=3, as_pct=False)} |"
                 )
+                pc = (fk.get("10") or {}).get("perm_check_at_1k")
+                if pc:
+                    perm_lines.append(
+                        f"| `{pid}` | {pc['n_perm']} | {100*pc['perm_null_mean']:.4f} | {100*pc['analytic_null']:.4f} | {100*pc['perm_null_se']:.4f} | `{pc['agrees_within_3se']}` |"
+                    )
+        if perm_lines:
+            lines.append("")
+            lines.append("#### P2.1b Analytic-null check at N=1,000, k=10 (row-permutation null vs `k/(N-1)`, %)")
+            lines.append("")
+            lines.append("| Pair | Permutations | Permutation null mean | Analytic `k/(N-1)` | SE | Agree within 3 SE |")
+            lines.append("| --- | ---: | ---: | ---: | ---: | :---: |")
+            lines.extend(perm_lines)
     elif p2_legacy is not None and p2_legacy.get("scale_curves"):
         lines.append("### P2.1 Neighbor Overlap Across Scale N (Proportional-`k` Headline + Fixed-`k`)")
         lines.append("")
@@ -444,15 +547,16 @@ def gen_p2(out_root: Path = OUT_ROOT) -> str:
         lines.append("")
         lines.append("### P2.3 $H_0$ Merge-Hierarchy & Shared-Node Laplacian Spectral Bands (4,096 Shared Rows)")
         lines.append("")
-        lines.append("| Pair | $H_0$ Cophenetic Spearman (raw / cal) | MST Edge Overlap (raw / cal %) | Spectral Dist | Band `1..8` Diag | Band `9..16` | Band `17..32` | Band `33..64` |")
+        lines.append("Both $H_0$ readings are reported side by side; neither is primary (plan v2 S3). Cells: raw / permutation-calibrated (p).")
+        lines.append("")
+        lines.append("| Pair | $H_0$ MST edge overlap (%) | $H_0$ merge-hierarchy cophenetic Spearman | Spectral dist | Band `1..8` diag dom. | `9..16` | `17..32` | `33..64` |")
         lines.append("| --- | :---: | :---: | ---: | ---: | ---: | ---: | ---: |")
         for pid, td in p2_tp["pairs"].items():
-            h0 = td.get("h0_merge_and_mst") or {}
             sp = td.get("laplacian_functional_map") or {}
             bands = sp.get("bands") or {}
             lines.append(
-                f"| `{pid}` | {_fmt_cal(h0.get('cophenetic_spearman'), dec=3, as_pct=False)} "
-                f"| {_fmt_cal(h0.get('mst_edge_overlap'), dec=2, as_pct=True)} "
+                f"| `{pid}` | {_fmt_cal(td.get('h0_mst_edge_overlap'), dec=2, as_pct=True)} "
+                f"| {_fmt_cal(td.get('h0_merge_hierarchy_cophenetic'), dec=3, as_pct=False)} "
                 f"| {_fmt_f(sp.get('spectral_distance'), 4)} "
                 f"| {_fmt_f((bands.get('1..8') or {}).get('diag_dominance'), 3)} "
                 f"| {_fmt_f((bands.get('9..16') or {}).get('diag_dominance'), 3)} "
@@ -523,94 +627,84 @@ def gen_p3(out_root: Path = OUT_ROOT) -> str:
                         f"| {_fmt_f(r.get('rho'), 4)} [{_fmt_f(r.get('ci_low'), 4)}, {_fmt_f(r.get('ci_high'), 4)}] | — |"
                     )
 
-    # P3a
+    # P3a (v2 schema: one block per arm)
     if p3a is not None:
-        lines.append("")
-        lines.append("### P3a — Sparse SAE vs Centered Dense Alignment on 120-Token Chunks (`MiniLM-49K <-> Jina-98K`, Decision Test)")
-        lines.append("")
-        k_prop = str(p3a.get("k_proportional_01pct", 84))
-        lines.append(f"| Representation | `mKNN@15` (raw / cal %) | `mKNN@100` (raw / cal %) | `mKNN@0.1%` (`k={k_prop}`, raw / cal %) | `Δ cal mKNN@15` vs `x_cent` (95% Paired CI, pts) | Stage-1 Dock `15` (`Jina`/`MiniLM` %) |")
-        lines.append("| --- | :---: | :---: | :---: | :---: | :---: |")
-        pdiffs = p3a.get("paired_bootstrap_diffs_vs_x_cent") or {}
-        for rep_name, rd in (p3a.get("representations") or {}).items():
-            mk = rd.get("mknn") or {}
-            m15 = mk.get("15") if mk else rd.get("mknn_15")
-            m100 = mk.get("100") if mk else rd.get("mknn_100")
-            mprop = mk.get(k_prop) if mk else rd.get("mknn_prop")
-            diff15 = (pdiffs.get(f"{rep_name}_minus_x_cent") or {}).get("15") or rd.get("delta_vs_x_cent_15")
-            dk15 = (rd.get("docking_minilm_to_jina") or {}).get("15")
-            dk_s = f"{_pct(dk15.get('vs_jina_truth'))} / {_pct(dk15.get('vs_minilm_truth'))}" if dk15 else "—"
+        k_prop = str(p3a.get("k_proportional_01pct"))
+        thr = float(p3a["settings_used"]["p3a"]["rule_min_lift_pts"])
+        for arm_key, arm in (p3a.get("arms") or {}).items():
+            ev = arm.get("eval_full_84k") or {}
+            reps = ev.get("representations") or {}
+            pdiffs = ev.get("paired_bootstrap_diffs_vs_x_cent") or {}
+            lines.append("")
+            lines.append(f"### P3a — `{arm_key}`: MiniLM vs Jina agreement on the 84K test pool (4,096 queries; raw / analytic-calibrated %)")
+            lines.append("")
+            lines.append(f"| Representation | `mKNN@15` | `mKNN@100` | `mKNN@{k_prop}` (0.1%) | cal `mKNN@15` minus `x_cent` (pts, 95% paired CI) | Procrustes MiniLM->Jina `@15` (vs Jina / vs MiniLM truth %) |")
+            lines.append("| --- | :---: | :---: | :---: | :---: | :---: |")
+            for rep_name, rd in reps.items():
+                mk = rd.get("mknn") or {}
+                d15 = (pdiffs.get(f"{rep_name}_minus_x_cent") or {}).get("15")
+                d_s = f"{100*d15['diff_mean']:+.2f} [{100*d15['ci_low']:+.2f}, {100*d15['ci_high']:+.2f}]" if d15 else "—"
+                dk = (rd.get("docking_minilm_to_jina") or {}).get("15")
+                dk_s = f"{_pct(dk.get('vs_jina_truth'))} / {_pct(dk.get('vs_minilm_truth'))}" if dk else "—"
+                lines.append(f"| `{rep_name}` | {_fmt_cal(mk.get('15'))} | {_fmt_cal(mk.get('100'))} | {_fmt_cal(mk.get(k_prop))} | {d_s} | {dk_s} |")
+            sub = arm.get("eval_0318_subsamples_1k") or {}
+            if sub:
+                lines.append("")
+                lines.append(f"`0318`-style {sub.get('n_reps')} x N={sub.get('n_subsample')} subsamples, `mKNN@{sub.get('k')}` (%, mean over subsamples with bootstrap CI over subsamples):")
+                lines.append("")
+                lines.append("| Representation | raw mean [CI] | calibrated mean [CI] | calibrated minus `x_cent` (pts) [CI] |")
+                lines.append("| --- | :---: | :---: | :---: |")
+                pdx = sub.get("paired_diff_vs_x_cent_across_reps") or {}
+                for rep_name, sd in (sub.get("representations") or {}).items():
+                    dd = pdx.get(f"{rep_name}_minus_x_cent")
+                    dd_s = f"{100*dd['diff_mean']:+.2f} [{100*dd['ci_low']:+.2f}, {100*dd['ci_high']:+.2f}]" if dd else "—"
+                    rc, cc2 = sd.get("raw_ci") or [0, 0], sd.get("calibrated_ci") or [0, 0]
+                    lines.append(f"| `{rep_name}` | {_pct(sd.get('raw_mean'))} [{_pct(rc[0])}, {_pct(rc[1])}] | {_pct(sd.get('calibrated_mean'))} [{_pct(cc2[0])}, {_pct(cc2[1])}] | {dd_s} |")
+            dec = arm.get("decision_84k") or {}
+            fvu = arm.get("sae_test_fvu") or {}
+            ctrl = (dec.get("controls") or {})
+            cc = ctrl.get("ctrl_shuffled_pair_a_sae_cos_minus_x_cent_k15") or {}
+            info = arm.get("sae_info") or {}
+            lines.append("")
             lines.append(
-                f"| `{rep_name}` | {_fmt_cal(m15)} | {_fmt_cal(m100)} "
-                f"| {_fmt_cal(mprop)} | {_fmt_ci_pct(diff15)} | {dk_s} |"
+                f"**Decision (`a_sae_cos` beats `x_cent` on cal `mKNN@15` by >= {thr:.1f} pt with paired 95% CI above 0):** `{dec.get('passes_p3a_decision_rule')}`"
+                f" | SAE test FVU MiniLM `{_fmt_f(fvu.get('minilm'), 4)}`, Jina `{_fmt_f(fvu.get('jina'), 4)}`"
+                + (f" | shuffled-pair control diff `{100*cc['diff_mean']:+.2f}` pts [{100*cc['ci_low']:+.2f}, {100*cc['ci_high']:+.2f}], control passes rule: `{ctrl.get('ctrl_shuffled_pair_passes_rule')}`" if cc else "")
             )
-        dec = p3a.get("decision") or {}
-        pass_flag = dec.get("passes_p3a_decision_rule", p3a.get("decision_pass"))
-        fvu = p3a.get("sae_test_fvu") or {}
-        fc = p3a.get("cross_model_feature_correlation") or {}
-        sub = p3a.get("singular_subspace_overlap") or {}
-        lines.append("")
-        lines.append(
-            f"**P3a Decision Rule (`>= +1.0 pt` above `x_cent` and above 95% paired CI):** `{pass_flag}`"
-            + (
-                f" | **SAE test FVU:** MiniLM-49K=`{_fmt_f(fvu.get('minilm_49k'), 4)}`, Jina-98K=`{_fmt_f(fvu.get('jina_98k'), 4)}`"
-                if fvu else ""
-            )
-            + (
-                f" | **MiniLM->Jina feature max r median (null):** `{_fmt_f(fc.get('a_to_b_max_r_median'), 3)}` (`{_fmt_f(fc.get('null_a_to_b_max_r_median'), 3)}`)"
-                if fc else ""
-            )
-        )
-        if sub:
-            sae_ov = (sub.get("a_sae_cos") or {}).get("overlap_by_r") or {}
-            den_ov = (sub.get("x_cent_dense") or {}).get("overlap_by_r") or {}
-            if sae_ov or den_ov:
-                lines.append("")
-                lines.append("#### P3a — Top-`r` Left Singular Subspace Overlap (`84K` Test Split)")
-                lines.append("")
-                lines.append("| Rank `r` | `a_sae_cos` Overlap | `x_cent` Dense Overlap |")
-                lines.append("| ---: | ---: | ---: |")
-                for rk in sorted(set(sae_ov.keys()) | set(den_ov.keys()), key=lambda x: int(x)):
-                    lines.append(f"| {int(rk)} | {_fmt_f(sae_ov.get(rk), 4)} | {_fmt_f(den_ov.get(rk), 4)} |")
+            if arm_key.startswith("matched"):
+                for enc in ("minilm_16k", "jina_16k"):
+                    ti = info.get(enc) or {}
+                    if ti:
+                        lines.append(f"- matched SAE `{enc}`: val FVU `{_fmt_f(ti.get('val_fvu'), 4)}`, dead-feature fraction `{_fmt_f(ti.get('val_dead_feature_frac'), 4)}`, epochs `{ti.get('epochs')}`")
 
-    # P3c
+    # P3c (v2 schema: dev beside devtest)
     if p3c is not None:
         lines.append("")
-        lines.append("### P3c — FLORES-200 Parallel-Sentence Alignment (`dev` -> `devtest`, Causal) & FineWeb2 Check (Descriptive)")
+        lines.append("### P3c — FLORES-200 parallel sentences, 20 languages <-> `eng_Latn` (fit on `dev`, scored on `dev` and `devtest`; Measurement)")
         lines.append("")
         causal = p3c.get("causal_parallel_flores200") or {}
-        agg = causal.get("aggregate_20_langs") or {}
+        agg = causal.get("aggregate_20_langs_dev_and_devtest") or {}
         pooled = causal.get("pooled_21_langs_same_lang_15nn") or {}
+        lines.append("| Arm | `R@1` dev | `R@1` devtest | `R@10` dev | `R@10` devtest | cal `mKNN@15` dev | cal `mKNN@15` devtest | dev - devtest `R@1` gap (pts) | Pooled 21-lang same-language 15-NN share, devtest (%) |")
+        lines.append("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+        for arm, ad in agg.items():
+            dv, dt = ad.get("dev") or {}, ad.get("devtest") or {}
+            lines.append(
+                f"| `{arm}` | {_pct(dv.get('mean_recall_at_1_sym'))} | {_pct(dt.get('mean_recall_at_1_sym'))} "
+                f"| {_pct(dv.get('mean_recall_at_10_sym'))} | {_pct(dt.get('mean_recall_at_10_sym'))} "
+                f"| {_pct(dv.get('mean_mknn_at_15_cal'))} | {_pct(dt.get('mean_mknn_at_15_cal'))} "
+                f"| {100*float(ad.get('mean_overfit_gap_r1', float('nan'))):+.2f} | {_pct((pooled.get(arm) or {}).get('same_lang_15nn_share_parallel_21langs'))} |"
+            )
         fw2 = p3c.get("descriptive_fineweb2_chunk_map") or {}
-        if agg:
-            lines.append("| FLORES-200 Condition (`20 langs <-> eng_Latn`) | Mean `Recall@1` (sym %) | Mean `Recall@10` (sym %) | `mKNN@15` (raw / cal %) | Pooled 21-Lang Same-Lang `15-NN` (%) |")
-            lines.append("| --- | ---: | ---: | :---: | ---: |")
-            for cond, cd in agg.items():
-                p_share = (pooled.get(cond) or {}).get("same_lang_15nn_share_parallel_21langs")
-                lines.append(
-                    f"| `{cond}` | {_pct(cd.get('mean_recall_at_1_sym'))}% | {_pct(cd.get('mean_recall_at_10_sym'))}% "
-                    f"| {_pct(cd.get('mean_mknn_at_15_raw'))} / {_pct(cd.get('mean_mknn_at_15_cal'))} "
-                    f"| {_pct(p_share)}% |"
-                )
         if fw2.get("conditions"):
             lines.append("")
-            lines.append("#### P3c — Descriptive FineWeb2 20-Language Chunk-Map Check (Non-Causal — Topic + Length Confounded)")
+            lines.append(f"#### P3c — FineWeb2 chunk map, same-language 15-NN share (descriptive, non-causal: topic mix and length differ by language; {fw2.get('n_per_language')} chunks/language)")
             lines.append("")
-            lines.append("| Condition | Overall Same-Lang `15-NN` Share (%) | 95% Bootstrap CI (%) |")
+            lines.append("| Condition | Same-language 15-NN share (%) | 95% bootstrap CI (%) |")
             lines.append("| --- | ---: | :---: |")
             for cname, cd in fw2["conditions"].items():
                 ci = cd.get("overall_ci") or [None, None]
-                lines.append(
-                    f"| `{cname}` | {_pct(cd.get('overall_same_lang_15nn_share'))}% | [{_pct(ci[0])}, {_pct(ci[1])}] |"
-                )
-        elif p3c.get("conditions"):
-            lines.append("| Condition | FLORES Mean `Recall@1` | FLORES Mean `Recall@10` | FLORES `mKNN@15` | FineWeb2 Same-Lang `15-NN` Share (Descriptive) |")
-            lines.append("| --- | ---: | ---: | ---: | ---: |")
-            for cond, cd in p3c["conditions"].items():
-                lines.append(
-                    f"| `{cond}` | {_pct(cd.get('recall_at_1'))}% | {_pct(cd.get('recall_at_10'))}% "
-                    f"| {_pct(cd.get('mknn_15'))}% | {_pct(cd.get('fw2_same_lang_15nn'))}% |"
-                )
+                lines.append(f"| `{cname}` | {_pct(cd.get('overall_same_lang_15nn_share'))} | [{_pct(ci[0])}, {_pct(ci[1])}] |")
 
     return "\n".join(lines)
 
@@ -666,25 +760,26 @@ def gen_p5_pre(out_root: Path = OUT_ROOT) -> str:
                 )
 
         gate = p5.get("gate") or {}
-        conds = gate.get("conditions") or {}
-        c1 = conds.get("condition_1_no_released_checkpoint_closes_question") or {}
-        c2 = conds.get("condition_2_scaling_law_exceeds_cached_encoders") or {}
-        c3 = conds.get("condition_3_linear_upper_bound_ambient_opp_mod_k15_ge_10pct_at_100k") or {}
         lines.append("")
         lines.append(
-            f"**P5-pre 3-Condition Follow-On JEPA Training Gate:** "
-            f"`verdict = {gate.get('verdict')}` | `recommend_20h_jepa_training = {gate.get('recommend_20h_jepa_training')}`"
+            f"**P5-pre map trigger (any of `{gate.get('trigger_arms_eligible')}` above {100*float(gate.get('threshold', 0)):.1f}% ambient opposite-modality share at k=15, N=100K):** "
+            f"maps triggered `{gate.get('maps_triggered')}` (arms `{gate.get('maps_triggered_arms')}`; reason `{gate.get('maps_skipped_reason')}`). "
+            f"Best linear arm `{gate.get('best_linear_arm')}` at {_pct(gate.get('best_linear_opp_mod_share_k15'))}%. "
+            f"Shuffled control {_pct(gate.get('control_shuffled_opp_mod_share_k15'))}% (fails trigger: `{gate.get('control_fails_trigger')}`)."
         )
-        lines.append(
-            f"- **Condition 1 (no released `prh-proof` checkpoint closes question):** `{c1.get('passed')}` (`checkpoint_released={c1.get('checkpoint_released')}`)"
-        )
-        lines.append(
-            f"- **Condition 2 (`prh-proof` ~1M scaling law exceeds cached encoders):** `{c2.get('passed')}`"
-        )
-        lines.append(
-            f"- **Condition 3 (best separate-encoder linear opp-mod `k=15` at 100K ambient `>= 10.0%`):** `{c3.get('passed')}` "
-            f"(best arm = `{c3.get('best_linear_arm')}` at `{_pct(c3.get('best_opp_mod_share_k15'))}%`)"
-        )
+        gw = (p5.get("prh_proof_groundwork_computed") or {}).get("summary") or {}
+        if gw:
+            bs, ba, bl = gw.get("best_good_view_at_le_21p6m_samples") or {}, gw.get("best_good_view_any_samples") or {}, gw.get("best_reference_llm_wit1024") or {}
+            lines.append("")
+            lines.append("#### P5-pre item 1 — `prh-proof` reading (computed from `paper/runs.csv` and `paper/data/*.csv`; WIT-1024 mutual 10-NN vs DINOv2, N=1,024)")
+            lines.append("")
+            lines.append("| Quantity | Model | Samples | WIT-1024 `mKNN@10` |")
+            lines.append("| --- | --- | ---: | ---: |")
+            lines.append(f"| Best good-view text JEPA with <= 21.6M samples | {bs.get('model')} | {bs.get('samples', 0):,.0f} | {_fmt_f(bs.get('wit1024_mknn10'), 4)} |")
+            lines.append(f"| Best good-view text JEPA, any budget | {ba.get('model')} | {ba.get('samples', 0):,.0f} | {_fmt_f(ba.get('wit1024_mknn10'), 4)} |")
+            lines.append(f"| Best reference LLM | {bl.get('model')} | — | {_fmt_f(bl.get('wit1024_mknn10'), 4)} |")
+            lines.append("")
+            lines.append(f"Runs registry: {gw.get('n_runs')} rows, by state `{gw.get('runs_by_state')}`. Reference LLMs above the best <= 21.6M-sample good-view model: {gw.get('n_reference_llms_above_best_good_view_le_21p6m')} of {gw.get('n_reference_llms_wit1024')}.")
     else:
         # Legacy flat schema fallback
         lines.append("| Arm | N Pairs | Ambient Opp-Mod `k=15` | Ambient Opp-Mod `k=100` | Map Opp-Mod `k=15` | Median Matched Rank (Ambient / Map) | 3D Modality AUC | Within-Image `B@15` |")
@@ -733,19 +828,25 @@ def gen_report(out_root: Path = OUT_ROOT) -> str:
     ledger_path = out_root / "ledger.jsonl"
     if ledger_path.exists():
         rows = [json.loads(line) for line in ledger_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-        tot_gpu = sum(float(r.get("gpu_h", 0.0)) for r in rows)
-        tot_cpu = sum(float(r.get("cpu_core_h", 0.0)) for r in rows)
-        max_vram = max((float(r.get("peak_vram_gb", 0.0)) for r in rows), default=0.0)
-        tot_disk = sum(float(r.get("disk_gib", 0.0)) for r in rows)
+        from experiments.plato_20261126.plato_settings import gpu_budget_used_h
+        import subprocess as _sp
+        tot_gpu = gpu_budget_used_h(ledger_path)
+        # CPU: systemd unit CPUUsage rows + takeover corrections (pre-takeover P0 rows recorded 0 CPU)
+        tot_cpu = sum(float(r.get("cpu_core_h", 0.0)) for r in rows if r.get("accounting") in ("cpu_unit", "legacy_correction"))
+        max_vram = max((float(r.get("peak_vram_gb", 0.0)) for r in rows if r.get("accounting") == "lease"), default=0.0)
+        du = _sp.run(["du", "-sb", str(out_root)], capture_output=True, text=True, check=True).stdout.split()[0]
+        tot_disk = int(du) / (1024 ** 3)
         lim = settings["limits"]
-        lines.append("## Resource Accounting (from `ledger.jsonl`)")
+        lines.append("## Resource Accounting")
+        lines.append("")
+        lines.append("GPU = wall time GPU leases were held (lease rows after the takeover cutover, step rows before it; occupancy, not utilisation). CPU = systemd `CPUUsageNSec` per unit plus takeover corrections; P0 recorded no CPU. Disk = live `du` of the campaign directory. Peak VRAM = in-process torch peak per lease (subprocess VRAM, e.g. cuML and the e-means worker, not counted).")
         lines.append("")
         lines.append("| Resource | Used | Ceiling | Status |")
         lines.append("| --- | ---: | ---: | :---: |")
         lines.append(f"| GPU stage-hours | {tot_gpu:.3f} h | {lim['gpu_stage_hours_max']:.1f} h | `{'OK' if tot_gpu <= lim['gpu_stage_hours_max'] else 'OVER'}` |")
         lines.append(f"| CPU core-hours | {tot_cpu:.3f} h | {lim['cpu_core_hours_max']:.1f} h | `{'OK' if tot_cpu <= lim['cpu_core_hours_max'] else 'OVER'}` |")
-        lines.append(f"| Peak VRAM | {max_vram:.2f} GiB | {lim['vram_cap_gib']} GiB | `{'OK' if max_vram <= lim['vram_cap_gib'] else 'OVER'}` |")
-        lines.append(f"| Disk written | {tot_disk:.3f} GiB | {lim['disk_new_gib_max']:.1f} GiB | `{'OK' if tot_disk <= lim['disk_new_gib_max'] else 'OVER'}` |")
+        lines.append(f"| Peak VRAM (in-process) | {max_vram:.2f} GiB | {lim['vram_cap_gib']} GiB | `{'OK' if max_vram <= lim['vram_cap_gib'] else 'OVER'}` |")
+        lines.append(f"| Campaign directory size | {tot_disk:.3f} GiB | {lim['disk_new_gib_max']:.1f} GiB | `{'OK' if tot_disk <= lim['disk_new_gib_max'] else 'OVER'}` |")
 
     return "\n".join(lines)
 
@@ -755,15 +856,19 @@ def main() -> int:
     ap.add_argument(
         "--section",
         required=True,
-        choices=["p0", "p1", "p2", "p3", "p5_pre", "report", "all"],
+        choices=["p0", "p1", "p1_summary", "p2", "p2_summary", "p3", "p3_summary", "p5_pre", "p5_summary", "report", "all"],
     )
     ap.add_argument("--out-root", type=Path, default=OUT_ROOT)
     ap.add_argument("--write", type=Path, default=None, help="Optional output markdown file path")
+    ap.add_argument("--inject", type=Path, default=None,
+                    help="Replace the text between '<!-- BEGIN PLATO_TABLES <TAG> -->' and '<!-- END PLATO_TABLES <TAG> -->' in this page")
+    ap.add_argument("--tag", default=None, help="Marker tag for --inject (default: section upper-cased)")
     args = ap.parse_args()
 
     dispatch = {
         "p0": gen_p0,
         "p1": gen_p1,
+        "p1_summary": gen_p1_summary,
         "p2": gen_p2,
         "p3": gen_p3,
         "p5_pre": gen_p5_pre,
@@ -771,6 +876,15 @@ def main() -> int:
         "all": gen_report,
     }
     md = dispatch[args.section](args.out_root)
+    if args.inject is not None:
+        tag = args.tag or args.section.upper()
+        b, e = f"<!-- BEGIN PLATO_TABLES {tag} -->", f"<!-- END PLATO_TABLES {tag} -->"
+        page = args.inject.read_text(encoding="utf-8")
+        if page.count(b) != 1 or page.count(e) != 1:
+            raise SystemExit(f"{args.inject}: needs exactly one {b} and one {e}")
+        i, j = page.index(b) + len(b), page.index(e)
+        args.inject.write_text(page[:i] + "\n" + md + "\n" + page[j:], encoding="utf-8")
+        return 0
     if args.write is not None:
         args.write.parent.mkdir(parents=True, exist_ok=True)
         args.write.write_text(md + "\n", encoding="utf-8")
