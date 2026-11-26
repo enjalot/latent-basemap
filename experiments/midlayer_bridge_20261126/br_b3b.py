@@ -34,7 +34,7 @@ EXPECTED = {
     "b3.b3b.rule.absolute_reported": {"opp15": 0.15, "recall10": 0.10},
     "b3.k_opp": 15, "b3.recall_ks": [1, 10, 50], "b3.n_boot": 1000, "b3.captions": ["original", "florence"],
 }
-IMG_BS, TXT_BS = 48, 256
+IMG_BS, TXT_BS, TXT_TOKENS = 48, 256, 12288
 
 
 def extract(settings, mon, layers, res, sha, res_p):
@@ -74,10 +74,16 @@ def extract(settings, mon, layers, res, sha, res_p):
         else:
             col = "caption_original" if cap == "original" else "caption_florence_stripped"
             texts = mon[col].tolist()
-            lens = np.array([len(t) for t in texts])
+            lens = np.array([len(x) for x in vx.tok([vx._text_template(t)[0] for t in texts])["input_ids"]])
             order = np.argsort(-lens, kind="stable")
-            for a in range(0, n, TXT_BS):
-                idx = order[a:a + TXT_BS]
+            batches, a = [], 0
+            while a < n:  # token-budget batches (a fixed batch of long captions overflowed the per-process cap)
+                bs = max(1, min(TXT_BS, TXT_TOKENS // int(lens[order[a]])))
+                batches.append(order[a:a + bs])
+                a += bs
+            res.setdefault("text_batching", {})[name] = {"max_tokens": int(lens.max()), "median_tokens": float(np.median(lens)), "batches": len(batches), "token_budget": TXT_TOKENS}
+            done_n = 0
+            for idx in batches:
                 feats = vx.texts([texts[i] for i in idx], layers)
                 if not outs:
                     for k, v in feats.items():
@@ -87,8 +93,9 @@ def extract(settings, mon, layers, res, sha, res_p):
                     if not np.isfinite(v.astype(np.float16)).all():
                         raise RuntimeError(f"HARD STOP: fp16 overflow in {name} {k}")
                     outs[k][idx] = v.astype(np.float16)
+                done_n += len(idx)
                 if time.monotonic() - last > 60:
-                    C.log(TAG, f"{name}: {a + len(idx):,}/{n:,} ({(a + len(idx)) / (time.monotonic() - t0):.0f}/s)")
+                    C.log(TAG, f"{name}: {done_n:,}/{n:,} ({done_n / (time.monotonic() - t0):.0f}/s)")
                     last = time.monotonic()
         for k in outs:
             M.close_out(outs[k], paths[k])

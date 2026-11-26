@@ -38,9 +38,13 @@ def yes(b):
     return "yes" if b else "no"
 
 
+def _cell(c):
+    return str(c).replace("|", "\\|")
+
+
 def table(header, rows):
-    out = ["| " + " | ".join(header) + " |", "| " + " | ".join("---" for _ in header) + " |"]
-    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    out = ["| " + " | ".join(_cell(h) for h in header) + " |", "| " + " | ".join("---" for _ in header) + " |"]
+    out += ["| " + " | ".join(_cell(c) for c in r) + " |" for r in rows]
     return "\n".join(out)
 
 
@@ -316,7 +320,7 @@ def b2_sections(sha, settings):
     ctl = b2["rule"]["controls"]
     S["B2_RULE"] = (f"**Rule B2: {'MET' if out['met'] else 'MISSED'}** — " + "; ".join(f"`{pn}` {'PASS' if v['ok'] else 'MISS'} (alignment all seeds {yes(v['alignment'])}, guard all seeds {yes(v['guard'])})" for pn, v in out["pairs"].items()) +
                     f".\n\nLines: selected (val) layer pair beats the final pair (`{fin['dinov2']}` with SigLIP 2 `{fin['siglip2']}` / CLIP `{fin['clip']}`) by ≥ {settings['b2']['rule']['min_gain_pts']:g} pts Procrustes A@400 in both directions, interval above zero; guard ratio ≥ {settings['b2']['rule']['guard_ratio_min']:g} for every listed reference.\n\n" +
-                    table(["Pair", "Seed", "Selected (A|B)", "Gain vs final, pts [95% CI]", "Alignment", "Guard ratios", "Guard", "Seed outcome"], rows) +
+                    table(["Pair", "Seed", "Selected (A, B)", "Gain vs final, pts [95% CI]", "Alignment", "Guard ratios", "Guard", "Seed outcome"], rows) +
                     "\n\nControls: " + "; ".join(f"`{pn}` shuffled pairing fails every seed: {yes(c['shuffled']['fails_every_seed'])}, final pair as candidate fails every seed: {yes(c['final_as_candidate']['fails_every_seed'])}" for pn, c in ctl.items()))
     lrows = []
     for k in b2["seeds"][seeds[0]]["spaces"]:
@@ -344,7 +348,7 @@ def b2_sections(sha, settings):
             grows.append([f"`{pn}`", f"`{combo}`", ", ".join(tags), pts(np.mean([x["val"]["min_A400"] for x in g])), pts(np.mean([x["test"]["min_A400"] for x in g])),
                           pts(np.mean([x["test"]["ab"]["A15"] for x in g])), pts(np.mean([x["mknn_test"]["mknn_pct_cal"] for x in g]))])
     S["B2_GRID"] = ("Every layer combination (seed means; Procrustes, minimum over directions unless noted).\n\n" +
-                    table(["Pair", "A layer | B layer", "Tags", "Val A@400", "Test A@400", "Test A@15 (A→B)", "Test mKNN@1% cal."], grows))
+                    table(["Pair", "A layer / B layer", "Tags", "Val A@400", "Test A@400", "Test A@15 (A→B)", "Test mKNN@1% cal."], grows))
     drows = []
     for pn in b2["seeds"][seeds[0]]["pairs"]:
         for sd in seeds:
@@ -373,7 +377,7 @@ def b2r_sections(sha, settings):
     S = {"B2_READINGS": (f"Rule B2 under three readings of \"a val-selected intermediate or pre-head layer pair\": {oc}. "
                          f"**Deciding reading: `{rd['deciding_reading']}` (the most conservative) → Rule B2 {'MET' if rd['met'] else 'MISSED'}.** Readings agree: {yes(rd['readings_agree'])}.\n\n"
                          "Guard column: selected layer's mKNN@1% against the reference / its model's final output against the same reference (points) = ratio.\n\n" +
-                         table(["Reading", "Pair", "Seed", "Selected (A|B)", "Gain vs final, pts [95% CI]", "Alignment", "Guard", "Guard clause", "Seed outcome"], rows))}
+                         table(["Reading", "Pair", "Seed", "Selected (A, B)", "Gain vs final, pts [95% CI]", "Alignment", "Guard", "Guard clause", "Seed outcome"], rows))}
     S["B2_DECIDES"] = f"- **Rule B2 (deciding reading `{rd['deciding_reading']}`): {'MET' if rd['met'] else 'MISSED'}**; under the freeze's own selection (`frozen`): {'MET' if rd['frozen']['outcome']['met'] else 'MISSED'}."
     return S
 
@@ -428,7 +432,7 @@ def b3_sections(sha, settings):
                 grows.append([cap, f"`{arm}`", pts(np.mean([x["test"]["opp"] for x in z])), pts(np.mean([x["test"]["r10"] for x in z])), f"{np.mean([x['matched_cos_minus_random'] for x in z]):.4f}",
                               pts(np.mean([x["opp"] for x in pr])), pts(np.mean([x["r10"] for x in pr])), f"{cone['image']['raw_test']:.3f} / {cone['image']['centred_test']:.3f}", f"{cone['text']['raw_test']:.3f} / {cone['text']['centred_test']:.3f}"])
         S["B3B_GRID"] = ("Every VLM arm (test pool, seed means, points): zero translation (per-modality fit-split centring only) and the Procrustes measurement (captions mapped into the image stream on the fit split). Matched-minus-random cosine of zero-translation pairs; cone raw / centred (seed 42).\n\n" +
-                         table(["Captions", "Layer | image pool | text pool", "Zero opp@15", "Zero R@10", "Matched − random cos", "Procrustes opp@15", "Procrustes R@10", "Cone image", "Cone text"], grows))
+                         table(["Captions", "Layer / image pool / text pool", "Zero opp@15", "Zero R@10", "Matched − random cos", "Procrustes opp@15", "Procrustes R@10", "Cone image", "Cone text"], grows))
     else:
         S["B3B_RULE"] = "- B3b not run."
         S["B3B_GRID"] = "- B3b not run."
@@ -437,7 +441,7 @@ def b3_sections(sha, settings):
         top = sorted(a["seeds"][seeds[0]][cap]["grid"].items(), key=lambda kv: -kv[1]["score"])[:12]
         for g, v in top:
             grows.append([cap, f"`{g}`", pts(v["val_opp"]), pts(v["val_r10"]), f"{v['score']:.3f}"])
-    S["B3A_GRID"] = "Top of the B3a validation grid, seed 42 (selection score = min(opp gain / 5 pts, R@10 / (2 × baseline R@10)); ≥ 1 would mean both clauses met on val).\n\n" + table(["Captions", "Text layer | image layer | map", "Val opp@15", "Val R@10", "Score"], grows)
+    S["B3A_GRID"] = "Top of the B3a validation grid, seed 42 (selection score = min(opp gain / 5 pts, R@10 / (2 × baseline R@10)); ≥ 1 would mean both clauses met on val).\n\n" + table(["Captions", "Text layer / image layer / map", "Val opp@15", "Val R@10", "Score"], grows)
     return S
 
 
@@ -556,6 +560,33 @@ def report_sections(sha, settings):
     return S
 
 
+
+def log_sections(sha, settings):
+    S = {}
+    lines = []
+    b1 = load("b1.json", sha)
+    rd = load("b2_readings.json", sha)
+    a = load("b3a.json", sha)
+    bb = load("b3b.json", sha)
+    if b1:
+        o = b1["rule"]["outcome"]
+        lines.append(f"- B1 (mid layers vs final for 120-token chunk means, three base-model pairs): **{'MET' if o['met'] else 'MISSED'}**, {o['pairs_passing']} of {len(b1['rule']['pairs'])} pairs pass (line {o['min_pairs']}); passing depths: " +
+                     "; ".join(f"`{pn}` {', '.join(p['passing_variants']) or 'none'}" for pn, p in b1["rule"]["pairs"].items()) + f". Doshi layer residual passes on any pair: {yes(any(v.startswith('doshi') for p in b1['rule']['pairs'].values() for v in p['passing_variants']))}.")
+    if rd:
+        lines.append(f"- B2 (vision mid/pre-head layers): **{'MET' if rd['met'] else 'MISSED'}** under the deciding (most conservative) reading `{rd['deciding_reading']}` (guard decides); under the freeze's own selection (DINOv2 final block re-pooled with SigLIP 2 block 19): {'MET' if rd['frozen']['outcome']['met'] else 'MISSED'}.")
+    if a:
+        r_ = a["rule"]["original"]
+        lines.append(f"- B3a (separate backbones vs `baseline-p5-linear`, human captions): **{'MET' if r_['outcome']['met'] else 'MISSED'}**; worst-seed opp-share gain {min(x['opp']['gain_pts'] for x in r_['per_seed'].values()):+.2f} pts (passes), R@10 ratio {min(x['recall']['ratio'] for x in r_['per_seed'].values()):.2f} (line 2.0).")
+    if bb and "rule" in bb:
+        r_ = bb["rule"]["original"]
+        lines.append(f"- B3b (Qwen2.5-VL-3B, zero translation): **{'MET' if r_['outcome']['met'] else 'MISSED'}**; worst-seed opp-share gain {min(bb['seeds'][sd]['original']['rule_seed']['opp']['gain_pts'] for sd in bb['seeds']):+.2f} pts, R@10 ratio {min(bb['seeds'][sd]['original']['rule_seed']['recall']['ratio'] for sd in bb['seeds']):.2f} (line 1.0).")
+    lines.append(f"- B4 (basemap consequence): {'ran' if load('b4.json', sha) else 'not run (no rule met under the deciding readings)'}.")
+    r = resources()
+    lines.append(f"- Resources: {r['gpu_h']:.2f} GPU stage-hours (limit {settings['limits']['gpu_stage_hours_max']}), {r['wait_h']:.2f} h waiting for the lease, {r['campaign_gib']:.1f} GiB outputs, {r['hf_gib']:.1f} GiB new model cache, wall {r['wall_h']:.2f} h, kernel alerts {r['kernel']}.")
+    S["LOG_SUMMARY"] = "\n".join(lines)
+    return S
+
+
 # ================================================================== fill
 def fill(page: Path, sections: dict[str, str]) -> list[str]:
     txt = page.read_text()
@@ -573,7 +604,7 @@ def fill(page: Path, sections: dict[str, str]) -> list[str]:
 def all_sections(sha, settings):
     S = {}
     S.update(b0_sections(sha, settings))
-    for mod in ("b1", "b2", "b2r", "b3", "report"):
+    for mod in ("b1", "b2", "b2r", "b3", "report", "log"):
         fn = globals().get(f"{mod}_sections")
         if fn is not None:
             try:
