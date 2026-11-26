@@ -148,6 +148,193 @@ def v1_tables() -> str:
 SECTIONS = {"V1_SUMMARY": v1_summary, "V1_TABLES": v1_tables}
 
 
+# ------------------------------------------------------------------------------------------ V2
+LENS = [("w3", "3 words"), ("w5", "5 words"), ("w10", "10 words"), ("w20", "20 words"), ("sent1", "first sentence"), ("full", "full caption")]
+
+
+def v2_summary() -> str:
+    d = load("v2/v2_results.json")
+    r = d["rule_v3"]
+    out = ["**Decision test (generated).**", "",
+           f"- **{'MET' if r['met'] else 'MISSED'}** — Rule V3 (augmented translator, 5-word prefixes, six-room share at the 150-room level >= {r['line_pts']:.0f}%, every seed): "
+           + ", ".join(f"seed {s} {v:.2f}%" for s, v in r["per_seed_aug_w5_e150_six"].items()) + ".",
+           f"- Controls: shuffled-pair translator on 5-word prefixes meets V3 `{r['control_shuffled_meets']}`; the un-augmented translator (V1's) meets V3 `{r['baseline_base_translator_meets']}`.",
+           f"- Translator stalls: augmented {len(d.get('aug_stalls') or [])}; pairs refits {sum(len(v['stalls']) for b in d['pairs'].values() for v in b['seeds'].values())}.",
+           "- Room names and pairs scaling are measurements (no line)."]
+    return "\n".join(out)
+
+
+def v2_tables() -> str:
+    d = load("v2/v2_results.json")
+    L = d["lengths_scores"]
+    out = [f"Settings hash `{d['settings_sha256'][:12]}…`. Held-out captions as in V1; shares in %, seed mean (seed range) over three translator seeds. "
+           f"Qwen3 re-embedding contract on {d['checks']['qwen3_contract']['rows']} held-out captions vs round 1's cache: min cosine {d['checks']['qwen3_contract']['min_cos']:.4f}.", "",
+           "| Text | Median words | Share = whole caption | Translator | " + " | ".join(m[1] for m in MEAS) + " | Dist 2,049 (median radii) |",
+           "| --- | ---: | ---: | --- | " + " | ".join("---" for _ in MEAS) + " | ---: |"]
+    for k, lab in LENS:
+        li = d["lengths"][k]
+        for t, tl in (("base", "V1's"), ("aug", "augmented")):
+            keys = [f"{t}-s{s}-{k}" for s in SEEDS]
+            cells = [seedagg([L[x][m]["mean"] for x in keys]) for m, _ in MEAS]
+            dist = np.mean([L[x]["l2_dist_radii"]["median"] for x in keys])
+            out.append(f"| {lab} | {li['median_words']:.0f} | {100 * li['share_whole_caption']:.1f}% | {tl} | " + " | ".join(cells) + f" | {dist:.2f} |")
+    for k in ("w5", "full"):
+        x = L[f"ctrl-shuffled-{k}"]
+        out.append(f"| {dict(LENS)[k]} | — | — | shuffled-pair control | " + " | ".join(ci(x[m]) for m, _ in MEAS) + f" | {x['l2_dist_radii']['median']:.2f} |")
+    am = d["aug"]
+    out += ["", "Augmented translator training: " + "; ".join(f"seed {s} val {100 * m['val0']:.2f} → {100 * m['val_best']:.2f} at step {m['best_step']} of {m['steps']} ({m['stopped']})" for s, m in am.items()) + "."]
+    # names
+    N = d["names"]
+    S = N["scores"]
+    cols = [("world_room", "in its world room"), ("world_six", "world room or 5 nearest"), ("e150_room", "150-room: plurality room"), ("e150_six", "150-room: six-room"), ("l2_room", "2,049-room: plurality room"), ("l2_six", "2,049-room: six-room")]
+    out += ["", f"**Room names** ({N['n_names']:,} named sub-containers of `world-monet-v1-e3dbal`; target = the named room's member rows, or the map room holding most of them (median share of members in that room: 150-room {100 * N['e150_plurality_share_median']:.1f}%, 2,049-room {100 * N['l2_plurality_share_median']:.1f}%)). Shares in % (name bootstrap CI or seed mean (range)):", "",
+            "| Translator | " + " | ".join(c[1] for c in cols) + " |", "| --- | " + " | ".join("---" for _ in cols) + " |"]
+    for t, tl in (("base", "V1's"), ("aug", "augmented")):
+        keys = [f"{t}-s{s}" for s in SEEDS]
+        out.append(f"| {tl} | " + " | ".join(seedagg([S[x][c]["mean"] for x in keys]) for c, _ in cols) + " |")
+    for t, tl in (("base", "V1's"), ("aug", "augmented")):
+        x = S[f"ctrl-shuffled-names-{t}-s42"]
+        out.append(f"| control: names shuffled across rooms ({tl}, seed 42) | " + " | ".join(ci(x[c]) for c, _ in cols) + " |")
+    out.append("| mass of the target (% of map rows, mean over names) | " + " | ".join(f"{N['mass'][c]:.3f}" for c, _ in cols) + " |")
+    # pairs
+    P = d["pairs"]
+    out += ["", "**More pairs** (held-out = the first 10,000 test pairs; training rows nested prefixes of one random order of the rest, validation rows excluded). Seed mean (range):", "",
+            "| Pairs | " + " | ".join(m[1] for m in MEAS) + " | Opp-modality share k15, N = 10K | image q / caption q | Best steps | Stopped |",
+            "| ---: | " + " | ".join("---" for _ in MEAS) + " | --- | --- | --- | --- |"]
+    for B, rec in P.items():
+        sd = rec["seeds"]
+        cells = [seedagg([sd[s]["scores"][m]["mean"] for s in SEEDS]) for m, _ in MEAS]
+        opp = seedagg([100 * sd[s]["opp15_n10k"] for s in SEEDS])
+        iq = np.mean([100 * sd[s]["opp15_img_q"] for s in SEEDS]); cq = np.mean([100 * sd[s]["opp15_cap_q"] for s in SEEDS])
+        out.append(f"| {int(B):,} | " + " | ".join(cells) + f" | {opp} | {iq:.2f} / {cq:.2f} | " + ", ".join(str(sd[s]["meta"]["best_step"]) for s in SEEDS)
+                   + " | " + ", ".join(sd[s]["meta"]["stopped"] for s in SEEDS) + " |")
+    return "\n".join(out)
+
+
+SECTIONS.update({"V2_SUMMARY": v2_summary, "V2_TABLES": v2_tables})
+
+
+# ------------------------------------------------------------------------------------------ U3
+U3_ORDER = ["qwen3_onto_jina", "nomic_onto_jina", "clip_onto_siglip2", "siglip2_onto_dino", "clip_onto_dino"]
+
+
+def u3_summary() -> str:
+    d = load("u3/u3_results.json")
+    rr = d["rules"]
+    out = ["**Decision test U3 per pair (generated). Misses first.**", ""]
+    for p in sorted([p for p in U3_ORDER if p in rr], key=lambda p: rr[p]["met"]):
+        r = rr[p]
+        best = []
+        for g, v in r["arms"].items():
+            w = min(v["per_seed"].values(), key=lambda x: (x["meets"], min(x["ratio15"], x["ratio100"])))
+            best.append(f"`{g}` ratio15 {w['ratio15']:.3f}, ratio100 {w['ratio100']:.3f}, room kept {w['room_kept150']:.3f}, median move {w['move_median']:.2f} radii"
+                        + (" (worst seed)" if len(v["per_seed"]) > 1 else ""))
+        out.append(f"- **{'MET' if r['met'] else 'MISSED'}** `{p}`" + (f" by {', '.join('`' + g + '`' for g in r['met_by'])}" if r["met"] else "") + ": " + "; ".join(best) + ".")
+    ctrl = {p: rr[p]["control_fails_quality"] for p in U3_ORDER if p in rr}
+    out.append(f"- Control (transfer with membership shuffled) fails the quality clause on every pair: `{all(ctrl.values())}` ({', '.join(f'{p}: `{v}`' for p, v in ctrl.items())}).")
+    na = {p: (any(v["quality"] for v in rr[p]["native_aligned"].values()), any(v["stability"] for v in rr[p]["native_aligned"].values())) for p in U3_ORDER if p in rr}
+    out.append("- `native-aligned` (any seed) passes quality / passes stability: " + ", ".join(f"{p}: `{q}` / `{s}`" for p, (q, s) in na.items()) + ".")
+    return "\n".join(out)
+
+
+def u3_tables() -> str:
+    d = load("u3/u3_results.json")
+    rr = d["rules"]
+    out = [f"Settings hash `{d['settings_sha256'][:12]}…`. Map score = share of the true k nearest among the k nearest in 3D, 4,096 queries; `B` = arriving encoder's truth, `A` = old encoder's truth. "
+           "Ratio = B-truth score over the best of the three native-B maps. Stability against map A: rooms are a mass-weighted 3D k-means of A's fine-centroid positions; "
+           "room kept = share of reference rows still in their room; move = row displacement in radii of its room; 5-NN kept = share of each room's five nearest rooms kept. Refit rows: one row per seed.", ""]
+    for p in [p for p in U3_ORDER if p in d and isinstance(d[p], dict) and "arms" in d[p]]:
+        res = d[p]; A = res["arms"]; nat = rr[p]["native_denominator"]
+        ti = res.get("transfer_info", {})
+        out += [f"#### `{p}` (A = `{res['A']}`, B = `{res['B']}`; {res['n_ref']:,} rows, {res['k_fine']:,} fine centroids, {ti.get('centroids_with_members', 0):,} with members)", "",
+                "| Arm | B15 | B100 | B400 | ratio 15 / 100 / 400 | A15 | A100 | Room kept (150 / 2,000) | Median move, radii (150 / 2,000) | p90 move (150) | 5-NN rooms kept (150 / 2,000) |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for arm, v in A.items():
+            b = v["B_truth"]; a = v["A_truth"]
+            rat = " / ".join(f"{b[k]['mean'] / nat[k]:.3f}" for k in ("k15", "k100", "k400"))
+            st = v.get("stability")
+            if st and not arm.startswith("native-s"):
+                s150, s2k = st["150"], st["2000"]
+                stab = (f"{s150['room_kept']:.3f} / {s2k['room_kept']:.3f} | {s150['move_median_radii']:.2f} / {s2k['move_median_radii']:.2f} | {s150['move_p90_radii']:.2f} | "
+                        f"{s150['nn5_rooms_kept']:.3f} / {s2k['nn5_rooms_kept']:.3f}")
+            else:
+                stab = "— (other frame) | — | — | —"
+            out.append(f"| `{arm}` | {b['k15']['mean']:.2f} | {b['k100']['mean']:.2f} | {b['k400']['mean']:.2f} | {rat} | {a['k15']['mean']:.2f} | {a['k100']['mean']:.2f} | {stab} |")
+        out.append("")
+    return "\n".join(out)
+
+
+SECTIONS.update({"U3_SUMMARY": u3_summary, "U3_TABLES": u3_tables})
+
+
+# ------------------------------------------------------------------------------------------ U4
+U4_ORDER = ["qwen3_to_jina", "jina_to_qwen3", "clip_to_siglip2", "siglip2_to_clip"]
+
+
+def u4_summary() -> str:
+    d = load("u4/u4_results.json")
+    out = ["**Decision test U1 (round 2's rule, unchanged) for the pairs round 2 skipped (generated). Misses first.**", ""]
+    ps = [p for p in U4_ORDER if p in d and d[p].get("done")]
+    for p in sorted(ps, key=lambda p: d[p]["rule_u1"]["met"]):
+        r = d[p]; arms = r["arms"]
+        per = [arms[f"translator-s{s}"] for s in SEEDS]
+        out.append(f"- **{'MET' if r['rule_u1']['met'] else 'MISSED'}** `{p}` (append, random half): ratio15 " + "/".join(f"{x['ratio15']:.3f}" for x in per)
+                   + "; ratio100 " + "/".join(f"{x['ratio100']:.3f}" for x in per) + "; native change15 " + "/".join(f"{x['native_change15_pts']:+.2f}" for x in per)
+                   + "; native change100 " + "/".join(f"{x['native_change100_pts']:+.2f}" for x in per) + " (per seed).")
+    out.append("- Baseline (ridge refitted on the same rows) meets U1: " + ", ".join(f"`{p}` `{d[p]['rule_u1']['baseline_ridge_meets']}`" for p in ps)
+               + "; shuffled-pair translator meets U1: " + ", ".join(f"`{p}` `{d[p]['rule_u1']['control_shuffled_meets']}`" for p in ps) + ".")
+    out.append(f"- Stalls: {sum(len(d[p].get('stalls') or []) for p in ps)}. Random half reproduced equal to round 2's manifest: " + ", ".join(f"`{p}` `{d[p]['manifest_equals_round2']}`" for p in ps) + ".")
+    return "\n".join(out)
+
+
+def u4_tables() -> str:
+    d = load("u4/u4_results.json")
+    out = [f"Settings hash `{d['settings_sha256'][:12]}…`. Map scores in points [query bootstrap CI]; native queries against the target's truth, arriving queries against the arriving encoder's truth. Ratio = arriving B over the native map's own A (round 2's U1 denominator); the ratio against the arriving encoder's own map is beside it.", ""]
+    for p in [p for p in U4_ORDER if p in d and d[p].get("done")]:
+        r = d[p]
+        nf, rb = r["native_map_full"], r["native_rebuild"]
+        out += [f"#### `{p}` ({r['n_arriving']:,} arriving of {r['n_ref']:,}; translators refitted on {r['n_pairs_refit']:,} non-arriving pairs)", "",
+                "| Arm | Native q A15 | Native q A100 | Arriving q B15 | Arriving q B100 | Ratio 15 / 100 | Native change 15 / 100 (pts) | Ratio 15 vs own map | U1 |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | :---: |",
+                f"| native map (frozen, no arrivals) | {ci(nf['k15'])} | {ci(nf['k100'])} | — | — | — | — | — | |",
+                f"| arriving encoder's own map | — | — | {ci(rb['k15'])} | {ci(rb['k100'])} | — | — | — | |"]
+        for arm, v in r["arms"].items():
+            sc = v["scores"]
+            out.append(f"| `{arm}` | {ci(sc['native_q_A']['k15'])} | {ci(sc['native_q_A']['k100'])} | {ci(sc['arriving_q_B']['k15'])} | {ci(sc['arriving_q_B']['k100'])} | "
+                       f"{v['ratio15']:.3f} / {v['ratio100']:.3f} | {v['native_change15_pts']:+.2f} / {v['native_change100_pts']:+.2f} | {v['ratio15_vs_rebuild']:.3f} | {yn(v['meets_u1'])} |")
+        tm = [r["arms"][f"translator-s{s}"]["meta"] for s in SEEDS]
+        out += ["", "Translators: " + "; ".join(f"seed {m['seed']} val {100 * m['val0']:.2f} → {100 * m['val_best']:.2f} at step {m['best_step']} of {m['steps']} ({m['stopped']})" for m in tm) + ".", ""]
+    return "\n".join(out)
+
+
+# ------------------------------------------------------------------------------------------ X1
+def x1_tables() -> str:
+    d = load("x1/x1_results.json")
+    out = [f"Settings hash `{d['settings_sha256'][:12]}…`. Round 2's Stage 1 (exact search, 4,096 queries): `A` = share of the target's true k nearest found by the docked query among the target-native pool, `B` = share of the arriving encoder's own k nearest found there, `D400` = distortion among docked gallery-only rows. Round 2's capped runs are its three full-pool seeds (read from its per-query arrays).", "",
+           "| Pair | Run | Steps (best / run / cap) | Stopped | val step 0 → best (%) | A15 | A100 | A400 | B15 | B400 | D400 |", "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for p, r in d["pairs"].items():
+        L = r["long"]; m = L["meta"]
+        out.append(f"| `{p}` | long cap, seed {m['seed']} | {m['best_step']} / {m['steps']} / {m['max_steps']} | {m['stopped']} | {100 * m['val0']:.2f} → {100 * m['val_best']:.2f} | "
+                   + " | ".join(f"{L['means'][k]:.2f}" for k in ("A15", "A100", "A400", "B15", "B400", "D400")) + " |")
+        for s, v in r["r2_capped_seeds"].items():
+            out.append(f"| `{p}` | round 2 capped, seed {s} | — | max_steps | — | " + " | ".join(f"{v[k]:.2f}" for k in ("A15", "A100", "A400", "B15", "B400", "D400")) + " |")
+        w = r["whitened"]
+        out.append(f"| `{p}` | whitened Procrustes (round 2) | — | — | — | " + " | ".join(f"{w[k]:.2f}" for k in ("A15", "A100", "A400", "B15", "B400", "D400")) + " |")
+    out += ["", "Long run minus round 2's capped run with the same seed, and minus whitened Procrustes (points, paired query bootstrap CI):", "",
+            "| Pair | vs | A15 | A100 | A400 | B15 | B400 |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for p, r in d["pairs"].items():
+        for key, lab in (("vs_r2_capped_s42", "round 2 capped (same seed)"), ("vs_whitened", "whitened Procrustes")):
+            out.append(f"| `{p}` | {lab} | " + " | ".join(f"{r['diffs'][k][key]['mean']:+.2f} [{r['diffs'][k][key]['ci_low']:+.2f}, {r['diffs'][k][key]['ci_high']:+.2f}]" for k in ("A15", "A100", "A400", "B15", "B400")) + " |")
+    out += ["", "Validation curve of the long run (val_nn15 %, every 4th evaluation):", ""]
+    for p, r in d["pairs"].items():
+        h = r["long"]["history"]
+        out.append(f"- `{p}`: " + ", ".join(f"{st}: {100 * v:.2f}" for st, v in h[::4]) + (f", {h[-1][0]}: {100 * h[-1][1]:.2f}" if (len(h) - 1) % 4 else "") + ".")
+    return "\n".join(out)
+
+
+SECTIONS.update({"U4_SUMMARY": u4_summary, "U4_TABLES": u4_tables, "X1_TABLES": x1_tables})
+
+
 def replace_block(page: Path, name: str, body: str) -> None:
     txt = page.read_text()
     b, e = f"<!-- BEGIN R3_TABLES {name} -->", f"<!-- END R3_TABLES {name} -->"
