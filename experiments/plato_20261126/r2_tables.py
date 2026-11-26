@@ -394,10 +394,73 @@ def resources() -> str:
     return "\n".join(["| Resource | Used | Limit |", "| --- | ---: | ---: |"] + [f"| {a} | {b} | {c} |" for a, b, c in rows])
 
 
+def report_decisions() -> str:
+    """Cross-step decision table for r2-report.md, misses first."""
+    rows = []  # (met: bool|None, rule, outcome, numbers, controls)
+    d1 = load("t1/t1_budgets.json")
+    for p, r in _t1_rules_rows(d1):
+        t = r["T1"]["translator"]
+        ctrl = not r["T1"]["ctrl-shuffled-translator"]["meets"] and not r["T1"]["ctrl-random-rot"]["meets"]
+        rows.append((t["meets"], f"T1 `{p}`", "MET" if t["meets"] else "MISSED",
+                     f"gain A400 {t['gain_A400_pts']['diff_mean']:+.2f} [{t['gain_A400_pts']['ci_low']:+.2f}, {t['gain_A400_pts']['ci_high']:+.2f}], worst seed {min(t['seed_gain_A400_pts']):+.2f}; own-400 {t['change_B400_pts']['diff_mean']:+.2f}",
+                     f"`{ctrl}`; baseline (ridge) fails: `{not r['T1']['baseline_ridge_rescaled (translator step 0)']['meets']}`"))
+    for p, r in _t1_rules_rows(d1):
+        t = r["T2"]["translator"]; g = t["gain_full_vs_100k_A400_pts"]
+        rows.append((t["meets"], f"T2 `{p}`", "MET" if t["meets"] else "MISSED",
+                     f"full - 100K {g['diff_mean']:+.2f} [{g['ci_low']:+.2f}, {g['ci_high']:+.2f}]; ridge {r['T2']['ridge-rescaled']['gain_full_vs_100k_A400_pts']['diff_mean']:+.2f}",
+                     f"`{not r['T2']['ctrl-shuffled-translator']['meets']}`"))
+    for pair in ("nomic_to_jina", "clip_to_dino"):
+        if not (R2 / "t2" / pair / "t2_upgrade.json").exists():
+            rows.append((None, f"U1/U2 `{pair}`", "NOT RUN", "—", "—"))
+            continue
+        d2 = load(f"t2/{pair}/t2_upgrade.json")
+        if not d2.get("complete"):
+            rows.append((None, f"U1/U2 `{pair}`", "INCOMPLETE", "—", "—"))
+            continue
+        u1 = d2["rules"]["U1"].get("append")
+        if u1:
+            per = u1["per_seed"]
+            rows.append((u1["meets"], f"U1 `{pair}` (append, random half)", "MET" if u1["meets"] else "MISSED",
+                         "ratio15 " + "/".join(f"{x['ratio15_vs_native_map']:.3f}" for x in per) + "; ratio100 " + "/".join(f"{x['ratio100_vs_native_map']:.3f}" for x in per)
+                         + "; native change15 " + "/".join(f"{x['native_change15_pts']:+.2f}" for x in per), "baseline is the rule's own arm"))
+        u2 = d2["rules"]["U2"].get("surgery-docked")
+        if u2:
+            g = u2["gain_withheld_arriving_B15_pts"]
+            r4 = d2["rules"]["U2"].get("surgery-r4")
+            rows.append((u2["meets"], f"U2 `{pair}` (surgery-docked, topical)", "MET" if u2["meets"] else "MISSED",
+                         f"gain {g['diff_mean']:+.2f} [{g['ci_low']:+.2f}, {g['ci_high']:+.2f}]; false minting {100 * u2['false_minting']:.2f}%; native {u2['native_change_A15_pts']['diff_mean']:+.2f}",
+                         f"surgery-r4 meets: `{r4['meets'] if r4 else None}`; append is the baseline"))
+        else:
+            rows.append((False, f"U2 `{pair}` (surgery-docked, topical)", "NOT TESTABLE", "no grid margin met the calibration line" , "—"))
+    d3 = load("t3/t3_rooms.json")
+    for pid, blk in d3["pairs"].items():
+        dec = blk["decision_A1"]
+        own_any = sorted({K for K, v in dec["per_K"].items() for cn, ok in v["other_candidates_meet"].items() if ok and cn.startswith("own-") and not cn.endswith("-s43")}, key=int)
+        rnd = all(not v["other_candidates_meet"].get("ctrl-random-same-sizes", False) for v in dec["per_K"].values())
+        rows.append((dec["largest_K"] is not None, f"A1 `{pid}`", f"largest K = {dec['largest_K']}" if dec["largest_K"] is not None else "MISSED (no K)",
+                     "passing K: " + ", ".join(K for K, v in dec["per_K"].items() if v["meets"]),
+                     f"random fails: `{rnd}`; own-B control fails at every K: `{not own_any}`" + (f" (own rooms meet the lines at K = {', '.join(own_any)})" if own_any else "")))
+    if (R2 / "t4" / "t4_rooms.json").exists():
+        d4 = load("t4/t4_rooms.json")
+        dm = d4["decision_macro_atlas"]
+        rows.append((None, "T4 Jina↔Qwen3 extension (measurement)", f"passing K: {dm['passing_Ks']}",
+                     "; ".join(f"K={r['K']}: AMI ratio {r['ami_ratio']:.3f}, excess {r['containment_6_B_in_A']['excess_contain_6']:.3f}" for r in d4["rooms"]),
+                     f"`{all(not r['controls']['ctrl_passes_rule'] for r in d4['rooms'])}`"))
+    if (R2 / "t5" / "t5_captions.json").exists():
+        d5 = load("t5/t5_captions.json")
+        g = d5["gate"]
+        rows.append((g["triggered"], "T5 gate (5% opp-modality at k=15, N=100K)", "TRIGGERED" if g["triggered"] else "NOT triggered (maps skipped)",
+                     f"best `{g['best_arm']}` {100 * g['best_value']:.2f}%", f"`{g['control_fails']}`; ridge baseline fails: `{g['baseline_ridge_fails']}`"))
+    order = sorted(rows, key=lambda r: (r[0] is not False, r[0] is None))
+    out = ["| Rule | Outcome | Key numbers | Controls fail |", "| --- | --- | --- | --- |"]
+    out += [f"| {r[1]} | {r[2]} | {r[3]} | {r[4]} |" for r in order]
+    return "\n".join(out)
+
+
 SECTIONS = {"T1_LOSS": t1_loss, "T1_RULES": t1_rules, "T1_STAGE1": t1_stage1, "T1_TRAIN": t1_train, "T1_MAP": t1_map, "T1_SUMMARY": t1_summary,
             "T3_TABLES": t3_tables, "T3_SUMMARY": t3_summary, "T3_CONFIRM": t3_confirm, "T4_TABLES": t4_tables,
             "T2_TABLES_nomic_to_jina": lambda: t2_tables("nomic_to_jina"), "T2_SUMMARY_nomic_to_jina": lambda: t2_summary("nomic_to_jina"),
-            "T2_TABLES_clip_to_dino": lambda: t2_tables("clip_to_dino"), "T2_SUMMARY_clip_to_dino": lambda: t2_summary("clip_to_dino"), "T5_TABLES": t5_tables, "RESOURCES": resources}
+            "T2_TABLES_clip_to_dino": lambda: t2_tables("clip_to_dino"), "T2_SUMMARY_clip_to_dino": lambda: t2_summary("clip_to_dino"), "T5_TABLES": t5_tables, "RESOURCES": resources, "REPORT_DECISIONS": report_decisions}
 
 
 def inject(page: Path) -> None:
