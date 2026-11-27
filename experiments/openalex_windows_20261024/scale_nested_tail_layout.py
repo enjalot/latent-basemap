@@ -1,0 +1,78 @@
+"""Fit only newly split actual2M children and preserve all ancestor tiles."""
+from .common import *
+from .scale_atlas_layout import task
+from .scale_geometry import Rectangles
+import multiprocessing as mp
+import numpy as np
+import time
+
+
+def run():
+    start = time.monotonic()
+    rp = ROOT/'registrations/round31-v1.json'
+    reg = read(rp)
+    selected = read(ROOT/'registrations/round31-geometry-selection-v1.json')
+    assert selected['status'] == 'selected'
+    pf = Path(selected['chosen']['partition']['path'])
+    p = read(pf)
+    pp = ROOT/'fits'/reg['parent']/'fit.json'
+    parent = read(pp)
+    owner = np.load(p['owner']['path'])
+    ancestor = np.load(p['ancestor']['path'])
+    counts = np.bincount(ancestor)
+    unchanged = counts[ancestor[owner]] == 1
+    local = np.array(np.load(parent['local']['path']), copy=True)
+    oldworld = np.load(parent['coordinates']['path'])
+    graph_path = ROOT/'data/local-graphs'/p['name']/'complete.json'
+    graph = read(graph_path)
+    assert graph['status'] == 'complete' and graph['partition'] == bind(pf)
+    jobs = [(b['path'], parent['coordinates']['path'], 'tsne15_heavy', 10042+i)
+            for i, b in enumerate(graph['files']) if counts[ancestor[i]] > 1]
+    name = p['name']+'-children-s42'
+    out = ROOT/'fits'/name
+    out.mkdir()
+    touched = np.zeros(len(owner), bool)
+    costs = []
+    with mp.get_context('spawn').Pool(4) as pool:
+        for i, (rows, points, seconds) in enumerate(pool.imap_unordered(task, jobs, chunksize=1)):
+            assert not touched[rows].any()
+            touched[rows] = True
+            local[rows] = points
+            costs.append(seconds)
+            if i % 16 == 0:
+                print('SCALE CHILD FIT', i+1, len(jobs), time.monotonic()-start, flush=True)
+    np.testing.assert_array_equal(touched, ~unchanged)
+    from .train import pack
+    world, transforms = pack(local, p, owner)
+    world = world.astype(np.float32)
+    np.testing.assert_array_equal(world[unchanged], oldworld[unchanged])
+    coarse_path = pf.parent/'coarse-parent.json'
+    coarse = read(coarse_path)
+    child_base = np.load(coarse['roles']['train_2m']['coordinates']['path'])
+    audit = Rectangles(p).audit(child_base, world)
+    assert audit['finite'] and audit['ownership_violations'] == audit['outside_original_bounds'] == 0
+    original_partition = read(parent['partition']['path'])
+    original_coarse = read(parent['coarse_parent']['path'])
+    original_base = np.load(original_coarse['roles']['train_2m']['coordinates']['path'])
+    original_audit = Rectangles(original_partition).audit(original_base, world)
+    assert original_audit['finite'] and original_audit['ownership_violations'] == original_audit['outside_original_bounds'] == 0
+    np.testing.assert_array_equal(ancestor[owner], np.load(original_partition['owner']['path']))
+    np.save(out/'local.f32.npy', local)
+    np.save(out/'coordinates.f32.npy', world)
+    import importlib.metadata as metadata
+    write(out/'fit.json', dict(status='complete', name=name, parent=bind(pp), partition=bind(pf),
+        coordinates=bind(out/'coordinates.f32.npy'), local=bind(out/'local.f32.npy'),
+        coarse_parent=bind(coarse_path), engine='tsne15_heavy', seed=42,
+        unchanged_rows=int(unchanged.sum()), refitted_rows=int(touched.sum()), new_child_fits=len(jobs),
+        unsplit_parent_coordinates_bitwise=True, all_original_coarse_owners_preserved=True,
+        containment=audit, original_parent_containment=original_audit, training_rows=2000000, dimension=2,
+        selection_roles=['train_2m'], transforms=transforms, local_graph=bind(graph_path),
+        worker_seconds=float(sum(costs)), workers=4, elapsed_seconds=time.monotonic()-start,
+        source=bind(Path(__file__)), engine_source=bind(Path(__file__).with_name('scale_atlas_layout.py')),
+        registration=bind(rp), environment={k: metadata.version(k) for k in ['numpy', 'scipy', 'openTSNE', 'numba']},
+        completed_utc=now()))
+    print('SCALE CHILDREN COMPLETE', name, time.monotonic()-start, flush=True)
+
+
+if __name__ == '__main__':
+    run()

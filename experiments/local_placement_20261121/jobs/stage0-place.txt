@@ -1,0 +1,3 @@
+place openalex stage0 ms10
+place monet stage0 ms10
+place minilm stage0 ms10

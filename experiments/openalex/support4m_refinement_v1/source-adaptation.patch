@@ -1,0 +1,97 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/refinement-dose-code-v2/score_dose.py
++++ score.py
+@@ -1,7 +1,7 @@
+ """Fixed bounded affine transfer after the two registered coordinate endpoints."""
+ import pickle
+ from threadpoolctl import threadpool_limits
+-from dose_common import *
++from support_common import *
+ from campaign_native_local_cap import score,BUDGETS
+ from campaign_density_score import truth_arrays
+ from local_cap_geometry import paired_bootstrap
+@@ -26,23 +26,24 @@
+         check();p=paths(d);fit=STUDY/f'fits/{d}d';snapshot=fit/f'i{TARGET[d]:05d}'
+         receipt=read(snapshot/'complete.json');binding=read(fit/'contract.json')
+         assert receipt['binding']==binding and receipt['completed_updates']==TARGET[d]
+-        assert binding['parent_state_sha256']==plan['input_sha256'][str(p['snapshot']/'state.pkl')]
+-        assert binding['worker_sha256']==sha256(CODE/'fit_dose.py')
+-        assert binding['contract_sha256']==sha256(STUDY/'contract.json') and binding['affinity_fingerprints']==plan['affinity_fingerprints']
++        assert binding['worker_sha256']==sha256(CODE/'fit.py')
++        assert binding['contract_sha256']==sha256(STUDY/'contract.json')
++        assert binding['affinity_complete_sha256']==plan['input_sha256'][str(AFFINITY/'complete.json')]
+         checked(snapshot/'state.pkl',receipt['checkpoint_sha256']);checked(snapshot/'anchors.f64.npy',receipt['coordinate_sha256'])
+         with (snapshot/'state.pkl').open('rb') as f:state=pickle.load(f)
+-        with (p['snapshot']/'state.pkl').open('rb') as f:parent=pickle.load(f)
+-        assert state['binding']==binding and state['completed_updates']==TARGET[d]
++        with (fit/'qualification-middle.pkl').open('rb') as f:qualified=pickle.load(f)
++        assert state['binding']==qualified['binding']==binding and state['completed_updates']==TARGET[d]
+         np.testing.assert_array_equal(state['coordinates'],np.load(snapshot/'anchors.f64.npy'))
+-        assert state['gradient_descent_params']==parent['gradient_descent_params']
+-        assert state['random_state']==parent['random_state']==0
++        assert state['gradient_descent_params']==qualified['gradient_descent_params']
++        assert state['random_state']==qualified['random_state']==0
+         assert set(state['optimizer'])=={'gains','update'}
+         for a in [state['coordinates'],*state['optimizer'].values()]:
+-            assert a.shape==(2000000,d) and a.dtype==np.float64 and np.isfinite(a).all()
+-        assert read(fit/'terminal.json')['additional_updates']==TARGET[d]-START[d]
+-        fit_witnesses[str(d)]={'complete_coordinate_optimizer_state_passed':True,'parent_parameters_and_affinities_unchanged':True,
+-            'completed_updates':TARGET[d],'additional_updates':TARGET[d]-START[d],'coordinate_sha256':receipt['coordinate_sha256']}
+-        del state,parent
++            assert a.shape==(4000000,d) and a.dtype==np.float64 and np.isfinite(a).all()
++        assert read(fit/'terminal.json')['additional_updates']==TARGET[d]
++        assert read(fit/'full-restart-qualification.json')['full4M_continuous4_vs2_disk2_arrays_exact']
++        fit_witnesses[str(d)]={'complete_coordinate_optimizer_state_passed':True,'qualified_parameters_unchanged':True,
++            'completed_updates':TARGET[d],'coordinate_sha256':receipt['coordinate_sha256']}
++        del state,qualified
+         base=np.load(p['direct']);native,motion=geometry(d,snapshot);math=math_module(d)
+         maps={};counts={};map_started=time.monotonic()
+         for case in ['translation','affine']:
+@@ -137,7 +138,8 @@
+             gain=min(mean[[0,4]])>=(.01 if k==0 else .005) and min(intervals[[0,4],0])>0
+             result['controls'][control]={'difference':mean.tolist(),'family95_intervals':intervals.tolist(),
+                 'minimum_cohort_macro_difference':worst,'retention_passed':bool(keep),'screen_passed':bool(keep and gain)}
+-        result['passes_all_controls_and_geometry']=all(row['screen_passed'] for row in result['controls'].values())
++        result['passes_primary_controls_and_geometry']=all(result['controls'][c]['screen_passed'] for c in ['direct','incumbent'])
++        result['translation_comparison_is_diagnostic_only']=True
+         comparisons.append(result)
+     np.save(STUDY/'paired-query-differences.f64.npy',delta);np.save(STUDY/'bootstrap-differences.f64.npy',bootstrap)
+     write_json(STUDY/'summary.json',{'status':'complete','completed_utc':now(),'contract_sha256':sha256(STUDY/'contract.json'),
+@@ -169,7 +171,7 @@
+             np.testing.assert_allclose(worst,row['minimum_cohort_macro_difference'],atol=1e-14,rtol=0)
+             assert row['retention_passed']==bool(keep) and row['screen_passed']==bool(keep and gain)
+             flags.append(bool(keep and gain))
+-        assert comparisons[di]['passes_all_controls_and_geometry']==all(flags)
++        assert comparisons[di]['passes_primary_controls_and_geometry']==all(flags[:2])
+     write_json(STUDY/'result-audit.json',{'status':'passed','completed_utc':now(),'summary_sha256':sha256(STUDY/'summary.json'),
+         'fit_states':fit_witnesses,'all_rows_geometry':geometry_audits,'metric_witnesses':metric_witnesses,
+         'all54_contrasts_and6_control_screens_replayed':True,'bootstrap_max_absolute_difference':float(abs(replay-bootstrap).max()),
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/refinement-dose-code-v2/render_dose.py
++++ render.py
+@@ -3,14 +3,14 @@
+ import matplotlib
+ matplotlib.use('Agg')
+ import matplotlib.pyplot as plt
+-from dose_common import *
++from support_common import *
+ 
+ def run():
+     qualify(False);guard(window()['deadline_timestamp'])
+     summary=read(STUDY/'summary.json');audit=read(STUDY/'result-audit.json')
+     assert audit['status']=='passed';checked(STUDY/'summary.json',audit['summary_sha256'])
+     out=STUDY/'figures-v1';out.mkdir(exist_ok=False)
+-    labels=['Direct native300K','Prior bounded affine','New translation + cap5','New bounded affine']
++    labels=['Direct native300K','2M bounded affine','4M translation + cap5','4M bounded affine']
+     colors=['#555555','#347aa5','#17856c','#d98224']
+     fig,axes=plt.subplots(2,2,figsize=(12,9))
+     for row,d in enumerate([2,3]):
+@@ -22,8 +22,8 @@
+             ax.set_xscale('log');ax.set_ylim(0,100);ax.set_xticks(budgets,[f'{b:,}' for b in budgets],rotation=35)
+             ax.set_title(f'{d}D · '+('250K' if col==0 else '2M')+' references')
+             ax.set_xlabel('Map candidates inspected');ax.set_ylabel('Source-neighbor recall (%)');ax.grid(alpha=.2);ax.legend(fontsize=9)
+-    fig.suptitle('Further coordinate refinement with fixed bounded affine transfer')
+-    fig.text(.5,.015,'Same anchors, neighbors and transfer · 2D: 50→100 steps; 3D: 200→500 steps · Reused development queries',ha='center',fontsize=10)
++    fig.suptitle('Larger anchor support with fixed bounded affine transfer')
++    fig.text(.5,.015,'2M→4M anchors · Same native base and 50/200 steps · Reused development queries',ha='center',fontsize=10)
+     fig.tight_layout(rect=(0,.04,1,.96))
+     for ext in ['png','svg']:fig.savefig(out/f'recovery.{ext}',dpi=180)
+     plt.close(fig)

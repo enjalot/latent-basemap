@@ -1,0 +1,148 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from experiments.benchmark_20261019 import resource_cost_table_v4 as cost
+
+
+def write_json(path: Path, payload: object) -> tuple[str, str]:
+    raw = json.dumps(payload, sort_keys=True).encode() + b"\n"
+    path.write_bytes(raw)
+    return str(path), hashlib.sha256(raw).hexdigest()
+
+
+def test_native_fit_throughput_and_bound_receipts(tmp_path: Path) -> None:
+    model = tmp_path / "model.bin"
+    model.write_bytes(b"model")
+    train = tmp_path / "train.npy"
+    train.write_bytes(b"train")
+    proj = tmp_path / "proj.npy"
+    proj.write_bytes(b"proj")
+    fit_receipt = {
+        "schema": "openalex-native-fit-v1", "status": "complete", "dataset": "toy",
+        "method": "N2", "train_rows": 10, "dimension": 2, "fit_seconds": 2.0,
+        "invocation_wall_seconds": 3.0, "max_rss_bytes": 100,
+        "torch_peak_allocated_bytes": 20, "torch_peak_reserved_bytes": 30,
+        "model_path": str(model), "checkpoint_path": str(model), "model_sha256": "m",
+        "inference_roles": {
+            "train": {"rows": 10, "projection_seconds": 0.5,
+                      "coordinates": {"path": str(train), "bytes": 5, "sha256": "t"}},
+            "dev_queries": {"rows": 4, "projection_seconds": 2.0,
+                            "coordinates": {"path": str(proj), "bytes": 4, "sha256": "p"}},
+            "projection": {"rows": 6, "projection_seconds": 3.0,
+                           "coordinates": {"path": str(proj), "bytes": 4, "sha256": "p"}},
+        },
+    }
+    fit_path, fit_sha = write_json(tmp_path / "fit.json", fit_receipt)
+    scheduler_path, scheduler_sha = write_json(tmp_path / "scheduler.json", {"wall_seconds": 4.0, "cpu_seconds": 5.0})
+    review = {"status": "passed", "failures": [], "method": "N2",
+              "fit_receipt": {"path": fit_path, "sha256": fit_sha},
+              "scheduler_receipt": {"path": scheduler_path, "sha256": scheduler_sha}}
+    review_path, review_sha = write_json(tmp_path / "review.json", review)
+    cell = {"dataset": "toy", "size": 10, "method": "N2", "status": "dev_checked", "fit_review": review_path}
+    row, evidence = cost.build_cell(cell)
+    assert row["fit_review_sha256"] == review_sha
+    assert row["fit_seconds"] == 2.0
+    assert row["fit_scheduler_wall_seconds"] == 4.0
+    assert row["projection_role_names"] == ["dev_queries", "projection"]
+    assert row["projection_rows"] == 10
+    assert row["projection_seconds"] == 5.0
+    assert row["projection_rows_per_second"] == 2.0
+    assert row["projection_output_bytes"] == 4
+    assert row["fit_model_checkpoint_bytes"] == 5
+    assert row["fit_train_coordinate_bytes"] == 5
+    assert evidence["fit_receipt"]["sha256"] == fit_sha
+    assert row["projection_peak_rss_bytes"] is None
+    assert "does not isolate" in row["null_reasons"]["projection_peak_rss_bytes"]
+
+
+def test_umap_dev_coordinate_alias_binds_projection_receipt(tmp_path: Path) -> None:
+    train = tmp_path / "train.npy"
+    train.write_bytes(b"train-coordinate")
+    dev = tmp_path / "dev.npy"
+    dev.write_bytes(b"dev-coordinate")
+    proj = tmp_path / "proj.npy"
+    proj.write_bytes(b"projection-coordinate")
+    fit_payload = {"status": "complete", "method": "U2-d", "training_size": 10,
+                   "dimension": 2, "fit_seconds": 6.0,
+                   "coordinates": {"train": {"path": str(train), "bytes": len(train.read_bytes()), "sha256": "t"}},
+                   "fit_state": {"path": str(train), "bytes": len(train.read_bytes()), "sha256": "t"},
+                   "resource": {"max_rss_bytes": 100}}
+    fit_path, fit_sha = write_json(tmp_path / "umap-fit.json", fit_payload)
+    scheduler_path, scheduler_sha = write_json(tmp_path / "umap-job.json", {"wall_seconds": 8.0, "cpu_seconds": 7.0})
+    projection = {"status": "complete", "projection_roles": {
+        "dev_queries": {"shape": [4, 2], "bytes": 32, "path": str(dev), "sha256": "d",
+                        "projection": {"projection_seconds": 2.0}},
+        "projection": {"shape": [6, 2], "bytes": 48, "path": str(proj), "sha256": "p",
+                        "projection": {"projection_seconds": 3.0}},
+    }, "resource": {"max_rss_bytes": 200}}
+    projection_path, projection_sha = write_json(tmp_path / "projection.json", projection)
+    coordinate = {"status": "passed", "failures": [], "panels": [
+        {"fit": {"path": fit_path, "sha256": fit_sha},
+         "projection": {"path": projection_path, "sha256": projection_sha}}
+    ]}
+    coordinate_path, coordinate_sha = write_json(tmp_path / "coordinate.json", coordinate)
+    review = {"status": "passed", "failures": [], "method": "U2-d",
+              "fit_receipt": {"path": fit_path, "sha256": fit_sha},
+              "scheduler_receipt": {"path": scheduler_path, "sha256": scheduler_sha}}
+    review_path, _ = write_json(tmp_path / "fit-review.json", review)
+    cell = {"dataset": "toy", "size": 10, "method": "U2-d", "status": "dev_checked",
+            "fit_review": review_path, "dev_coordinate_review": coordinate_path}
+    row, evidence = cost.build_cell(cell)
+    assert row["coordinate_review_sha256"] == coordinate_sha
+    assert row["projection_receipt_sha256"] == projection_sha
+    assert row["projection_rows"] == 10
+    assert row["projection_seconds"] == 5.0
+    assert row["projection_rows_per_second"] == 2.0
+    assert row["projection_peak_rss_bytes"] == 200
+    assert row["projection_output_bytes"] == 80  # sum of the two distinct receipt-declared outputs
+    assert evidence["projection_receipt"]["sha256"] == projection_sha
+
+
+def test_passed_review_rejects_wrong_receipt_sha(tmp_path: Path) -> None:
+    fit_path, _ = write_json(tmp_path / "fit.json", {"status": "complete", "rows": 2})
+    review = {"status": "passed", "failures": [], "fit_receipt": {"path": fit_path, "sha256": "0" * 64}}
+    review_path, _ = write_json(tmp_path / "review.json", review)
+    with pytest.raises(ValueError, match="SHA mismatch"):
+        cost.build_cell({"dataset": "toy", "size": 2, "method": "N2", "fit_review": review_path})
+
+
+def test_missing_review_is_explicitly_null(tmp_path: Path) -> None:
+    row, _ = cost.build_cell({"dataset": "toy", "size": 2, "method": "N2", "status": "planned"})
+    assert row["fit_seconds"] is None
+    assert row["projection_rows"] is None
+    assert row["null_reasons"]["fit_seconds"] == "no_fit_review_in_accepted_board_snapshot"
+
+
+def test_full_table_keeps_all_cells_and_failed_attempt(tmp_path: Path) -> None:
+    ledger = {"schema": "benchmark-campaign-cost-ledger-v2", "snapshot_cutoff_utc": "2026-10-20T09:30:11Z",
+              "inventory": [{"job_id": "failed-job", "status_at_cutoff": "failed",
+                             "classification": {"stage": "fit", "method": "N2"},
+                             "measured": {"wall_seconds": 7.0, "cpu_seconds": 2.0},
+                             "receipt_snapshot": {"path": "/not/cell/receipt.json", "sha256": "f" * 64}}],
+              "method_attributed_stages": {}, "shared_and_support_stages": {}, "totals": {}}
+    ledger_path, _ = write_json(tmp_path / "ledger.json", ledger)
+    cells = [{"dataset": f"ds-{i}", "size": 524288, "method": "N2", "status": "planned"} for i in range(88)]
+    reviews_path, _ = write_json(tmp_path / "reviews.json", {"updated_utc": "2026-10-20T09:00:00Z", "cells": cells})
+    out_json, out_csv = tmp_path / "table.json", tmp_path / "table.csv"
+    result = cost.build(Path(ledger_path), Path(reviews_path), out_json, out_csv)
+    table = json.loads(out_json.read_text())
+    assert result["cell_count"] == 88
+    assert table["campaign_attempt_count"] == 1
+    assert table["campaign_attempts"][0]["status_at_cutoff"] == "failed"
+    assert table["campaign_attempts"][0]["measured"]["wall_seconds"] == 7.0
+    assert len(table["cell_rows"]) == 88
+    assert "failed-job" not in out_csv.read_text()  # CSV is the cell table; attempts remain in JSON.
+
+
+def test_full_table_rejects_duplicate_or_missing_registered_cells(tmp_path: Path) -> None:
+    ledger_path, _ = write_json(tmp_path / "ledger.json", {"schema": "benchmark-campaign-cost-ledger-v2", "inventory": []})
+    cells = [{"dataset": f"ds-{i}", "size": 524288, "method": "N2"} for i in range(88)]
+    cells[1] = dict(cells[0])
+    reviews_path, _ = write_json(tmp_path / "reviews.json", {"cells": cells})
+    with pytest.raises(ValueError, match="duplicate cell keys"):
+        cost.build(Path(ledger_path), Path(reviews_path), tmp_path / "out.json", tmp_path / "out.csv")

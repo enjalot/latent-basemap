@@ -1,0 +1,251 @@
+{
+  "PASS": true,
+  "accepted_claim": {
+    "classification": "EXPOSED_PANEL_DEVELOPMENT",
+    "conditional_exposed_panel_only": true,
+    "contrast": "PCA384_minus_PCA192_C",
+    "estimate": 0.012920099863153789,
+    "family_size": 1,
+    "interval": [
+      0.008079766300276774,
+      0.017714287542931462
+    ],
+    "invalid_draws": 0,
+    "negative_draws": 0
+  },
+  "audit_cli": {
+    "chunk": "fe25bb",
+    "exit_code": 0,
+    "session": "76966"
+  },
+  "audit_review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/audit/worker/review.json",
+    "sha256": "7d23a885b9096bbd9c135fa843356d87eacaedf27d2a42f553fb9a5522b3e2dc"
+  },
+  "audit_wall_seconds": 54.5867760181427,
+  "certificate_limits": {
+    "discovery": "Fit graph/Leiden/Ward resolution selection remains producer-certified; saved partitions/calibration/votes replayed independently.",
+    "inference": "One fixed conditional development contrast; no fresh confirmation or retrieval result.",
+    "projection": "Saved coordinate replay; private384/public192 projection and context production are producer-certified.",
+    "source": "Complete original10K support independently rescanned for both label sets; retained31 does not truncate boundary ties."
+  },
+  "components": {
+    "audit": 42397,
+    "cache": 29302,
+    "coordinates": 26579700,
+    "metadata": 55649,
+    "partitions": 274056,
+    "roles": 260600,
+    "scores": 1901686
+  },
+  "epoch": 1791365501.1470845,
+  "five_PIDs_absent": [
+    2146446,
+    2146448,
+    2147079,
+    2149700,
+    2149701
+  ],
+  "no_fresh_retrieval_or_deployment_claim": true,
+  "original_corpus_fingerprints_unchanged": [
+    {
+      "fingerprint": {
+        "bytes": 59427370112,
+        "device": 66309,
+        "inode": 119319940,
+        "mtime_ns": 1788728298800316291
+      },
+      "path": "/data2/monet/pool-20m/dino1536.f16.npy"
+    },
+    {
+      "fingerprint": {
+        "bytes": 259497686144,
+        "device": 66309,
+        "inode": 126895443,
+        "mtime_ns": 1788717681956750341
+      },
+      "path": "/data2/monet/pool-complement-88m/dino1536.f16.npy"
+    },
+    {
+      "fingerprint": {
+        "bytes": 1238070336,
+        "device": 66309,
+        "inode": 119276369,
+        "mtime_ns": 1788385877579709479
+      },
+      "path": "/data2/monet/pool-20m/sscd_cluster_id.npy"
+    },
+    {
+      "fingerprint": {
+        "bytes": 1351550448,
+        "device": 66309,
+        "inode": 168180799,
+        "mtime_ns": 1791208715946710612
+      },
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/metadata/complement-sscd.s16.bin"
+    }
+  ],
+  "original_program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-program-clock-v1.json",
+    "sha256": "502ad6622aea4933802470ade4f09f36b774cfcc9aaa8d5a33c25718b742d831"
+  },
+  "producer_metadata_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-independent-review-v1/actual-producer-review.json",
+    "sha256": "c05e751afccda39296dff380a89063d676625362c829d2401348ab08a5639143"
+  },
+  "producer_wall_seconds": 107.14522314071655,
+  "retained_file_count": 24,
+  "retained_stat_inventory": [
+    {
+      "bytes": 64514,
+      "device": 66309,
+      "inode": 168188420,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/partitions/pca384_cpu_fp32__resample1.npz"
+    },
+    {
+      "bytes": 64514,
+      "device": 66309,
+      "inode": 168188422,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/partitions/pca384_cpu_fp32__resample3.npz"
+    },
+    {
+      "bytes": 64514,
+      "device": 66309,
+      "inode": 168188421,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/partitions/pca384_cpu_fp32__resample2.npz"
+    },
+    {
+      "bytes": 80514,
+      "device": 66309,
+      "inode": 168188414,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/partitions/pca384_cpu_fp32__full.npz"
+    },
+    {
+      "bytes": 26579700,
+      "device": 66309,
+      "inode": 168188412,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/coordinates/pca384_cpu_fp32.npz"
+    },
+    {
+      "bytes": 260600,
+      "device": 66309,
+      "inode": 168188410,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/roles/roles.npz"
+    },
+    {
+      "bytes": 80292,
+      "device": 66309,
+      "inode": 168188424,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/scores/draws.npz"
+    },
+    {
+      "bytes": 1821394,
+      "device": 66309,
+      "inode": 168188423,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/scores/contributions.npz"
+    },
+    {
+      "bytes": 1280,
+      "device": 66309,
+      "inode": 168188416,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/owned-score-draw-probes.json"
+    },
+    {
+      "bytes": 2908,
+      "device": 66309,
+      "inode": 168188419,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/cost-gate.json"
+    },
+    {
+      "bytes": 8538,
+      "device": 66309,
+      "inode": 168188417,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/prepare.json"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188418,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/continue.log"
+    },
+    {
+      "bytes": 3585,
+      "device": 66309,
+      "inode": 168188397,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/clock.json"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188407,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/prepare.log"
+    },
+    {
+      "bytes": 4905,
+      "device": 66309,
+      "inode": 168188426,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/terminal.json"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188398,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/.writer.lock"
+    },
+    {
+      "bytes": 34433,
+      "device": 66309,
+      "inode": 168188425,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/metadata/result.json"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188429,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/audit/worker.log"
+    },
+    {
+      "bytes": 24813,
+      "device": 66309,
+      "inode": 168188430,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/audit/inputs.json"
+    },
+    {
+      "bytes": 2928,
+      "device": 66309,
+      "inode": 168188428,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/audit/clock.json"
+    },
+    {
+      "bytes": 29302,
+      "device": 66309,
+      "inode": 168188409,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/cache/matplotlib/fontlist-v3.11.0.json"
+    },
+    {
+      "bytes": 9622,
+      "device": 66309,
+      "inode": 168188432,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/audit/worker/review.json"
+    },
+    {
+      "bytes": 1180,
+      "device": 66309,
+      "inode": 168188433,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/audit/worker/terminal.json"
+    },
+    {
+      "bytes": 3854,
+      "device": 66309,
+      "inode": 168188435,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-clustering-development-v1/audit/supervisor/terminal.json"
+    }
+  ],
+  "retained_unique_bytes": 29143390,
+  "root_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+    "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+  },
+  "root_lane_closure_receipt_pinned": true,
+  "scope": "Independent actual acceptance JSON/binding/clock/cost certificate/PID closure review plus stat-only complete output and original corpus fingerprints. Numerical replay belongs to exact accepted saved audit; no scientific payload read/hash by this reviewer."
+}

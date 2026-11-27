@@ -1,0 +1,124 @@
+{
+  "PASS": true,
+  "allocation_key": "pca384_fresh512_completion_recovery",
+  "completion_contract": {
+    "ack_to_reap_max_seconds": 2,
+    "frame_max_bytes": 4096,
+    "negative_cases": [
+      "Malformed/wrong/duplicate/trailing/truncated frame",
+      "Pre-ACK live descriptor denial remainsfailure",
+      "Nonzero exit/timeout/lingering group afterACK",
+      "Altered PID/create-time or result/authority digest",
+      "Originalwhole deadline and shared failure storage exceeded"
+    ],
+    "post_ack": "Only close completion descriptors and immediate os._exit(0); no scientific work or writes. Parent retains accounting and checks other owners/resources/STOP, requires actual rc0 and identity-safe PID/group absence plus log EOF/fsync within min(ACK+2, phase deadline, original whole deadline). Retain all handshake certificates.",
+    "pre_ack": "Worker performs final normal checks and durable phase record, sends exact authenticated operation/phase/PID/create-time/controller/grant/clock/program/plan/freeze/result binding, then blocks. Parent validates one complete frame and performs normal full FD/RSS/owner/resource census before ACK. Permission denial before ACK remains failure."
+  },
+  "failed_audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-saved-audit-v1/freeze.json",
+    "sha256": "1714a1e1f2c4bd0fbbf516f1d4fc9f5dae283abe1a9a189b5b0e765866482b01"
+  },
+  "failed_audit_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-saved-audit-v1/plan.json",
+    "sha256": "b88eca92fdbf7918cdf31f8088e55ec92575ce71d95d1ae31006f3be7673a45d"
+  },
+  "failed_audit_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-audit-independent-review-v1/review.json",
+    "sha256": "2a1c8a0cdc842644061f656ba4e19a123a7b2d6ca257f89d860ede89f01f6ae2"
+  },
+  "failed_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-executor-v1/freeze.json",
+    "sha256": "98f52655700467a77932647198cad3996acd12c8d5a07e88b407cd480c45f86d"
+  },
+  "failed_grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-qualification-grant-v1.json",
+    "sha256": "a43c9fb92c1aeff286d2d38857c383a284337e4137b3aaac041b80bfac9781b5"
+  },
+  "failed_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-executor-v1/plan.json",
+    "sha256": "b54866c06cd0b0c7ae73f2e8ed2529756bd3dbc76441d68e71e540f43a4736d6"
+  },
+  "failed_prepare": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v1/metadata/qualification/prepare.json",
+    "sha256": "2143895cb88e7724e142807f4e0b94ae90d2c719fe32465e8e2e7fbd6b4e0006"
+  },
+  "failed_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v1",
+  "failed_root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-qualification-failure-root-observation-v1.json",
+    "sha256": "03c5ac89a17823291f45d6d12482277555b66c751670af73b71f33e60280571b"
+  },
+  "failed_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v1/metadata/qualification/terminal.json",
+    "sha256": "ef6a81a9e6d8b931c61de2f5c39fd6bd3e76470d44dd85386af76c51cf722d63"
+  },
+  "first_recovery_grant_path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-qualification-grant-v1.json",
+  "no_automatic_retry": true,
+  "no_execution_authorized_by_this_record": true,
+  "original_failure_not_erased": true,
+  "original_program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-program-clock-v1.json",
+    "sha256": "a19ba529504773b9b644ca43cabd9cf3f3c1541e9da3e608ca4780aede2c30bf"
+  },
+  "original_protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-prospective-protocol-v1.json",
+    "sha256": "530e8de98adb424676440d340746a5cd2ef397cf941d87f29d1568cab1e8576f"
+  },
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion",
+  "reason": "Repair a process-exit observation gap before any fresh query is selected. Preserve the failed actual qualification and redo both qualification workers. The study statistical hypothesis and sample design are unchanged.",
+  "recovery_preparation_path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-preparation-v1.json",
+  "resources": {
+    "CPUs": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "GPU_bytes": 0,
+    "all_repairs_waits_failures_in_original_whole": true,
+    "failed_qualification_seconds": 27.80094051361084,
+    "host_bytes": 8589934592,
+    "joint_output_bytes": 8388608,
+    "no_clock_renewal": true,
+    "original_whole_deadline_epoch": 1791373117.9209902,
+    "original_whole_start_epoch": 1791369517.9209902,
+    "phase_caps_seconds": {
+      "audit": 600,
+      "qualification": 572,
+      "score": 1500,
+      "selection": 600,
+      "transition": 300
+    },
+    "recovery_component_caps": {
+      "audit": 1310720,
+      "cache": 494986,
+      "metadata": 975090,
+      "numeric": 5242880,
+      "roles": 262144
+    },
+    "recovery_output_bytes": 8285820,
+    "whole_seconds": 3600
+  },
+  "retained_failure_bytes": 102788,
+  "retained_failure_components": {
+    "audit": 0,
+    "cache": 29302,
+    "metadata": 73486,
+    "numeric": 0,
+    "roles": 0
+  },
+  "root_decision_epoch": 1791369975.4747047,
+  "status": "ROOT_PROSPECTIVE_ENGINEERING_RECOVERY_NO_EXECUTION",
+  "superseded_operational_clauses": [
+    "One original attempt: permit exactly one separately reviewed infrastructure successor; no automatic retry.",
+    "Original qualification absolute deadline10:48:37.9209902: replace with one recovered release-anchored572s cap, deducting the complete failed27.8009405s rounded upward from600. Repair/wait time remains charged to the original whole deadline.",
+    "Original program-clock package pins remain historical and byte-identical; explicit recovery_preparation binds the new producer/auditor plans/freezes/reviews before its first grant."
+  ],
+  "unchanged_scientific_contract": [
+    "Exact original protocol530e8 science/endpoints/partitions/thresholds/roles/globalSSCD exclusions",
+    "Selectionseed202610076386;bootstrapseed202610076385;8sourcesx64;oneC384minusC192 primary",
+    "Two entirely fresh qualification workers replay all exposed controls and retire owned probes; oldprepare cannot substitute",
+    "No selected query IDs or fresh outcomes yet; no sample redraw/replacement",
+    "No fitting,tuning,newcovariance,alteredprecision,projectioncontext or newretrieval/ANN claim",
+    "Existing complete measuredcost equation, selection/score gates and audit/transition reserves"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "CLI_exit_code": 1,
+  "PASS": true,
+  "PIDs_absent": [
+    2292681,
+    2292685
+  ],
+  "all_writes_closed": true,
+  "auxiliary_lane_reacquired_released": true,
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/clock.json",
+    "sha256": "8579b825155eede7692a1715ad31821d707bb44bf5c481fd08d7ede1ff709608"
+  },
+  "completion_chunk": "455a43",
+  "epoch": 1791372245.3822827,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-audit-grant-v1.json",
+    "sha256": "5983c4df27e5e4deb7ae962b5825ccf43d470a03c41bad0233e813406dc8324b"
+  },
+  "inventory": [
+    {
+      "bytes": 4371,
+      "device": 66309,
+      "inode": 168188496,
+      "relative_path": "clock.json",
+      "sha256": "8579b825155eede7692a1715ad31821d707bb44bf5c481fd08d7ede1ff709608"
+    },
+    {
+      "bytes": 42737,
+      "device": 66309,
+      "inode": 168188498,
+      "relative_path": "inputs.json",
+      "sha256": "c2756ca4606eb82bdd22d8eeeded4b34399191665cba41cf1879c6675314557d"
+    },
+    {
+      "bytes": 5607,
+      "device": 66309,
+      "inode": 168188502,
+      "relative_path": "supervisor/terminal.json",
+      "sha256": "c3e1afd81d87f9b3c9f8c91afc14b5527d5469378dd0ab87d47e8e3b04bf05c4"
+    },
+    {
+      "bytes": 2642,
+      "device": 66309,
+      "inode": 168188500,
+      "relative_path": "worker/terminal.json",
+      "sha256": "6fd5d73058abf219cb731224249e4e4bacc00d9af421ac15ce8330d9b30e872e"
+    },
+    {
+      "bytes": 992,
+      "device": 66309,
+      "inode": 168188497,
+      "relative_path": "worker.log",
+      "sha256": "dc6ab6920365a5de75dc37d5057ea93af35528ed86b2620daa548f4288206a98"
+    }
+  ],
+  "no_historical_deletion": true,
+  "numeric_audit_started": false,
+  "program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-program-clock-v1.json",
+    "sha256": "a19ba529504773b9b644ca43cabd9cf3f3c1541e9da3e608ca4780aede2c30bf"
+  },
+  "reason": "Independent role reader rejected one existing historical symlink before union/source/family numerical checks; producer result preserved, not accepted as scientific confirmation.",
+  "retained_files": 5,
+  "retained_unique_bytes": 56349,
+  "scientific_result_accepted": false,
+  "session_id": null,
+  "status": "ROOT_OBSERVED_FAILED_FRESH512_SAVED_AUDIT",
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/supervisor/terminal.json",
+    "sha256": "c3e1afd81d87f9b3c9f8c91afc14b5527d5469378dd0ab87d47e8e3b04bf05c4"
+  },
+  "wall_seconds": 7.072653770446777,
+  "worker_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/worker/terminal.json",
+    "sha256": "6fd5d73058abf219cb731224249e4e4bacc00d9af421ac15ce8330d9b30e872e"
+  }
+}

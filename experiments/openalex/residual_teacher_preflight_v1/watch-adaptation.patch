@@ -1,0 +1,50 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/window-graph-code-v1/watch.py
++++ watch.py
+@@ -24,6 +24,10 @@
+ def run():
+     global CHILD
+     execution = read(STUDY / 'execution.json')
++    decision=read(STUDY/'decision.json')
++    assert decision['status']=='admit_fixed_training_only_regression_preflight'
++    assert sha(STUDY/'contract.json')==decision['contract_sha256']==execution['contract_sha256']
++    assert sha(STUDY/'window.json')==decision['window_sha256']
+     assert sha(CODE / 'manifest.json') == execution['manifest_sha256']
+     for name, digest in read(CODE / 'manifest.json').items():
+         assert sha(CODE / name) == digest
+@@ -31,9 +35,9 @@
+     deadline = read(STUDY / 'window.json')['deadline_timestamp']
+     peak, minimum_available, minimum_disk = 0, memory_available(), shutil.disk_usage(C).free
+     with (STUDY / 'worker.log').open('x') as log:
+-        CHILD = subprocess.Popen(['/data/latent-basemap/cuml-env/bin/python', '-u', str(CODE / 'build.py')],
+-            env=dict(os.environ, CUDA_VISIBLE_DEVICES='0', NVIDIA_TF32_OVERRIDE='0', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4',
+-                     MKL_NUM_THREADS='4', NUMEXPR_NUM_THREADS='4'), stdout=log, stderr=subprocess.STDOUT)
++        CHILD = subprocess.Popen(['/home/enjalot/code/latent-basemap/.venv/bin/python', '-u', str(CODE / 'worker.py')],
++            env=dict(os.environ, CUDA_VISIBLE_DEVICES='0', NVIDIA_TF32_OVERRIDE='0', OMP_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2',
++                     MKL_NUM_THREADS='2', NUMEXPR_NUM_THREADS='2', CUBLAS_WORKSPACE_CONFIG=':4096:8', PYTHONDONTWRITEBYTECODE='1'), stdout=log, stderr=subprocess.STDOUT)
+         write(STUDY / 'worker-launch.json', {'pid': CHILD.pid, 'parent_pid': os.getpid(), 'utc': now(),
+             'start_ticks': Path(f'/proc/{CHILD.pid}/stat').read_text().rsplit(')', 1)[1].split()[19]})
+         while CHILD.poll() is None:
+@@ -48,7 +52,7 @@
+                 'minimum_available_host_bytes': minimum_available, 'minimum_free_disk_bytes': minimum_disk,
+                 'sampling_seconds': 2, 'deadline_timestamp': deadline}
+             write(STUDY / 'resource-observation.json', observation)
+-            assert rss <= 12 * 2**30, 'worker RSS limit'
++            assert rss <= 16 * 2**30, 'worker RSS limit'
+             assert available >= 16 * 2**30, 'host available floor'
+             assert free >= 150 * 2**30, 'disk floor'
+             assert time.time() < deadline, 'deadline'
+@@ -59,12 +63,12 @@
+         'complete_sha256': sha(STUDY / 'complete.json'), 'worker_exited': True,
+         'seconds': time.monotonic() - started, 'peak_worker_RSS_bytes': peak,
+         'minimum_available_host_bytes': minimum_available, 'minimum_free_disk_bytes': minimum_disk,
+-        'coordinate_fit_admitted': False, 'final_test_queries_used': False})
++        'development_map_fit_admitted': False, 'final_test_queries_used': False})
+ 
+ 
+ if __name__ == '__main__':
+     def interrupt(*unused):
+-        raise InterruptedError('Own window graph monitor interrupted')
++        raise InterruptedError('Own residual teacher preflight monitor interrupted')
+     signal.signal(signal.SIGTERM, interrupt)
+     signal.signal(signal.SIGINT, interrupt)
+     try:

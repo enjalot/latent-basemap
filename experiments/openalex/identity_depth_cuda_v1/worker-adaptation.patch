@@ -1,0 +1,56 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-cuda-code-v1/worker.py
++++ worker.py
+@@ -1,4 +1,4 @@
+-"""Full-input canaries, fresh-process restoration and eight measured CUDA timings."""
++"""Full-input depth canaries, fresh-process restoration and four measured CUDA timings."""
+ import argparse
+ import gc
+ import mmap
+@@ -20,10 +20,11 @@
+         old_stat = Path(f'/proc/{old_pid}/stat')
+         assert not old_stat.exists() or old_stat.read_text().rsplit(')', 1)[1].split()[19] != initial['worker_start_ticks']
+     records = {}
+-    with WaitingGpuLease(f'openalex-nce-kernel-noise-{phase}', ROOT,
++    with WaitingGpuLease(f'openalex-identity-depth-{phase}', ROOT,
+                          read(STUDY / 'window.json')['deadline_timestamp'], STUDY / 'gpu-waits.jsonl') as lease:
+         import torch
+         from state import State, digest
++        from identity_checks import check_identity
+         from objective import nce_loss
+         from math_oracle import oracle
+         from affinity_positive_sampler import rank_from_uniform
+@@ -89,6 +90,7 @@
+             if phase == 'initial':
+                 out.mkdir()
+                 state = State(parent, bound)
++                identity = check_identity(state, parent, features, case, check)
+                 # FP32 coordinates from the actual parent/model inputs, then independent CPU loss oracle.
+                 with torch.no_grad():
+                     point = state.model(features[:64].float()).detach()
+@@ -127,7 +129,7 @@
+                 records[case['name']] = {'status': 'complete', 'binding': bound,
+                     'continuous4_typed_state_sha256': expected_digest,
+                     'split2_checkpoint_sha256': sha256(out / 'split2.pt'), 'continuous_steps': steps,
+-                    'numerical_qualification': numerical, 'caller_parent_state_unchanged': digest(parent) == parent_hash,
++                    'numerical_qualification': numerical, 'identity_qualification': identity, 'caller_parent_state_unchanged': digest(parent) == parent_hash,
+                     'restart_qualification_pending': True}
+                 assert records[case['name']]['caller_parent_state_unchanged']
+                 write_json(out / 'initial.json', records[case['name']])
+@@ -164,7 +166,7 @@
+                 assert records[case['name']]['caller_parent_state_unchanged']
+                 write_json(out / 'qualification.json', records[case['name']])
+             write_json(STUDY / 'progress.json', {'status': phase, 'utc': now(), 'pid': os.getpid(),
+-                'case': case['name'], 'completed_cases': len(records), 'total_cases': 8})
++                'case': case['name'], 'completed_cases': len(records), 'total_cases': 4})
+             del state
+             gc.collect()
+             lease.check(force=True)
+@@ -185,7 +187,7 @@
+         'GPU_released': True, 'production_fit_admitted': False, 'final_test_queries_used': False}
+     write_json(STUDY / f'{phase}-complete.json', result)
+     if phase == 'resume':
+-        result['forecast_eight100K_fits_seconds_50percent_plus600'] = 1.5 * sum(row['forecast100K_seconds_without_margin'] for row in records.values()) + 600
++        result['forecast_four100K_fits_seconds_50percent_plus600'] = 1.5 * sum(row['forecast100K_seconds_without_margin'] for row in records.values()) + 600
+         result['prior_phase_sha256'] = sha256(STUDY / 'initial-complete.json')
+         write_json(STUDY / 'complete.json', result)
+ 

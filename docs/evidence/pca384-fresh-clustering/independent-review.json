@@ -1,0 +1,334 @@
+{
+  "PASS": true,
+  "root_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-root-acceptance-v1.json",
+    "sha256": "4d512019124acab126269b0fbca7db1fec32d06472a66a3e9b8be875f762c33a"
+  },
+  "scientific_result_accepted": true,
+  "scope": "Metadata/source/stat-only final acceptance peer. Actual independent auditor supplies mathematical verification; peer does not reread scientific payloads. External CLI and lease reacquisition remain root-observed certificates.",
+  "audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-saved-audit-v4-time/freeze.json",
+    "sha256": "bea2dc4bf345c57e451f8dc1ca263c03c7195b596ae0fd458a1d97d721df9f36"
+  },
+  "audit_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-audit-time-independent-review-v1/review.json",
+    "sha256": "399e968a9782af8ebd3ecfc1213981194541a0ad2ad1021cbff59bd40718ab5d"
+  },
+  "code_sha256": {
+    "accepted_schema.py": "14b9d4b19a940fdf6f8e5736977847c1aed6bc3ab4a6e6db70b992370968ee0c",
+    "archives.py": "97d825bb290d3d216e84a9912dedb227a5f923fad95157f1a9827ed1823c822e",
+    "audit_recovery.py": "8bdb7e593cd5b4086cebec4d62ca27c2c845c22649676c894174c06946a263c2",
+    "common.py": "07a505c11622d89baaaf71be08e8f7e5c51c5ff04e86b9fed5aa76eda21c50d3",
+    "completion_checks.py": "fc1dc0c40273600e3503445309b264f452cb3ba4977fbccaec0471956a881a58",
+    "consumer.py": "9df2bb047d813c7c5269d16edaa3cb6bcd82810bd441fd07220bf24dd814d00e",
+    "controller.py": "16b46fff8916645c4a1dd1b44d66b03d31045d00a4065ab612a584ec7d8896b5",
+    "cost_checks.py": "892fb59ed50cac3dbc70b7dfe52254f013b9685f1c11c57ef6127b9de417dac4",
+    "diagnostics.py": "2d16df8b5b3cc25e97790559a268fa21870738b9737898ad061766faa5fdff3a",
+    "exposed_checks.py": "046bbecaa1a7faa80e0ce12d8673f83c3ed9a744f8da18b3f0b00375e5b287bc",
+    "guardian.py": "b04543c0bef65bce1f168935ad3d9dbf2d09099c9ff8959980ec83e6bed80f91",
+    "io_contract.py": "800edb9fd7480c4b13db0a86206f772c176e213131e52fcd5b251e56071d6bff",
+    "math_checks.py": "75aaae6f998e22e9cab1a6ebb069b69b116547d0b0d4c692823ca82dec350ecf",
+    "metadata.py": "016345e8cd0b7ed73c5f4522402db945445baf909da3bb8a7c3811e5206cc0d2",
+    "metadata_io.py": "1942a247cfe02ec40b78ae53384389a25803c5922f2f59f9c0149aee885da45e",
+    "old192_schema.py": "c313bef33b62cbeb7a920caf719659e44e75f2b752bf319b871c8949bb8f13e8",
+    "output_guard.py": "38a3129ca39eb8b09a2a114d22d6ce0bf4a5467104bd7b22f5cb7b45da7457c3",
+    "phase_checks.py": "8037f285f359b98a1959bfb0b5610235d2278d86d1e3cf55411a91f232af47fd",
+    "prepare.py": "92c03bad0fb5a43ed9500c08768a18ac577410423a4a44ff0efd337a488fffc4",
+    "process_guard.py": "97d33fd675a3c8ad4616315bf65622b2ac79c863fc9ae0441835daa8b90cb924",
+    "recovery.py": "8a498d656d81fd1e74bf80a125f6e3c8ea44a4aee7220741d0fd9f89effba8a8",
+    "role_checks.py": "87e345025d2e023a6fd4b5ed8b5d6f33e892722a222610d30a134f15c47820c6",
+    "role_inputs.py": "6d14ccaf35f936be2e8992f9d51657052baafce8325e7ba92b2216683d6c088d",
+    "role_route.py": "e6381fdfa2b6e0a0811fa68f1820f126e53c831baf94ca8bc87767220c3fc890",
+    "runtime.py": "5ba4fbfc80bcc1f56afc34a0ef4eb1b7f34af2194c406274063789739d42568b",
+    "schema.py": "d3a2ffb8dd38841a131da744cb3b4f00d0f716bd2b7680ae45f8fd738d6d6b01",
+    "summaries.py": "283a091113937e89953c5b4847e1d3d4cc2717c3d90f8565ccc3eb2625cad34d",
+    "time_authority.py": "62d106d068973772fdaef5902e05c8bbb45624788716b4da2c9f454857c4145d",
+    "validate_actual_phases.py": "afb4f47a0ceba204c6757ff840a56928b362981ea062062dd99f081fb75a1b47",
+    "validate_consumer.py": "a0944d7623c1cabe0f2cd2c956e3d3a71a7d8ff77203d51ad67a8ee53b0a4644",
+    "validate_cost.py": "e75158006849d8996c173141245f729c83ac74d7e6ddd431a7f16963237f96f8",
+    "validate_handoff.py": "ab0f6465d74eafaeaa740a164c5d0f15e99299473e70850d16b48c1c4b3ee467",
+    "validate_imports.py": "a1d38b480b6319b91dff8163ca5a84ba67d327fcfc9e5dda13c6762dbdc870ee",
+    "validate_lifecycle.py": "da682dbeb0f520b59a49280b6c786174f1831bd84ad95cca8176cd36d9352414",
+    "validate_lineage.py": "5d37edaac3408eb2ee98c242e013c7caf28b559a3f66fb1ba261d8704e6a4b01",
+    "validate_math.py": "dbd66029290b1175e557554fd8133f68a4e8206d674a295dd38bcbacce7e799d",
+    "validate_metadata.py": "e83ed76d39d536db354c19bbd3416f1916b41ad750ea1ae79278e95b71781c28",
+    "validate_output.py": "199b03aadef2d244841291a016910dc48acd335a4ec1e1b57b052331fbfde96c",
+    "validate_recovery.py": "337056710981c7607dea374dfd6596bd3193d47d8da69aff05bbd392a39068ca",
+    "validate_roles.py": "f521323e7c4fb3df1ae50d14efac0bfd67d94bd1d18c82733e947d0a7f6aae5d",
+    "validate_time_runtime.py": "adc9e6a1710932780cf6137b63523afc5d171c08b6ed6cd3300174a8a45fe24b",
+    "worker.py": "17c3cd4fc5635642cd790d00d50da5efea9164958fd6bca08b6ffc8544834e42"
+  },
+  "actual_JSON_metadata_pin_count": 23,
+  "source_and_ancestry_pin_count": 189,
+  "all13_recorded_PIDs_currently_absent": true,
+  "retained_files": 37,
+  "retained_unique_bytes": 5534155,
+  "components_bytes": {
+    "numeric": 4830092,
+    "roles": 150728,
+    "metadata": 358341,
+    "audit": 165692,
+    "cache": 29302
+  },
+  "inventory": [
+    {
+      "relative_path": "audit/clock.json",
+      "bytes": 4371,
+      "device": 66309,
+      "inode": 168188496
+    },
+    {
+      "relative_path": "audit/inputs.json",
+      "bytes": 42737,
+      "device": 66309,
+      "inode": 168188498
+    },
+    {
+      "relative_path": "audit/recovery-v4/clock.json",
+      "bytes": 5057,
+      "device": 66309,
+      "inode": 168188504
+    },
+    {
+      "relative_path": "audit/recovery-v4/inputs.json",
+      "bytes": 48071,
+      "device": 66309,
+      "inode": 168188506
+    },
+    {
+      "relative_path": "audit/recovery-v4/supervisor/terminal.json",
+      "bytes": 5992,
+      "device": 66309,
+      "inode": 168188511
+    },
+    {
+      "relative_path": "audit/recovery-v4/worker/review.json",
+      "bytes": 48700,
+      "device": 66309,
+      "inode": 168188508
+    },
+    {
+      "relative_path": "audit/recovery-v4/worker/terminal.json",
+      "bytes": 1523,
+      "device": 66309,
+      "inode": 168188509
+    },
+    {
+      "relative_path": "audit/recovery-v4/worker.log",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188505
+    },
+    {
+      "relative_path": "audit/supervisor/terminal.json",
+      "bytes": 5607,
+      "device": 66309,
+      "inode": 168188502
+    },
+    {
+      "relative_path": "audit/worker/terminal.json",
+      "bytes": 2642,
+      "device": 66309,
+      "inode": 168188500
+    },
+    {
+      "relative_path": "audit/worker.log",
+      "bytes": 992,
+      "device": 66309,
+      "inode": 168188497
+    },
+    {
+      "relative_path": "cache/matplotlib/fontlist-v3.11.0.json",
+      "bytes": 29302,
+      "device": 66309,
+      "inode": 168188469
+    },
+    {
+      "relative_path": "metadata/qualification/.writer.lock",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188458
+    },
+    {
+      "relative_path": "metadata/qualification/clock.json",
+      "bytes": 4177,
+      "device": 66309,
+      "inode": 168188457
+    },
+    {
+      "relative_path": "metadata/qualification/prepare.json",
+      "bytes": 64495,
+      "device": 66309,
+      "inode": 168188470
+    },
+    {
+      "relative_path": "metadata/qualification/prepare.log",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188467
+    },
+    {
+      "relative_path": "metadata/qualification/restore.json",
+      "bytes": 14384,
+      "device": 66309,
+      "inode": 168188472
+    },
+    {
+      "relative_path": "metadata/qualification/restore.log",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188471
+    },
+    {
+      "relative_path": "metadata/qualification/result.json",
+      "bytes": 27000,
+      "device": 66309,
+      "inode": 168188473
+    },
+    {
+      "relative_path": "metadata/qualification/terminal.json",
+      "bytes": 9620,
+      "device": 66309,
+      "inode": 168188474
+    },
+    {
+      "relative_path": "metadata/score/.writer.lock",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188487
+    },
+    {
+      "relative_path": "metadata/score/clock.json",
+      "bytes": 4159,
+      "device": 66309,
+      "inode": 168188486
+    },
+    {
+      "relative_path": "metadata/score/cost-gate.json",
+      "bytes": 821,
+      "device": 66309,
+      "inode": 168188489
+    },
+    {
+      "relative_path": "metadata/score/main.log",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188488
+    },
+    {
+      "relative_path": "metadata/score/result.json",
+      "bytes": 35438,
+      "device": 66309,
+      "inode": 168188493
+    },
+    {
+      "relative_path": "metadata/score/terminal.json",
+      "bytes": 7303,
+      "device": 66309,
+      "inode": 168188494
+    },
+    {
+      "relative_path": "metadata/selection/.writer.lock",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188477
+    },
+    {
+      "relative_path": "metadata/selection/clock.json",
+      "bytes": 4169,
+      "device": 66309,
+      "inode": 168188476
+    },
+    {
+      "relative_path": "metadata/selection/fixed-candidate-pool.json",
+      "bytes": 693,
+      "device": 66309,
+      "inode": 168188479
+    },
+    {
+      "relative_path": "metadata/selection/main.log",
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188478
+    },
+    {
+      "relative_path": "metadata/selection/result.json",
+      "bytes": 178750,
+      "device": 66309,
+      "inode": 168188483
+    },
+    {
+      "relative_path": "metadata/selection/terminal.json",
+      "bytes": 7332,
+      "device": 66309,
+      "inode": 168188484
+    },
+    {
+      "relative_path": "numeric/contributions.npz",
+      "bytes": 423634,
+      "device": 66309,
+      "inode": 168188491
+    },
+    {
+      "relative_path": "numeric/draws.npz",
+      "bytes": 80292,
+      "device": 66309,
+      "inode": 168188492
+    },
+    {
+      "relative_path": "numeric/query-coordinates.npz",
+      "bytes": 4326166,
+      "device": 66309,
+      "inode": 168188490
+    },
+    {
+      "relative_path": "roles/query-reserve.npz",
+      "bytes": 146460,
+      "device": 66309,
+      "inode": 168188481
+    },
+    {
+      "relative_path": "roles/selection-seal.json",
+      "bytes": 4268,
+      "device": 66309,
+      "inode": 168188482
+    }
+  ],
+  "preserved_failed_qualification_bytes": 102788,
+  "preserved_failed_audit_bytes": 56349,
+  "nested_successful_audit_bytes": 109343,
+  "joint_retained_bytes": 5636943,
+  "original_one_hour_deadline_met": false,
+  "saved_audit_time_extension": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-saved-audit-time-extension-v1.json",
+    "sha256": "6808c9d4093bd3d8f8bd9d5a537f84e7a2d48b7ad387f6152bc2c363cb08a421"
+  },
+  "total_elapsed_from_original_start_seconds": 4042.2374999523163,
+  "audit_wall_seconds": 107.29912972450256,
+  "cumulative_actual_audit_wall_seconds": 114.37178349494934,
+  "producer_phase_wall_seconds": {
+    "qualification": 25.17433524131775,
+    "selection": 82.30171275138855,
+    "score": 6.431419134140015
+  },
+  "primary_contrast": {
+    "estimate": 0.012359776253317856,
+    "interval": [
+      0.0022899614451834917,
+      0.02226428583441628
+    ],
+    "invalid_draws": 0,
+    "negative_draws": 80
+  },
+  "family_size": 1,
+  "draws": 10000,
+  "fresh_query_count": 512,
+  "scientific_payloads_read": false,
+  "limits": {
+    "discovery": "All eight previously accepted partitions are read-only; no refit or new partition selection. Saved calibration and fresh votes are independently replayed.",
+    "inference": "One prospective fresh-query contrast conditional on fixed models, partitions, support and eight source populations; no unseen-source, semantic, ANN or retrieval conclusion.",
+    "projection": "Fresh private384/public192 coordinate production and fixed packet context remain producer-certified; saved normalized source is independently reconstructed exactly.",
+    "source": "Independent full10K source30 replay for both label sets including every boundary tie; retained31 is not a truncation."
+  },
+  "no_retrieval_or_deployment_claim": true
+}

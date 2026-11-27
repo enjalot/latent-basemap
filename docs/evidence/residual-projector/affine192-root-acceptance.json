@@ -1,0 +1,554 @@
+{
+  "PASS": true,
+  "status": "ROOT_ACCEPTED_SAVED_AUDIT",
+  "epoch": 1791330832.0179338,
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-mechanism-prospective-protocol-v1.json",
+    "sha256": "8bba0e03f7f6192ae9085e9b62411201497270445e1e09b2e8c549ceb401c748"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-executor-v2-source-failure/freeze.json",
+    "sha256": "ec208169019478de625f976250a8976b1d641f396870517020f32718684462d4"
+  },
+  "review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-saved-audit-actual-v4/review.json",
+    "sha256": "4ec82334b37e0880ae1b786e73074a75126e02ecda15325934c6c2e39870311e"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-saved-audit-root-observation-v4.json",
+    "sha256": "01bc0f98d9a4c3de9dcb81924144173524fe52af431bda82018d309cf70704d8"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/affine192-mechanism-v1/program-clock.json",
+    "sha256": "553626a6a3b11c2b0c1d67e9a02a4d1eda035f47cc25e48e239475d994584f43"
+  },
+  "audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-saved-audit-v4-producer-metadata/freeze.json",
+    "sha256": "ff6a3335853e90c86c3e78e2f84935e0b429343f80433990a820306dfaac9dbf"
+  },
+  "independent_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-package-extension-independent-review-v4/review.json",
+    "sha256": "d8e6a3fbb80aa979704f001485edbdc128ba4b23570da8210d19c035fbe65b95"
+  },
+  "preserved_packaging_issues": [
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-saved-audit-packaging-root-issue-v1.json",
+      "sha256": "0d10941b2adf5e2b702509594cc153ec0c361ef520cf302387be59bab598bc9f"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-saved-audit-packaging-root-issue-v2.json",
+      "sha256": "17aa2e09014b4624fbed8ac4effb9dc1d99087a19562fbbe4a623368eec4a869"
+    }
+  ],
+  "scope": "Fixed historical2048 queries/1M references, uneven nine-source panel including singleton; zero-initialized affine1536-to192 branch with relative bound0.05 and final normalization,295104 parameters,15000 successful updates, seed2026100657. Branch is affine; bounded normalized output is not globally linear.",
+  "statistics": {
+    "absolute": {
+      "affine192_reference_FP16": {
+        "source_macro": 0.9854622954896306,
+        "query_weighted": 0.9845377604166667,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.9835820895522389
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.9733333333333335
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.9947176684881605
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9837738619676946
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9758454106280194
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9805128205128205
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.991304347826087
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.9860911270983214
+          }
+        }
+      },
+      "affine192_reference_FP32_descriptive": {
+        "source_macro": 0.9855155861904034,
+        "query_weighted": 0.9845703125,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.9835820895522389
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.9733333333333335
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.9947176684881605
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9837738619676946
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9758454106280194
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9805128205128205
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.991304347826087
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.9865707434052757
+          }
+        }
+      },
+      "PCA192_reference_FP16": {
+        "source_macro": 0.9814744335882053,
+        "query_weighted": 0.9800130208333333,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.9776119402985075
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.968780487804878
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.9918032786885246
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9784875183553599
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9734299516908214
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9712820512820513
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.9905797101449276
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.981294964028777
+          }
+        }
+      },
+      "fixed_MLP192_seed2026100653_reference_FP16": {
+        "source_macro": 0.9849612291846925,
+        "query_weighted": 0.9841145833333333,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.981592039800995
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.9730081300813008
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.994535519125683
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9833333333333334
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9758454106280194
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9784615384615385
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.991304347826087
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.9865707434052757
+          }
+        }
+      }
+    },
+    "contrasts": {
+      "affine192_reference_FP16_minus_PCA192_reference_FP16": {
+        "estimate": 0.003987861901425357,
+        "family2_95": [
+          0.0025856082516258227,
+          0.005704434269563428
+        ]
+      },
+      "fixed_MLP192_seed2026100653_reference_FP16_minus_affine192_reference_FP16": {
+        "estimate": -0.0005010663049380425,
+        "family2_95": [
+          -0.001028930072721932,
+          -8.753999716306871e-05
+        ]
+      }
+    },
+    "seed": 2026102657,
+    "draws": 10000,
+    "family_size": 2,
+    "tails": [
+      0.0125,
+      0.9875
+    ],
+    "draw_schedule_sha256": "d1d6fd854a66c8b23955f13c452f1afa8b2b8f557eaf65c1a88e444a468c5ae6",
+    "singleton_source_uncertainty_unestimated": true
+  },
+  "numerical_replay": {
+    "PASS": true,
+    "contrasts": {
+      "affine192_reference_FP16_minus_PCA192_reference_FP16": {
+        "estimate": 0.003987861901425357,
+        "family2_95": [
+          0.002585608251625823,
+          0.005704434269563428
+        ]
+      },
+      "fixed_MLP192_seed2026100653_reference_FP16_minus_affine192_reference_FP16": {
+        "estimate": -0.0005010663049380424,
+        "family2_95": [
+          -0.001028930072721932,
+          -8.753999716306871e-05
+        ]
+      }
+    },
+    "absolute": {
+      "affine192_reference_FP16": {
+        "source_macro": 0.9854622954896306,
+        "query_weighted": 0.9845377604166667,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.9835820895522389
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.9733333333333335
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.9947176684881605
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9837738619676946
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9758454106280194
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9805128205128205
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.991304347826087
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.9860911270983214
+          }
+        }
+      },
+      "affine192_reference_FP32_descriptive": {
+        "source_macro": 0.9855155861904034,
+        "query_weighted": 0.9845703125,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.9835820895522389
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.9733333333333335
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.9947176684881605
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9837738619676946
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9758454106280194
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9805128205128205
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.991304347826087
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.9865707434052757
+          }
+        }
+      },
+      "PCA192_reference_FP16": {
+        "source_macro": 0.9814744335882052,
+        "query_weighted": 0.9800130208333333,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.9776119402985075
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.968780487804878
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.9918032786885246
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9784875183553599
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9734299516908214
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9712820512820513
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.9905797101449276
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.981294964028777
+          }
+        }
+      },
+      "fixed_MLP192_seed2026100653_reference_FP16": {
+        "source_macro": 0.9849612291846925,
+        "query_weighted": 0.9841145833333333,
+        "sourcewise": {
+          "cc12m": {
+            "n": 134,
+            "mean": 0.981592039800995
+          },
+          "commoncatalog-cc-by": {
+            "n": 205,
+            "mean": 0.9730081300813008
+          },
+          "coyo": {
+            "n": 366,
+            "mean": 0.994535519125683
+          },
+          "diffusion-aesthetic-4k": {
+            "n": 1,
+            "mean": 1.0
+          },
+          "laion": {
+            "n": 908,
+            "mean": 0.9833333333333334
+          },
+          "megalith10m": {
+            "n": 138,
+            "mean": 0.9758454106280194
+          },
+          "synthetic-flux-klein": {
+            "n": 65,
+            "mean": 0.9784615384615385
+          },
+          "synthetic-flux-schnell": {
+            "n": 92,
+            "mean": 0.991304347826087
+          },
+          "synthetic-z-image": {
+            "n": 139,
+            "mean": 0.9865707434052757
+          }
+        }
+      }
+    },
+    "maximum_draw_difference": 2.6020852139652106e-18,
+    "reduction_tolerance": 2e-12,
+    "draw_schedule_digest_exact": true,
+    "conditional_singleton_source_limitation": true
+  },
+  "diagnostics": {
+    "preunit_relative_bound": 0.05,
+    "preunit_bound_check_FP32_roundoff_factor": 32,
+    "preunit_relative_correction": {
+      "mean": 0.04955412874532093,
+      "p05": 0.046859452082766116,
+      "median": 0.05000000026475157,
+      "p95": 0.05000000541703916,
+      "max": 0.05000000963368694
+    },
+    "postunit_displacement": {
+      "mean": 0.047123386179575996,
+      "p05": 0.04147908664033726,
+      "median": 0.04788990439217817,
+      "p95": 0.04997742390809617,
+      "max": 0.050015630197204446
+    },
+    "zero_PCA_rows": 0,
+    "query_geometry": {
+      "neighbors": 30,
+      "self_excluded": true,
+      "ties": "global reference ID ascending",
+      "distance": "ordered FP64 subtract/square/sum without FMA",
+      "all_query_mean_preservation": 0.9608072916666668,
+      "unordered_pairs": 2096128,
+      "mean_absolute_squared_distance_change": 0.010088579492511709,
+      "RMS_squared_distance_change": 0.012937925654415757,
+      "max_absolute_squared_distance_change": 0.0881801777247756,
+      "scope": "Query-query geometry relative to fixed PCA192 only; not original-source neighborhood quality or a new primary."
+    },
+    "sourcewise": {
+      "cc12m": {
+        "n": 134,
+        "mean_relative_preunit_correction": 0.04971392505882374,
+        "mean_postunit_displacement": 0.04736024740648826,
+        "PCA_query30_preservation": 0.9579601990049752
+      },
+      "commoncatalog-cc-by": {
+        "n": 205,
+        "mean_relative_preunit_correction": 0.04975401110543019,
+        "mean_postunit_displacement": 0.04745414223834074,
+        "PCA_query30_preservation": 0.9559349593495935
+      },
+      "coyo": {
+        "n": 366,
+        "mean_relative_preunit_correction": 0.04942077089592095,
+        "mean_postunit_displacement": 0.047072092169055876,
+        "PCA_query30_preservation": 0.9653005464480876
+      },
+      "diffusion-aesthetic-4k": {
+        "n": 1,
+        "mean_relative_preunit_correction": 0.050000001816878706,
+        "mean_postunit_displacement": 0.04929805009839687,
+        "PCA_query30_preservation": 0.9333333333333333
+      },
+      "laion": {
+        "n": 908,
+        "mean_relative_preunit_correction": 0.04948827274668451,
+        "mean_postunit_displacement": 0.047036738637071154,
+        "PCA_query30_preservation": 0.9613069016152717
+      },
+      "megalith10m": {
+        "n": 138,
+        "mean_relative_preunit_correction": 0.049695011700672656,
+        "mean_postunit_displacement": 0.04732124049564168,
+        "PCA_query30_preservation": 0.9574879227053139
+      },
+      "synthetic-flux-klein": {
+        "n": 65,
+        "mean_relative_preunit_correction": 0.04957886910610902,
+        "mean_postunit_displacement": 0.04707962100560112,
+        "PCA_query30_preservation": 0.9497435897435899
+      },
+      "synthetic-flux-schnell": {
+        "n": 92,
+        "mean_relative_preunit_correction": 0.04956298097546474,
+        "mean_postunit_displacement": 0.04740388496053397,
+        "PCA_query30_preservation": 0.9717391304347827
+      },
+      "synthetic-z-image": {
+        "n": 139,
+        "mean_relative_preunit_correction": 0.04972612428687443,
+        "mean_postunit_displacement": 0.04673105142357666,
+        "PCA_query30_preservation": 0.9570743405275781
+      }
+    },
+    "scope": "Fixed descriptive historical2048 diagnostics; pre-unit bound is distinct from unit-coordinate displacement. No second cohort or additional bootstrap/primary."
+  },
+  "limitations": [
+    "No source/vector/model/optimizer decoding, reprojection, fitting, exhaustive1M search or source-distance replay.",
+    "Complete boundary counts and unknown boundary membership, all-reference projected coordinates, parent sampler checkpoint comparison and full-state restart remain bound producer certificates.",
+    "Independent retained251 membership/credit/band capacity, exact saved named FP16 controls, cast and query geometry, family2 draws and lifecycle arithmetic.",
+    "Intervals condition on fixed models/supports/reference corpus; no fresh-panel affine quality, CPU affine quality, seed-generalization, ANN or serving-latency claim."
+  ],
+  "retained_unique_bytes": 49249717,
+  "retained_audit_bytes": 63456,
+  "retained_total_bytes": 49313173,
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/affine192-mechanism-v1"
+  ],
+  "audit_storage_roots": [
+    "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-saved-audit-actual-v4"
+  ],
+  "all_writes_closed": true,
+  "all_observed_PIDs_absent": true,
+  "PIDs_absent": [
+    1379491,
+    1379502,
+    1380679,
+    1382833,
+    1382902,
+    1392210,
+    1392217,
+    1392484,
+    1395396,
+    1395400,
+    1407230,
+    1407231
+  ],
+  "no_automatic_retry": true
+}

@@ -1,0 +1,49 @@
+{
+  "PASS": false,
+  "status": "ROOT_OBSERVED_SAVED_AUDIT_TIMEOUT_NO_NUMERICAL_ACCEPTANCE",
+  "epoch": 1791328418.6508062,
+  "CLI_exit_code": 1,
+  "tool_session": 84483,
+  "completion_chunk": "018d42",
+  "supervisor_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/saved-audit/supervisor-terminal.json",
+    "sha256": "65637bbd506e19c6b6a4ae1b8fe024338966bd234ab8a39ae6c2479171892e52"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/saved-audit/clock.json",
+    "sha256": "e766eba49f617f6423057a6d71aa5144f59b475c9af0a744c4241a0581de7a2c"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-saved-audit-release-v1/grant.json",
+    "sha256": "10467b7384cff79fcc08d5abc4842ebb3276f27905325808e7f3c45d43703d65"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/program-clock.json",
+    "sha256": "0b6ca7e4d0c09297df4dc23ff5648d11423bf21f4ad47bdbfd0f5e4424f647a1"
+  },
+  "auditor_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-saved-audit-v2-strict-source-slots/freeze.json",
+    "sha256": "c218de166215052c3d1a5708d1b803ae5c0d3bd41952a62ff8acddc4451c6ab2"
+  },
+  "auditor_log": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/saved-audit/auditor.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "PIDs_absent": [
+    1350919,
+    1350920
+  ],
+  "all_observed_PIDs_absent": true,
+  "children_exited": true,
+  "elapsed_seconds": 119.95050764083862,
+  "retained_audit_bytes": 1712,
+  "peak_tree_RSS_bytes": 159330304,
+  "worker_review_available": false,
+  "actual_worker_exit_code_not_recorded": true,
+  "no_automatic_retry": true,
+  "producer_stages_remain_CLI0": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-saved-audit-producer-request-v1.json",
+    "sha256": "905a58120c1806a39bb1c1b707e07427e45c3c70a7d3425f1d6406c8fd520e75"
+  },
+  "suspected_bottleneck": "math_checks.bands repeatedly calls np.isin on251 mapped IDs versus1M sorted refs for every query after exact searchsorted membership already passed. No stack/timing trace identifies the precise timeout location; implementation work is redundant regardless."
+}

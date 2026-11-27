@@ -1,0 +1,7 @@
+offline openalex 3 1000000
+offline monet 3 1000000
+offline minilm 3 1000000
+latency openalex 4096 3 clean
+latency monet 4096 3 clean
+latency minilm 4096 3 clean
+offline openalex 3 1000000 -r2

@@ -1,0 +1,56 @@
+{
+  "PASS": true,
+  "status": "INDEPENDENT_SCALAR_COST_FAILURE_CLOSURE",
+  "epoch": 1791342078.3191326,
+  "diagnosis": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-fresh512-recovery-cost-diagnosis-v1/review.json",
+    "sha256": "29c306f0a7b3abc794e1c5371bd57aee6426f2bb318d340eb9fe7f0886474b68"
+  },
+  "bindings": {
+    "cost_code": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-fresh512-producer-v2-cache-recovery/cost_contract.py",
+      "sha256": "e49a661b2f095f820771d9d24606353663b1e70a072a499d40fa47e25a2ff601"
+    },
+    "prepare": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/affine192-fresh512-v2-cache-recovery/engineering/prepare.json",
+      "sha256": "8eefd68ac9b5d49491baf07e1899f091c51ffe34b232c298583dc17bb4584d80"
+    },
+    "restore_log": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/affine192-fresh512-v2-cache-recovery/engineering/restore.log",
+      "sha256": "ae086cb213f6ab35f3f1c7e2848d0eaa6e266ef8a53c5f16ec9786cd52c4077b"
+    },
+    "terminal": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/affine192-fresh512-v2-cache-recovery/engineering/terminal.json",
+      "sha256": "a046a5e168b47921502dab4d89afcd17e28aa9b9469accd5d27d6f47637cea2b"
+    }
+  },
+  "method": "Independent Decimal scalar lower bound; no producer forecast imported or synthetic restore-success fields inserted",
+  "R": "103.81675",
+  "necessary_terms": {
+    "source": {
+      "scan": "1063.66387617303267741200",
+      "band": "993.36243584081447413925",
+      "repair_floor": "28.626451045274734",
+      "selected15_floor": "6.70932446373626578125"
+    },
+    "mapped": {
+      "scan": "2336.6527297549064088350",
+      "band": "1807.1402284337322684650",
+      "canonical_source": "1800"
+    }
+  },
+  "necessary_lower_bounds": {
+    "source": "4784.72417504571630266500",
+    "mapped": "12487.5859163772773546000"
+  },
+  "mapped_excess_seconds": "1687.5859163772773546000",
+  "mapped_cap": 10800,
+  "source_cap": 7200,
+  "conclusion": "Mapped lower bound alone rejects fixed10800s admission; source lower bound below7200 does not certify source admission.",
+  "limitations": [
+    "Omitted all nonnegative serialization/metadata/query/journal/restart terms; complete restored result is absent",
+    "Window variation does not identify an implementation defect without subcomponent evidence",
+    "No retry, cap relaxation, successful engineering or new scientific result implied",
+    "Read only JSON, text/code hashes; no scientific payloads/GPU"
+  ]
+}

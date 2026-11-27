@@ -1,0 +1,58 @@
+{
+  "status": "ROOT_ACCEPTED",
+  "PASS": true,
+  "name": "context",
+  "audit": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-handoff-v2-finisher-audit/review.json",
+    "sha256": "bab663853e243cd7b2e9ec1d3e0f7e31afa0d9340d5866511d7feb12d41c18d4"
+  },
+  "audit_inputs": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-handoff-v2-finisher/inputs.json",
+    "sha256": "4660ba329fbbe46ddb0bef992f56f877f45d71dc726bd144806fbdbd4a3c5262"
+  },
+  "audit_terminal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-handoff-v2-finisher-audit/terminal.json",
+    "sha256": "c84795652fa56392a6f4cda2229a0cb1df315280f4d0a281910720b247764b41"
+  },
+  "supervisor_terminal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-handoff-v2-finisher-supervisor/terminal.json",
+    "sha256": "17f0585a9eeb0b1062da645def3b2154600fab38f1f2cd0e8e55def5e528e2f9"
+  },
+  "supervisor_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/context-saved-audit-handoff-v2-finisher-supervisor/clock.json",
+    "sha256": "fa218555a064097db7c7e6d607c92fcd18ff4b4195985bb69c0befc99f08c89d"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/reference-codec-context-screen-v2/freeze.json",
+    "sha256": "304282af72528d183a14f14d5f3fe41b72d654dc8b4b13bd8698099acc3c553c"
+  },
+  "authority": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/authority.json",
+    "sha256": "24369adae216c47c60984e98fcd418a19d9878da0a1b04b78b5408aad12732fa"
+  },
+  "all_controller_worker_PIDs_absent": true,
+  "PIDs_absent": [
+    651394,
+    815911,
+    815912,
+    816349,
+    816458,
+    816459,
+    818720,
+    818721,
+    839877,
+    839878,
+    863903,
+    863904
+  ],
+  "no_automatic_retry": true,
+  "CLI_exit_code": 0,
+  "tool_session": 34852,
+  "completion_chunk": "c5402e",
+  "observed_epoch": 1791306367.8761756,
+  "root_helper": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/accept-completed-saved-audit-v3-context-finisher.py",
+    "sha256": "67543c87e0c71701f231d8f682d03784cdc74eaadfe2bfbdc16f50504f8eedbb"
+  },
+  "scope": "Actual outer CLI completion and bound JSON/PID closure; no scientific payload read"
+}

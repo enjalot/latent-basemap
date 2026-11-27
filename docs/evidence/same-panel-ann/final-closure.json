@@ -1,0 +1,431 @@
+{
+  "PASS": true,
+  "PIDs_absent": [
+    1859683,
+    1859741,
+    1860555,
+    1860603,
+    1861686,
+    1861910,
+    1861911,
+    1862273,
+    1862277,
+    1862278,
+    1863080,
+    1863156,
+    1863157,
+    1863583,
+    1863587,
+    1863588,
+    1865424,
+    1865470,
+    1882413,
+    1932347,
+    1932396,
+    1951628
+  ],
+  "all_observed_PIDs_absent": true,
+  "all_writes_closed": true,
+  "classification": "INCOMPLETE_NATIVE_LIFECYCLE_AND_FINAL_ADMISSION_CUTOFF",
+  "completed_canary_observations": [
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-canary-source-root-observation-v1.json",
+      "sha256": "a3ba16eed14e5f710458c5186d15bfc2b52d1aa3c13b4505c92029472d1411bc"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-canary-pca192-root-observation-v1.json",
+      "sha256": "31d3a2ef6f592411aaafc6b20dab76a28ebda57c36db019b2734f2c55c5ed109"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-canary-residual192-root-observation-v1.json",
+      "sha256": "e5024d076e4af2d43855680132cd63cb4ac5998afc38ca1054583a8cac3689fd"
+    }
+  ],
+  "engineering_recovery": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-amendment-v1.json",
+    "sha256": "7069e4d780b930fa3d6d3e137c96a3a43ac52156d26835ef01ab5e785881272b"
+  },
+  "epoch": 1791357418.8265224,
+  "execution": {
+    "final_admission": {
+      "CLI_exit_code": 1,
+      "GPU_started": false,
+      "completion_chunk": "929297",
+      "phase_clock_created": false,
+      "retained_bytes": 0
+    },
+    "first_failed_source": {
+      "attempt_wall_seconds": 817.6557788848877,
+      "build_record_seconds": 815.5525453090668,
+      "native_exit_code_retained": false
+    },
+    "second_failed_source": {
+      "attempt_wall_seconds": 943.0275382995605,
+      "build_record_seconds": 933.2013578414917,
+      "native_PASS_log_retained": true,
+      "native_exit_code_retained": false
+    }
+  },
+  "failure_closures": [
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-failure-root-acceptance-v1.json",
+      "sha256": "c47a87bde1abd8b93458176f3f051c5d2d59482b30f0cfb2a25d1cef45c88826"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-deadline-recovery-failure-root-acceptance-v1.json",
+      "sha256": "314ca2d82023db7b6e231988f5a0a3fd4fa42cf9cfd8949e9a221f78d04d1d08"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-failure-root-acceptance-v1.json",
+      "sha256": "c94206ae2438ba56d1c3a845249a2b5c24139374cc32a051e0015cc01686d8d1"
+    }
+  ],
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-full-source-grant-v1.json",
+    "sha256": "1cd6e9c182cdf82e0ff2aac43137e5eb1ece1555af052e9f1299072ce0b4bff9"
+  },
+  "independent_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/six-context-final-admission-independent-review-v1/review.json",
+    "sha256": "65d3c0444567f427a12a47d8d37eadcac8a4c087caaa02f5fe7c67a650ebd4fe"
+  },
+  "inventory": [
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188246,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/.writer.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3321,
+      "device": 66309,
+      "inode": 168188287,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/journals/pca192/canary-source-work.jsonl",
+      "sha256": "c8f9fc495634c922b7f27c4d7d63d5fd6e25ca0cd1edad94e3abf3c3a78c9e0e"
+    },
+    {
+      "bytes": 3323,
+      "device": 66309,
+      "inode": 168188309,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/journals/residual192/canary-source-work.jsonl",
+      "sha256": "e9f4f95531f5a33afee1deff86f1c66499fd602aa00b4881d29543f4f4292344"
+    },
+    {
+      "bytes": 3321,
+      "device": 66309,
+      "inode": 168188264,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/journals/source/canary-source-work.jsonl",
+      "sha256": "a77007f77416185b80e10c6c39b8a2f3642fb796228ab2f4ee69b0e425199409"
+    },
+    {
+      "bytes": 74,
+      "device": 66309,
+      "inode": 168188284,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/pca192/build-indexer-canary-pca192.log",
+      "sha256": "273b45ee1022724a929668ba8037790b600f83e9f6dad3aeda280e2f38fc62c8"
+    },
+    {
+      "bytes": 5226,
+      "device": 66309,
+      "inode": 168188285,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/pca192/membership-canary-pca192.log",
+      "sha256": "dd531b7e14b8393e93576cf976123a533e037905830700fe69201273afcb5dbd"
+    },
+    {
+      "bytes": 74,
+      "device": 66309,
+      "inode": 168188306,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/residual192/build-indexer-canary-residual192.log",
+      "sha256": "273b45ee1022724a929668ba8037790b600f83e9f6dad3aeda280e2f38fc62c8"
+    },
+    {
+      "bytes": 5245,
+      "device": 66309,
+      "inode": 168188307,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/residual192/membership-canary-residual192.log",
+      "sha256": "0a7e8e5b1d94bc36b962355f637c8d8b5ec39252846f65e092805265d54138de"
+    },
+    {
+      "bytes": 75,
+      "device": 66309,
+      "inode": 168188260,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/source/build-indexer-canary-source.log",
+      "sha256": "4debd1a2e5190a415d188a0af9afa5178ab96c81ec8cbfb2880ba5e854729f2d"
+    },
+    {
+      "bytes": 75,
+      "device": 66309,
+      "inode": 168188320,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/source/build-indexer-full-source.log",
+      "sha256": "4debd1a2e5190a415d188a0af9afa5178ab96c81ec8cbfb2880ba5e854729f2d"
+    },
+    {
+      "bytes": 5230,
+      "device": 66309,
+      "inode": 168188261,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/source/membership-canary-source.log",
+      "sha256": "a0ea873707ca61049f5001add4cc71a23f82c3eefffb380e2d89213aa79ad871"
+    },
+    {
+      "bytes": 66,
+      "device": 66309,
+      "inode": 168188321,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/logs/source/membership-full-source.log",
+      "sha256": "58e5a4a645eaf0ddd1088b44abe71f25f23e63dfce6cdb2db1d449dc72986047"
+    },
+    {
+      "bytes": 557,
+      "device": 66309,
+      "inode": 168188274,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-pca192/clock.json",
+      "sha256": "94040126f00170ab36189a6540cfbf5e890b74fbcdf582bc1948f4259239d18a"
+    },
+    {
+      "bytes": 1577,
+      "device": 66309,
+      "inode": 168188290,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-pca192/credit-cost-probe-certificate.json",
+      "sha256": "2e46ab8f78fdf91cd886a657adbe7d0e8def1c8e949961a72e5e76660374f51a"
+    },
+    {
+      "bytes": 65536,
+      "device": 66309,
+      "inode": 168188291,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-pca192/filesystem-probe.bin",
+      "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "bytes": 6622,
+      "device": 66309,
+      "inode": 168188292,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-pca192/measurement.json",
+      "sha256": "a78aec59e8ad35f2d888c84d9e666abe6716a1294904b3f6e7bae44017d643b0"
+    },
+    {
+      "bytes": 52638,
+      "device": 66309,
+      "inode": 168188293,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-pca192/result.json",
+      "sha256": "6a44d41f9525e7bf2e610a64ee9b1aae18d24e41d565104aa8110a5ec9a89012"
+    },
+    {
+      "bytes": 1151,
+      "device": 66309,
+      "inode": 168188289,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-pca192/returned-setup-probe-certificate.json",
+      "sha256": "ccde6425e5eec86ab3d9ab7ed1283e3f6e9394e0b8e64956e7fc8dd0633bca81"
+    },
+    {
+      "bytes": 9684,
+      "device": 66309,
+      "inode": 168188294,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-pca192/terminal.json",
+      "sha256": "699811a83e8cb3ff0c022423bba393208985f1e3515ada4ad4b15dc9427c690d"
+    },
+    {
+      "bytes": 567,
+      "device": 66309,
+      "inode": 168188296,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/clock.json",
+      "sha256": "fb3b2618658146ac38b33c44f553069e6810dcf69d50d3a97265b2afe4efa0d8"
+    },
+    {
+      "bytes": 4560,
+      "device": 66309,
+      "inode": 168188315,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/cost-gate.json",
+      "sha256": "b41490a7d5d14ea316a9832a964eb5771eb3d530232638b0407fa59030c839ab"
+    },
+    {
+      "bytes": 1583,
+      "device": 66309,
+      "inode": 168188312,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/credit-cost-probe-certificate.json",
+      "sha256": "77a528f794a79e1ac80c0592fe344b27cc5a0c52b9dbf16b714988e55b66b569"
+    },
+    {
+      "bytes": 65536,
+      "device": 66309,
+      "inode": 168188313,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/filesystem-probe.bin",
+      "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "bytes": 6637,
+      "device": 66309,
+      "inode": 168188314,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/measurement.json",
+      "sha256": "bd3f4ea7748bbc56ffa0454c56d3164c61967829220e2760acd8cf554c53a803"
+    },
+    {
+      "bytes": 55841,
+      "device": 66309,
+      "inode": 168188316,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/result.json",
+      "sha256": "eebe8377c1c167081c26dad1cb243a96c564088f61f0d270c5791cb33c39a2a7"
+    },
+    {
+      "bytes": 1157,
+      "device": 66309,
+      "inode": 168188311,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/returned-setup-probe-certificate.json",
+      "sha256": "48aaf04ed034e83133909e02216dd33db69dc201f312deefe0299e297aa7d18e"
+    },
+    {
+      "bytes": 9708,
+      "device": 66309,
+      "inode": 168188317,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-residual192/terminal.json",
+      "sha256": "098f6d24feb06790ff42aee4f4f8e7ce5ecacd7d1e9bd7149ebfe9b388ecec79"
+    },
+    {
+      "bytes": 557,
+      "device": 66309,
+      "inode": 168188249,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-source/clock.json",
+      "sha256": "d221fc668e736f79d82aae42d1d14668f19d6c761b8ed10a19fa4deec421b800"
+    },
+    {
+      "bytes": 1578,
+      "device": 66309,
+      "inode": 168188268,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-source/credit-cost-probe-certificate.json",
+      "sha256": "646bebb47424f662646fac6c922b2e6c9a147c73fd4b901b4781690675806555"
+    },
+    {
+      "bytes": 65536,
+      "device": 66309,
+      "inode": 168188269,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-source/filesystem-probe.bin",
+      "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+    },
+    {
+      "bytes": 6619,
+      "device": 66309,
+      "inode": 168188270,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-source/measurement.json",
+      "sha256": "7b694df8b046f7bc00ac2f4d3708634d7bd5dac28e8792c76051753a4a220315"
+    },
+    {
+      "bytes": 71509,
+      "device": 66309,
+      "inode": 168188271,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-source/result.json",
+      "sha256": "3b18813996220f830433debd81c7ab4564cd8a90780d4ac0839059f14e23cb8d"
+    },
+    {
+      "bytes": 1151,
+      "device": 66309,
+      "inode": 168188267,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-source/returned-setup-probe-certificate.json",
+      "sha256": "aa30c92741824b2cdb723e12815070df3320abf999cae05ed7dca7cab62001f0"
+    },
+    {
+      "bytes": 8990,
+      "device": 66309,
+      "inode": 168188272,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/canary-source/terminal.json",
+      "sha256": "1bc96160f2288263160962aaed7e17baa045c266ec16cea5af66194bc0ec80b8"
+    },
+    {
+      "bytes": 554,
+      "device": 66309,
+      "inode": 168188319,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/full-source/clock.json",
+      "sha256": "df22d590731b6a31c4ba147b3b9dfcc44691c9f6cf92223a809c0bebbbe090c3"
+    },
+    {
+      "bytes": 9283,
+      "device": 66309,
+      "inode": 168188322,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/full-source/terminal.json",
+      "sha256": "d9fd12c78e176cb08beb3c6014c1de9523bf35564aeeef9ee383e5a3cd26be38"
+    },
+    {
+      "bytes": 1014,
+      "device": 66309,
+      "inode": 168188247,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/program-clock.json",
+      "sha256": "144f5f99d26f7ac02f60befb54faec6ab8a3dc62615cab1896612fa4cbdcda9d"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188326,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/.writer.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 75,
+      "device": 66309,
+      "inode": 168188338,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/logs/source/build-indexer-full-source.log",
+      "sha256": "4debd1a2e5190a415d188a0af9afa5178ab96c81ec8cbfb2880ba5e854729f2d"
+    },
+    {
+      "bytes": 7309,
+      "device": 66309,
+      "inode": 168188339,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/logs/source/membership-full-source.log",
+      "sha256": "7f6a0f27c4eef375f7e2d97825562efa3fd55c0a021d3a26d7e4ba55752eae92"
+    },
+    {
+      "bytes": 579,
+      "device": 66309,
+      "inode": 168188327,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/metadata/full-source/clock.json",
+      "sha256": "7c5f465b328d2835ab29c19738512bc65ec2d1604636880332164ff68abcc592"
+    },
+    {
+      "bytes": 11266,
+      "device": 66309,
+      "inode": 168188340,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/metadata/full-source/terminal.json",
+      "sha256": "65f158fb7e0918fd8ee75042a506a1bf272ca115ffcc0346ef40ca408b5d4625"
+    }
+  ],
+  "latest_actual_admission_epoch_not_retained": true,
+  "latest_controller_PID_not_retained": true,
+  "limitations": [
+    "Full source membership PASS log in second attempt does not establish observed native zero exit or full phase completion.",
+    "No accepted full restore/request latency or same-panel full ANN quality comparison.",
+    "Final admission is externally observed CLI1; exact controller PID and captured admission epoch were not saved.",
+    "Earlier accepted exhaustive retrieval, clustering and historical ANN findings retain their distinct evidence and panels."
+  ],
+  "no_automatic_retry": true,
+  "no_complete_endpoint_or_ANN_quality_result": true,
+  "no_further_ANN_recovery": true,
+  "no_time_extension": true,
+  "original_source_deadline_epoch": 1791359245.0148811,
+  "original_whole_deadline_epoch": 1791375185.7796829,
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-completion-recovery-v1/freeze.json",
+    "sha256": "89562f7f106398fd4e18cc31a8a5be7a9490d0c2b7b741847ad2426df07e9d9a"
+  },
+  "producer_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-completion-recovery-v1/plan.json",
+    "sha256": "45f1788f154ebecf24e20af844f743056005197ccf0dc8f5763b672460d5dd89"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/program-clock.json",
+    "sha256": "144f5f99d26f7ac02f60befb54faec6ab8a3dc62615cab1896612fa4cbdcda9d"
+  },
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-prospective-protocol-v1.json",
+    "sha256": "3ad25248da403e0b62b6768022786531fa0a2406121f6e37d01bb7817f536310"
+  },
+  "quality_or_ANN_latency_result_accepted": false,
+  "retained_files": 42,
+  "retained_unique_bytes": 495404,
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-admission-failure-root-observation-v1.json",
+    "sha256": "992a97f6080bbc593f3596f8b34e399ca913e5b9d8537bcc0d671438b916900b"
+  },
+  "scientific_result_accepted": false,
+  "status": "ROOT_ACCEPTED_SIX_CONTEXT_ANN_FINAL_INCOMPLETE_CLOSURE",
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1",
+    "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1",
+    "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-completion-recovery-v1"
+  ]
+}

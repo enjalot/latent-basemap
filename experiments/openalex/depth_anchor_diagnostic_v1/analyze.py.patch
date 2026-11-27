@@ -1,0 +1,106 @@
+--- nce/analyze.py
++++ depth/analyze.py
+@@ -1,4 +1,4 @@
+-"""Descriptive actual-anchor/unseen diagnostic for every fixed final NCE head."""
++"""Descriptive actual-anchor/unseen diagnostic for every fixed final deeper head."""
+ from datetime import datetime,timezone
+ import json
+ import os
+@@ -14,9 +14,9 @@
+ 
+ C=Path('/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017')
+ ROOT=C.parent.parent
+-STUDY=C/'nce-anchor-diagnostic-v1'
+-CODE=C/'nce-anchor-diagnostic-code-v1'
+-NCE=C/'nce-kernel-noise-training-v1'
++STUDY=C/'depth-anchor-diagnostic-v1'
++CODE=C/'depth-anchor-diagnostic-code-v1'
++NCE=C/'identity-depth-training-v2'
+ TRAIN=C/'training-generalization-v1'
+ PRIOR=C/'tsne-anchor-diagnostic-v1'
+ sys.path.insert(0,str(C/'priority-code-v1'))
+@@ -59,13 +59,6 @@
+ 
+ def run():
+     started=time.monotonic();plan=qualify()
+-    # Resource dependency only: free the16-thread affinity fit slot before4-thread scores.
+-    prior=read(C/'affinity-scale-refinement-v1/fit-launch.json')
+-    while live(prior):
+-        guard()
+-        write_json(STUDY/'progress.json',{'status':'waiting_for_affinity_fit_CPU_slot','utc':now(),
+-            'pid':prior['pid'],'start_ticks':prior['start_ticks'],'quality_dependency':False})
+-        time.sleep(5)
+     fixture=qualifications()
+     selected=np.load(TRAIN/'training_query_indices.u32.npy')
+     dev=np.load(TRAIN/'development_query_indices.u32.npy')
+@@ -93,15 +86,15 @@
+             controls[key]=values
+     (STUDY/'scores').mkdir(exist_ok=False)
+     completed={};active_seconds=0.
+-    while len(completed)<8:
++    while len(completed)<4:
+         guard();assert active_seconds<1800
+         for case in plan['cases']:
+             key,d=case['name'],case['dimension']
+             folder=NCE/'fits'/key/'u100000'
+-            audit=C/'nce-kernel-noise-checkpoint-audit-v1'/f'{key}-u100000.json'
++            audit=NCE/'scores'/key/'u100000/complete.json'
+             if key in completed or not (folder/'complete.json').exists() or not audit.exists():continue
+             guard();tick=time.monotonic()
+-            receipt=read(folder/'complete.json');state=read(audit)
++            receipt=read(folder/'complete.json');state=read(audit)['checkpoint_audit']
+             assert state['status']=='passed' and state['receipt_sha256']==sha256(folder/'complete.json')
+             assert receipt['binding']['contract_sha256']==sha256(NCE/'contract.json')
+             assert receipt['case']==case and receipt['milestone']==100000
+@@ -115,6 +108,12 @@
+             values,ties=map_recall(reference,query,offsets,truth,mass,15,BUDGETS)
+             witnesses=map_witnesses(reference,query,offsets,truth,mass,values,BUDGETS)
+             assert values.shape==(1024,9) and np.isfinite(values).all()
++            smaller_key=f'{d}d-{case['kernel']}-high'
++            smaller_study=C/'nce-anchor-diagnostic-v1'
++            smaller_path=smaller_study/f'scores/{smaller_key}-recall.f64.npy'
++            smaller_record=read(smaller_study/'summary.json')['records'][smaller_key]
++            assert sha256(smaller_path)==smaller_record['recall_sha256']
++            smaller=np.load(smaller_path);assert smaller.shape==values.shape
+             output=STUDY/f'scores/{key}-recall.f64.npy';np.save(output,values)
+             means={};difference={}
+             for group,section in [('training',slice(0,512)),('unseen',slice(512,1024))]:
+@@ -122,18 +121,20 @@
+                 # Explicit column reductions independently check vectorized means.
+                 np.testing.assert_allclose(means[group],[sum(float(v) for v in values[section,j])/512 for j in range(9)],atol=1e-14,rtol=0)
+                 difference[group]={kind:(values[section]-controls[f'{kind}-{d}d'][section]).mean(0).tolist() for kind in ['native','refined']}
++                difference[group]['matchedSmaller']=(values[section]-smaller[section]).mean(0).tolist()
+             active_seconds+=time.monotonic()-tick
+             completed[key]={'status':'complete','utc':now(),'case':case,'budgets':BUDGETS,'mean':means,'difference':difference,
+                 'recall_sha256':sha256(output),'boundary_ties':ties,'independent_all_reference_sort_witnesses':witnesses,
+                 'fit_receipt_sha256':sha256(folder/'complete.json'),'checkpoint_audit_sha256':sha256(audit),
++                'matched_smaller_recall_sha256':sha256(smaller_path),'matched_smaller_mean':smaller_record['mean'],
+                 'raw_training_coordinates_no_alignment_or_cap':True,'unseen_coordinates_direct_raw_head':True,
+                 'analysis_seconds':time.monotonic()-tick,'final_test_queries_used':False}
+             write_json(STUDY/f'scores/{key}.json',completed[key])
+             write_json(STUDY/'progress.json',{'status':'waiting_for_remaining_immutable_endpoints','utc':now(),
+-                'completed_cases':list(completed),'total_cases':8,'active_analysis_seconds':active_seconds})
++                'completed_cases':list(completed),'total_cases':4,'active_analysis_seconds':active_seconds})
+             del anchors,unseen,reference,query,values
+-        if (NCE/'fit-error.json').exists():raise RuntimeError('NCE source fit incomplete; completed diagnostics retained')
+-        if len(completed)<8:time.sleep(5)
++        if (NCE/'fit-error.json').exists():raise RuntimeError('Depth source fit incomplete; completed diagnostics retained')
++        if len(completed)<4:time.sleep(5)
+     write_json(STUDY/'summary.json',{'status':'complete','utc':now(),'contract_sha256':sha256(STUDY/'contract.json'),
+         'records':completed,'control_records':{k:old[k] for k in controls},'fractional_tie_qualification':fixture,
+         'reference_and_query_roles_replayed':True,'all_control_means_replayed_exactly':True,
+@@ -141,12 +142,12 @@
+         'interpretation':plan['interpretation'],'limitations':plan['limitations'],
+         'no_parameter_selection':True,'final_test_queries_used':False})
+     write_json(STUDY/'result-audit.json',{'status':'passed','utc':now(),'summary_sha256':sha256(STUDY/'summary.json'),
+-        'all8_case_input_bindings_and_roles_and_reductions_and_distance_witnesses_passed':True,
++        'all4_case_input_bindings_and_roles_and_reductions_and_distance_witnesses_passed':True,
+         'maximum_RSS_bytes':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024,'final_test_queries_used':False})
+ 
+ 
+ if __name__=='__main__':
+-    def interrupt(*unused):raise InterruptedError('Own NCE anchor diagnostic interrupted')
++    def interrupt(*unused):raise InterruptedError('Own depth anchor diagnostic interrupted')
+     signal.signal(signal.SIGTERM,interrupt);signal.signal(signal.SIGINT,interrupt)
+     try:
+         with threadpool_limits(limits=4):run()

@@ -1,0 +1,204 @@
+{
+  "schema": "latent-basemap-benchmark-dataset-inventory-v1",
+  "as_of_utc": "2026-10-19",
+  "campaign_root": "/data2/latent-basemap-research/benchmark-20261019",
+  "role_contract": "latent-basemap-benchmark-roles-v1",
+  "role_counts": {
+    "train_512k": 524288,
+    "train_2m": 2000000,
+    "train_4m": 4000000,
+    "dev_queries": 4096,
+    "test_queries": 4096,
+    "ref_heldout": 1000000,
+    "proj_1m": 1048576,
+    "proj_4m": 4000000,
+    "proj_8m": 8000000
+  },
+  "storage_policy": "Roles are int64 source-row indices plus manifests. Do not duplicate embedding corpora. Test role indices and identity receipts may exist before the test embeddings or scores are opened.",
+  "conditions": [
+    {
+      "dataset_id": "openalex-denseon",
+      "condition": "OpenAlex DenseOn",
+      "pool_rows": 23999693,
+      "dimension": 768,
+      "dtype": "float16",
+      "metric": "cosine (L2 normalized; dot-product equivalent)",
+      "preprocessing": "Pinned DenseOn model revision cb9947ebccb33862d24e3c7ca2edb25e51acd887; document prompt 'document: '; input (title + space + abstract).strip(); max sequence length 512; stored vectors L2 normalized.",
+      "embedding_path": "/data/openalex-denseon/20261012T073823Z/candidate-pool/embeddings.f16.npy",
+      "stable_row_id": "/data/openalex-denseon/20261012T073823Z/candidate-pool/source_rows.u32.npy; role indices use candidate-pool embedding store positions from qualified-selection/pool_store_rows.u32.npy",
+      "source_row_index": "/data/openalex-denseon/20261012T073823Z/qualified-selection/pool_store_rows.u32.npy",
+      "family_identity": "Two retained family keys: numeric OpenAlex work ID from /data/openalex-denseon/20261012T073823Z/supplied-atlas/work_ids.u64.npy indexed by candidate source row; normalized DOI BLAKE2b-128 from candidate metadata parquet. Extractor validates every metadata parquet against its shard receipt and checks store_row/source_row joins.",
+      "exact_vector_identity": "/data/openalex-denseon/20261012T073823Z/candidate-pool/embedding_hash.v16.npy (BLAKE2b-128, exact stored fp16 bytes; upstream metadata says 5 evaluation-pool vector overlaps were removed by qualified-selection).",
+      "protected_roles": "Original reference/query and evaluation pool exclusions are encoded in qualified-selection; additionally register all prior confirmation, transfer, and hierarchy-heldout work IDs, DOI families, and vector digests before role build.",
+      "evidence": [
+        "/data/openalex-denseon/20261012T073823Z/qualified-selection/complete.json",
+        "/data/openalex-denseon/20261012T073823Z/candidate-pool/identity-audit.json",
+        "/data/latent-basemap/sandbox/hierarchy-20261018/openalex-confirmation-roles-v1/summary.json"
+      ],
+      "readiness": "role manifest complete: stable OpenAlex work IDs, normalized DOI family hashes, exact fp16 vector digests, prior heldout/query/reference closure, exact nested role sizes and stable role IDs verified; raw dev field/year/type labels frozen; smoke gathered. Test vectors/results remain closed.",
+      "role_manifest": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/roles/manifest.json",
+      "dev_label_receipt": "/data2/latent-basemap-research/benchmark-20261019/datasets/openalex-denseon/labels/dev-labels-receipt.json"
+    },
+    {
+      "dataset_id": "monet-clip",
+      "condition": "MONET CLIP-512",
+      "pool_rows": 19344847,
+      "dimension": 512,
+      "dtype": "float32",
+      "metric": "cosine (unit norm)",
+      "preprocessing": "CLIP ViT-B/32 image embeddings, stored unit-normalized fp32.",
+      "embedding_path": "/data2/monet/pool-20m/clip512.f32.npy",
+      "stable_row_id": "/data2/monet/pool-20m/id.npy",
+      "source_row_index": "/data2/monet/pool-20m/row index (pool positions)",
+      "family_identity": "SSCD duplicate cluster from MONET identity metadata; image identity prefix/value also available.",
+      "exact_vector_identity": "Pool-only exact CLIP V16 digest completed; full 103,816,750-row pool+complement identity-only scan is running to bridge protected out-of-pool rows. Direct protected-key audit finds a lower bound of 1,992,865 excluded pool rows and upper bound of 17,351,982 remaining before exact-vector closure/components.",
+      "protected_roles": "MONET legacy train/validation/test, eval-common-v2, transfer panels, current hierarchy protected families and identities.",
+      "continuity_draw": "/data2/monet/random-clip-4m/ (4M rows nested with random-2m); selected 20M source pool is retained for head continuity.",
+      "evidence": [
+        "/data2/monet/random-clip-4m/manifest.json",
+        "/data/latent-basemap/sandbox/hierarchy-20261018/monet-identity-metadata-v1/summary.json",
+        "/data/latent-basemap/sandbox/hierarchy-transfer-20261018/training-panels-v1/monet-protected-families.u64.npy"
+      ],
+      "readiness": "Existing 19,344,847-row pool is provisionally capacity-feasible for the 13,008,192 distinct role rows; complete full-position exact-vector closure and whole-store finite/nonzero validity audit before production allocation."
+    },
+    {
+      "dataset_id": "monet-dino-full",
+      "condition": "MONET DINO-1536 full",
+      "pool_rows": 103816750,
+      "dimension": 1536,
+      "dtype": "float16",
+      "metric": "cosine (unit norm)",
+      "preprocessing": "DINOv2 ViT-g/14 embeddings; unit-normalized fp16, ordered pool-20m then pool-complement-88m for full-corpus indexing.",
+      "embedding_paths": [
+        "/data2/monet/pool-20m/dino1536.f16.npy",
+        "/data2/monet/pool-complement-88m/dino1536.f16.npy"
+      ],
+      "stable_row_id": "MONET image identity encoded by full-position source metadata; exact row ID sidecar needs binding.",
+      "family_identity": "SSCD duplicate cluster from MONET identity metadata; image identity prefix/value also available.",
+      "exact_vector_identity": "Complete full-position 103,816,750-row exact V16 digest receipt at datasets/monet-dino-full/identity/vector-digest-receipt.json.",
+      "protected_roles": "MONET legacy roles, eval-common-v2, transfer panels, DINO draw val/test, current hierarchy protected families and identities.",
+      "continuity_draw": "/data2/monet/random-dino-6m/ (6M full DINO) and /data2/monet/random-dino-12m/ (PCA-768 only).",
+      "evidence": [
+        "/data2/monet/random-dino-6m/manifest.json",
+        "/data2/monet/random-dino-12m/manifest.json",
+        "/data/latent-basemap/sandbox/hierarchy-20261018/monet-identity-metadata-v1/summary.json"
+      ],
+      "readiness": "Pool+complement full-position exact vector identity scan complete. Finite/nonzero validity scan and paired DINO/PCA role closure/allocation remain pending."
+    },
+    {
+      "dataset_id": "monet-dino-pca768",
+      "condition": "MONET DINO PCA-768",
+      "pool_rows": 103816750,
+      "dimension": 768,
+      "dtype": "float16",
+      "metric": "cosine (renormalized after projection)",
+      "preprocessing": "y = normalize((x - mean) @ components); mean/components in /data2/monet/random-dino-6m/pca768-model.npz; PCA fit only on the 6M DINO draw, then reused for 12M.",
+      "embedding_paths": [
+        "/data2/monet/random-dino-6m/pca768-substrate.f32.npy",
+        "/data2/monet/random-dino-12m/pca768-substrate.f16.npy"
+      ],
+      "stable_row_id": "Paired MONET full-position image identity; row mapping is shared with full DINO.",
+      "family_identity": "Paired SSCD/image identity shared with full DINO.",
+      "exact_vector_identity": "No PCA-space exact digest sidecar found.",
+      "pca_fit_audit": "Frozen PCA is explicitly fitted on the 6M `random-dino-6m/full_pos.npy` rows and reused for the 12M substrate. Retain as external preprocessing only if exact fit source IDs are bound and every fit family is excluded from dev/test/ref/projection roles; training reuse is documented as fit exposure. If roles need >12M PCA vectors, transform selected full-DINO rows after source identity audit and GPU authorization.",
+      "protected_roles": "Same protected source image families as MONET DINO full plus the 6M/12M PCA validation/test rows.",
+      "evidence": [
+        "/data2/monet/random-dino-6m/pca768-manifest.json",
+        "/data2/monet/random-dino-12m/manifest.json"
+      ],
+      "readiness": "actionable with explicit frozen-fit exclusions; existing 12M PCA substrate alone is too small for the 13,008,192 distinct role rows plus nesting."
+    },
+    {
+      "dataset_id": "jina-multilingual",
+      "condition": "Jina v5 prompted English + 20-language mix",
+      "pool_rows": 30000000,
+      "dimension": 768,
+      "dtype": "float16",
+      "metric": "cosine (unit norm)",
+      "preprocessing": "Jina v5 nano; 'Document:' prompt. Ordered 15M English and 20 x 750K language rows; source shard order is the stable global row identity.",
+      "embedding_path": "/data/embeddings/jina30m-multilingual-v1/train/*.npy",
+      "stable_row_id": "Global row index in the registered EN-then-language 23-block ordering; bound by identity/vector-sources.json.",
+      "family_identity": "Conservative source-document-instance V16 keys for English URL, RPJ doc_id, Pile document runs, and multilingual contiguous chunk runs; plus exact global UTF-8 chunk_text V16 keys for the selected 30M prefixes. Multilingual URL/article IDs were discarded upstream; exact-500 boundaries may conservatively merge adjacent documents.",
+      "exact_vector_identity": "Complete 30,000,000-row exact V16 digest receipt at datasets/jina-multilingual/identity/vector-digest-receipt.json.",
+      "protected_roles": "eval-common multilingual reference+validation selectors are mapped to 277,587 registered global row IDs. Prior 6.25M roles are training support, not automatically excluded. R0037 OOS queries are seed-selected positions in a separately hashed 4M array whose source mapping is absent; R0187 half/quarter are training subpopulations and do not supply heldout IDs. Historical heldout source mapping remains unresolved.",
+      "validity": "All 30,000,000 stored rows passed finite and nonzero validation; receipt at datasets/jina-multilingual/identity/value-validity-receipt.json.",
+      "evidence": [
+        "/data/embeddings/jina30m-multilingual-v1/",
+        "/home/enjalot/code/latent-labs/guides/plan-jina-multilingual-ladder.md",
+        "/home/enjalot/code/latent-basemap/experiments/sandbox/eval_seal_multilingual.py",
+        "/data/latent-basemap/runs/round-0037/queue/inputs/oos-query-row-ids.npy",
+        "/data/latent-basemap/sandbox/card100-code/basemap/round0027_program.py",
+        "/data/latent-basemap/experiments/build_o2_anchors.py"
+      ],
+      "readiness": "Identity sidecars and eval-common selectors are audited. Production role allocation remains blocked on a canonical source-record mapping for prior R0037 heldout queries (20,000 positions in the old 4M pool); no current-source row IDs can be derived from the available manifests. R0187 populations are training subsets, not heldout selectors."
+    },
+    {
+      "dataset_id": "jina-fineweb-en",
+      "condition": "Jina v5 FineWeb-edu English",
+      "pool_rows": 25959540,
+      "dimension": 768,
+      "dtype": "float16",
+      "metric": "cosine (unit norm)",
+      "preprocessing": "Jina v5 nano; FineWeb-edu English, Document prompt; existing 99 embedding shards.",
+      "embedding_path": "/data/embeddings/fineweb-edu-sample-10BT-chunked-500-jina-v5-nano/train/data-*.npy",
+      "stable_row_id": "uint64 global row index in the exact ordered 99-shard source manifest; also binds original FineWeb shard/local row.",
+      "family_identity": "Whole-pool URL family keys, BLAKE2b-128 of exact UTF-8 URL values, aligned to all 25,959,540 rows in the ordered source manifest.",
+      "exact_vector_identity": "Complete 25,959,540-row exact V16 digest receipt at datasets/jina-fineweb-en/identity/vector-digest-receipt.json; zero invalid/nonfinite/zero vectors in verified value scan.",
+      "protected_roles": "Prior heldout query/reference panel, reserved validation queries, family-context query sets, and the first 60K rows of heldout FineWeb shard 90 plus all matching URL families. Prior training-only support reservoirs are not excluded solely for prior training use.",
+      "evidence": [
+        "/home/enjalot/code/latent-basemap/experiments/hierarchy_transfer/training_panels.py",
+        "/data/embeddings/fineweb-edu-sample-10BT-chunked-500-jina-v5-nano-heldout/",
+        "/data2/latent-basemap-research/benchmark-20261019/datasets/jina-fineweb-en/identity/identity-evidence.json",
+        "/data2/latent-basemap-research/benchmark-20261019/datasets/jina-fineweb-en/identity/prior-protected-role-registry.json"
+      ],
+      "readiness": "All 99 vector shards match source parquet rows; family IDs, exact current-vector digests, value validity, and source/protected identity receipts are verified. The external CPU-heldout vector values were not opened; protected source rows and URL families are closed over the current stored-vector identity graph. Production role allocation is ready."
+    },
+    {
+      "dataset_id": "minilm-mix",
+      "condition": "MiniLM mix (FineWeb/RPJ/Pile base corpus)",
+      "pool_rows": 405000000,
+      "dimension": 384,
+      "dtype": "float32",
+      "metric": "cosine (L2 normalized during draw)",
+      "preprocessing": "all-MiniLM-L6-v2; FineWeb, RedPajama and Pile base corpora; use the registered base-corpus mixture only. Social-register sources from minilm-mixpilot-2m are prior work and are excluded from this benchmark condition.",
+      "embedding_paths": [
+        "/data/embeddings/fineweb-edu-sample-10BT-chunked-120-all-MiniLM-L6-v2/",
+        "/data/embeddings/RedPajama-Data-V2-sample-10B-chunked-120-all-MiniLM-L6-v2/",
+        "/data/embeddings/pile-uncopyrighted-chunked-120-all-MiniLM-L6-v2/"
+      ],
+      "stable_row_id": "Global row in the frozen FineWeb-then-RedPajama-then-Pile source manifest; source shard/local row encoded by source-record order and shard shape. FineWeb shard37 is quarantined in full because source metadata and vector row counts differ; no prefix join is asserted.",
+      "family_identity": "Source-specific FineWeb URL, RedPajama doc_id, and Pile contiguous chunk_index-run family keys. FineWeb shard37 vector rows carry missing sentinel family keys and are excluded via external family keys for all 928,878 parquet rows plus exact vector digests for all 912,356 vector rows.",
+      "exact_vector_identity": "Complete 405,547,778-row exact V16 digest receipt at datasets/minilm-mix/identity/vector-digest-receipt.json.",
+      "protected_roles": "120,000 prior val/test source selectors from each of minilm-base-2m and minilm-mixpilot-2m mapped to current global rows; 239,950 unique rows after 50 cross-draw overlaps. Full current family/vector component closure is performed by the role builder. FineWeb shard37 is separately quarantined in full.",
+      "evidence": [
+        "/home/enjalot/code/latent-basemap/experiments/sandbox/minilm_mix_draw.py",
+        "/data2/monet/minilm-mixpilot-2m/manifest.json",
+        "/data2/monet/minilm-base-2m/held_out.json",
+        "/data2/latent-basemap-research/benchmark-20261019/datasets/minilm-mix/identity/shard37-quarantine-identity-receipt.json",
+        "/data2/latent-basemap-research/benchmark-20261019/datasets/minilm-mix/identity/vector-sources.json",
+        "/data2/latent-basemap-research/benchmark-20261019/datasets/minilm-mix/identity/prior-protected-rows-receipt.json",
+        "/data2/latent-basemap-research/benchmark-20261019/datasets/minilm-mix/identity/source-labels-receipt.json"
+      ],
+      "readiness": "Exact-vector digests, prior base-only val/test selector mapping and FineWeb-shard37 external family/vector quarantine identities are complete. Full family extraction is running with shard37 quarantined; finite/nonzero validity scan is still required. Full 405.5M transitive closure needs an external-sort/memory-bounded identity implementation before production allocation."
+    },
+    {
+      "dataset_id": "minilm-wikipedia-en",
+      "condition": "MiniLM Wikipedia English",
+      "pool_rows": 41969857,
+      "dimension": 384,
+      "dtype": "float16",
+      "metric": "cosine (source embeddings unit-normalized; verify source catalog declaration)",
+      "preprocessing": "all-MiniLM-L6-v2; English Wikipedia chunked source. Existing shards are in data-00000-of-00041 style.",
+      "embedding_path": "/data/embeddings/wikipedia-en-chunked-120-all-MiniLM-L6-v2/train/data-*.npy",
+      "stable_row_id": "Shard index + local row; source article/page join needs binding.",
+      "family_identity": "Wikipedia article/page family needs source page ID join; whole-pool family sidecar not found.",
+      "exact_vector_identity": "Complete 41,969,857-row exact V16 digest receipt at datasets/minilm-wikipedia-en/identity/vector-digest-receipt.json.",
+      "protected_roles": "Transfer 262K/2,048 and current hierarchy training/query/reference roles.",
+      "evidence": [
+        "/home/enjalot/code/latent-basemap/experiments/hierarchy_transfer/training_panels.py",
+        "/data/embeddings/wikipedia-en-chunked-120-all-MiniLM-L6-v2/train/"
+      ],
+      "readiness": "All 41 vector shards match all 41 source parquet counts by filename and source `id` field exists; exact vector digests complete. Needs family sidecar extraction, finite/nonzero validity and protected selector closure before role allocation."
+    }
+  ]
+}

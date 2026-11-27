@@ -1,0 +1,170 @@
+{
+  "PASS": true,
+  "family_size": 2,
+  "source_count": 8,
+  "queries_per_source": 288,
+  "statistical_protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-prospective-protocol-v1.json",
+    "sha256": "2715bb1461f819e661ae69363d673da0b3c97740854a03995146242c1ab24106"
+  },
+  "seed": 2026101655,
+  "draws": 10000,
+  "draw_sha256": "505cace1be48057d170a6cbccdcedfb0d758dbe79cd40c3d5dc0c98c639cc2ab",
+  "contrasts": {
+    "residual192_reference_fp16-pca192_reference_fp16": {
+      "estimate": 0.006944444444444442,
+      "family2_95": [
+        0.0056709346064814795,
+        0.00833369502314817
+      ]
+    },
+    "residual96_reference_fp16-pca96_reference_fp16": {
+      "estimate": 0.02343749999999998,
+      "family2_95": [
+        0.02112268518518517,
+        0.02572374131944445
+      ]
+    }
+  },
+  "absolute": {
+    "residual192_reference_fp16": {
+      "source_macro": 0.9801215277777778,
+      "sourcewise": {
+        "cc12m": 0.9756944444444444,
+        "commoncatalog-cc-by": 0.9659722222222222,
+        "coyo": 0.9743055555555556,
+        "laion": 0.9796296296296296,
+        "megalith10m": 0.988425925925926,
+        "synthetic-flux-klein": 0.9798611111111113,
+        "synthetic-flux-schnell": 0.9891203703703704,
+        "synthetic-z-image": 0.9879629629629628
+      }
+    },
+    "pca192_reference_fp16": {
+      "source_macro": 0.9731770833333334,
+      "sourcewise": {
+        "cc12m": 0.9680555555555556,
+        "commoncatalog-cc-by": 0.9550925925925928,
+        "coyo": 0.9675925925925927,
+        "laion": 0.9750000000000001,
+        "megalith10m": 0.9819444444444445,
+        "synthetic-flux-klein": 0.9719907407407408,
+        "synthetic-flux-schnell": 0.9828703703703704,
+        "synthetic-z-image": 0.9828703703703705
+      }
+    },
+    "residual96_reference_fp16": {
+      "source_macro": 0.901244212962963,
+      "sourcewise": {
+        "cc12m": 0.8837962962962963,
+        "commoncatalog-cc-by": 0.8557870370370371,
+        "coyo": 0.8886574074074074,
+        "laion": 0.9090277777777778,
+        "megalith10m": 0.9064814814814814,
+        "synthetic-flux-klein": 0.9050925925925924,
+        "synthetic-flux-schnell": 0.9291666666666667,
+        "synthetic-z-image": 0.9319444444444444
+      }
+    },
+    "pca96_reference_fp16": {
+      "source_macro": 0.877806712962963,
+      "sourcewise": {
+        "cc12m": 0.8581018518518518,
+        "commoncatalog-cc-by": 0.8268518518518518,
+        "coyo": 0.863425925925926,
+        "laion": 0.8877314814814815,
+        "megalith10m": 0.8826388888888889,
+        "synthetic-flux-klein": 0.8868055555555556,
+        "synthetic-flux-schnell": 0.9064814814814817,
+        "synthetic-z-image": 0.9104166666666667
+      }
+    }
+  },
+  "no_seed_selection": true,
+  "final_state": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/contributions.npz",
+    "sha256": "7a40cf43efb09943992e5ac1a668de71c13cbd6e21474cea652480d670bad8b4"
+  },
+  "mapped_result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/result.json",
+    "sha256": "4a9f5b72298a727af3f9f1d30da49ead3aaa405ccf4809226688b0a42a2e4cc2"
+  },
+  "source_result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/result.json",
+    "sha256": "494f23c058b8d0a89319a4f3d33a2ac1b398b60e7580fa34b2b6d0c783e814fa"
+  },
+  "endpoint_identity": "ac3bc3b8653c9d6780e465cb74551e72b3e2502926587249902792f6bb48d993",
+  "reference_contract_sha256": "ae28c9c7893bb0a6458fcd2842b219932aef8f2eab77ba82b3192bf89bc1b9ba",
+  "confirmation_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-fresh-program-clock-v1.json",
+    "sha256": "becd3ebe6cfb57cdc6926314daad5a759dbc7deee970b7cf51f4c2f6cba93dc1"
+  },
+  "code_sha256": {
+    "authority.py": "02f9a69d2c2e8ed5811a3b6747bd469e7a8265957b3d6e17dda496a1aaecf66a",
+    "band_math.py": "8cd75ba5b34dd79aecc1c3167164f0854715ea7ca39bca6a88b7aeb4dbee3d87",
+    "campaign_guard.py": "f41ecef4170a2e782bc3d7b4033f00b99f0f3ca6eeaea637238c581b8cbf0618",
+    "control_models.py": "b41e3719a460510e7cddfbd9a4baf53bb6a316741ba858ed69bcdecd8d88b925",
+    "controller.py": "3775b0b4c7e7c45bf864e814cac03aae31c0384753b978f431b3121e822ed7d0",
+    "cost.py": "d29f8080a1cfd15cbf71ed6cea08b37fcf68b3c1777509d60d40998d0a0cd7c6",
+    "cost_math.py": "670422c98a96de62b5fa2169d64649569343e644a92fd33b159de3c4a2cd36f5",
+    "distance.py": "51ef0628e2ab2351d99b48f748fd46260a1b21395eb84a4c615237e3664017a5",
+    "exposed_lineage.py": "ba0cf6bbe9dcc13e435c84707d90981ad37cab6955725ad9485c5673793ef74e",
+    "exposed_state.py": "57c10a9b9a90a96a1566327523d26364200910a36f89ce8661e0606c6ba20691",
+    "gpu_math.py": "24ec4027a2711b145934ccd7ff70f5673b0291d088f0e54047b800d8fce50007",
+    "guardian.py": "2bed6aadeed415e4b36cda07071ba7bae8136b601188c025a32865d44d986e24",
+    "import_smoke.py": "21577a9b597c4837baed7a4f92eb5cb530ba083df7cdbcc9f5a7e7f8cd3885a2",
+    "io_contract.py": "bc09992c19002af1897446cd0f73507a2a5e46fa627dd7d9effc704f8f37c68b",
+    "journal_schema.py": "5fc08ed2c284402edfc8e92ea3bd90723a902a1e64ecfedc7a8b975a5900b7e9",
+    "mapped_worker.py": "30c8d6dab5a3782a602000ada6bb287aa7e7d91908a9bd502059a4a55fa41426",
+    "maths.py": "0b838072ce24bc8c6a67f092d549e5a08cd1112f614d0457340edadc5757bdde",
+    "models.py": "81c2941578bd44a569df5b5dc1709f2e5243ae24a05f820b576faa1ecb5d70d9",
+    "policy.py": "4ca6cbb0921c802e41cdaa5372904fc1f51a54efd31458b5275170b46bc5c5f3",
+    "prepare.py": "98a3176c19a9592614204fda7b5f3278fb6f724342fb4bf8df085b0bb4ca5fb3",
+    "probe.py": "d2305baa6c9ff1a267ee3eae54fa08b8ef3a081539d90b8105bb881fc0077007",
+    "process_guard.py": "97d33fd675a3c8ad4616315bf65622b2ac79c863fc9ae0441835daa8b90cb924",
+    "qualification.py": "8895c14d9f8e48c236faf7921adcb51908c6daff6203e381c5f6e124fda34ca4",
+    "recovery.py": "4adba23c114e6ba2b188a5b4935250b9907945e0af56b9025810a5dbf8f9f78e",
+    "residual192_core.py": "c0afaf4f971b2033a2b1bde23e002710f23e2aee299a09e22e2867de22b0fe58",
+    "residual192_projection.py": "d993e1af150fba591c4fc5819bc5357b3a361d10d7e28b5b98d62c7077ae5752",
+    "residual_core.py": "bb97360d8b84216e7375baf78fc6e4a06b17df0183dd4473e3c56a7391a9166e",
+    "residual_normalize.py": "36b1f3e0d1ac4139eb4157bdbadac49249d0ecb614d2deb1d05b461004753e93",
+    "residual_projection.py": "1bfddf1deacae8441705cd14e4acffe1478ab084081ec3dd2dc825ef7ff887a2",
+    "review_cost.py": "4413fad54a4a870dac4d2f5e4b9f2f51358aa36d7a8c39a4d9ba358f44c17cce",
+    "root_observe.py": "29fa1d4ee0c1976d50a3741b2e2f95399d09c86eb2d299e1a5c900a00b401b23",
+    "root_release.py": "4d2b0815a917aed006f7c1640837ed35054b1160daed9f2068f42d09ae1480cc",
+    "score.py": "b57d714c004af6915a33209f3f6ad573fc59b897494422ab1f7410fe3fc37e1c",
+    "search_state.py": "3a131c450370a27f12adf017fa19718d99abd1c673f0f7e38f84e40c8eb8f2dc",
+    "selection.py": "748a6b2ac3e7da04cbb9b68ea00d9738a359be2a4722ae48ab681c6308c46c98",
+    "source_band.py": "5dce25510f01e3bc71c41abf2b71bee6d5e768fd5eadeeb6c4d7aaeb925acd01",
+    "source_cost.py": "94eef95d065fb487b97cf22a0e45482a6f06011cb5161e4ae7a4d884f9f0d50f",
+    "source_estimate.py": "730d5c798b19cf7ceeab32b616a5520c17c98c3dad08bef74ec55f1a1a7a0b30",
+    "source_math.py": "0b838072ce24bc8c6a67f092d549e5a08cd1112f614d0457340edadc5757bdde",
+    "source_worker.py": "989078b14aee48c87de7bcf3f093e371d33d9befdb92b644eae44d8e98341d0e",
+    "validate_band.py": "e24a7b62a2a034b64fbc237af961e46a85dbda5ba146ce19888796f802295aa7",
+    "validate_controller.py": "a18a843dd730aa8c8ad029b3eb47800d350baeec5e307aec03a78be27fab4f3d",
+    "validate_exposed.py": "7426e11f6d11279775d4a1deffcc77ad7845171b3f99f3643c4bcb6d25b6ffd7",
+    "validate_lifecycle.py": "bc45d4e52c16e42c84140a634d1c038b85b400a02a766a85b12a78700dc462c7",
+    "validate_metadata.py": "c604c9e5a2883af6a6888ccd82b9e18ef710796e82737ab607942d01c7072067",
+    "validate_numerics.py": "00f9022d00339c0faaf1f483a8cb5c43124e4f5007a83a0104847429caaef26a",
+    "validate_prior.py": "0600be2767a97cf061c711a5a2b26d23d66cad90b725c8f159b517ee9593b7f1",
+    "validate_recovery.py": "ac19135055303393af0aa704de92d848d51676bbd6903cdb198e7c404d111d9a",
+    "validate_release.py": "01d4dc1979e37691d6aead1d839dff1b68b5e32b9e5ee2e59bd703c8deb5d8bb",
+    "validate_source_identity.py": "b849d25d1b5f54e6e6fdf96aec4cdfe2fd7503b0bdb763ffccec52b695828320",
+    "workgate.py": "690240236edac236fd47f3f3b3e4760f6740ce6e1d5a9c0a3462156d6dd67bf1"
+  },
+  "pilot_seconds": 0.038184661883860826,
+  "CPU_forecast_seconds": 63.81846618838608,
+  "wall_seconds": 1.494572639465332,
+  "output_bytes": 166195611,
+  "worker_pid": 1283431,
+  "root_grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/precision-frontier-score-release-v2/grant.json",
+    "sha256": "9a64beb8d62c25f3cb655b0ad047bcd7b8259409322945b0d5282c4052d307b6"
+  },
+  "plan_sha256": "bbe96241cacb0840ffe57a54aea03aadeb65df4f72c062a2e5a82646716b8389",
+  "freeze_sha256": "8c102653d2c4d3d473ea06196cf64e293ca7958ae6813d8671bf8e63e42b2194",
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/absolute-clock.json",
+    "sha256": "5c249ef7ab65e8261a9c89dfe3658a0d8170ed3f69685c50a4d261ecb634e2e3"
+  }
+}

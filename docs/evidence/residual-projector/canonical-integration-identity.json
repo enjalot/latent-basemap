@@ -1,0 +1,27 @@
+{
+  "PASS": true,
+  "epoch": 1791315235.0266361,
+  "qualified_staged_root": "/home/enjalot/code/latent-manifold-research-20261005/optional-bounded-residual-projector-integration-v1/checkout",
+  "canonical_root": "/home/enjalot/code/latent-basemap",
+  "exact_candidate_files": {
+    "basemap/composite_lens/composite.py": "da6ccb966d39691908b8e3fb1a828841715edaee66b067cc44abf7cfb08802d3",
+    "basemap/composite_lens/assignment.py": "b38faa5883dadb8cad658b5c5d1f77e5e810a3a241d8cf92cb4c61222ddd9c4a",
+    "basemap/composite_lens/__init__.py": "861f023461d517f2a62bef5d94a8c1f314c4bdae35d704d722bbf1d51de1f2df",
+    "basemap/reference_codec/codec_lens.py": "eda6a23773eda5004f0720e398ea1d960990527260eb7c388fc04537cb587962",
+    "basemap/reference_codec/reference_codec.py": "fd54580a6c5bdc1aa5a0da15c33ec0899962ffa4a9953854f7b113fc53fc53d6",
+    "basemap/reference_codec/runtime-pins.json": "ddd6ec698ea2f5aa35a851b96d580a17b3cf9b17d2a95f22684bf075740e2043",
+    "basemap/reference_codec/__init__.py": "8a25f88702c8469a6f15983bd0ddfafff61bb9256497fce7b8c7d172d97c292f",
+    "basemap/residual_projector/projector.py": "52378ede4cf78dedb75040ebca38f1ac5745ccf6ea7e4a4b6c97bd4c6d96f927",
+    "basemap/residual_projector/reference_codec.py": "e23165d6701906efc49211c596e461da0da95852d29249d17e06590a180bf5bc",
+    "basemap/residual_projector/model-profiles.json": "c06ce9ade75696a33e6ac69f53914335d886ba70297bded9e196f333e5d67627",
+    "basemap/residual_projector/runtime-pins.json": "23d9ab926d2c6e922a62f54109dbcbfe8e59afa9146e3d4618b81540dfdebbcf",
+    "basemap/residual_projector/__init__.py": "6934b0c8ba5d13d25b50011d018dd5a3439574f484cbcac85504555002ca0a0c"
+  },
+  "all_seven_existing_runtime_files_unchanged": true,
+  "observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-projector-qualification-root-observation-v3.json",
+    "sha256": "c53b32fcce223d27b710139d54cdff0639a49474ce88d28ff3ebe97c19bd545a"
+  },
+  "quality_claim": false,
+  "default_promotion": false
+}

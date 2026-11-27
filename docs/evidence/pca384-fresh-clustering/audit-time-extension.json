@@ -1,0 +1,128 @@
+{
+  "CPU": [
+    8,
+    9,
+    10,
+    11
+  ],
+  "GPU_bytes": 0,
+  "PASS": true,
+  "all_failures_repairs_waits_counted_from_original_start": true,
+  "audit_role_recovery": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-audit-role-recovery-amendment-v1.json",
+    "sha256": "34806553e821f5d3536545e99b74dd0496ba58587fba43b8309f5f5a799dbede"
+  },
+  "authorized_audit_deadline_epoch": 1791374917.9209902,
+  "campaign_deadline_epoch": 1791381037.398795,
+  "cumulative_audit_cap_seconds": 600,
+  "engineering_recovery": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-engineering-recovery-amendment-v1.json",
+    "sha256": "70b36c4fcb3dd87ac1efc8be8b80c965e4a0e8580511eccd75ee55a64f530cb9"
+  },
+  "epoch": 1791373044.3722515,
+  "failed_audit_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-audit-failure-root-observation-v1.json",
+    "sha256": "c651976c11f5cfc431d2b1e585927de8d7dccd579a458ad34a6ad1a2cc9b117f"
+  },
+  "failed_audit_wall_seconds": 7.072653770446777,
+  "host_bytes": 8589934592,
+  "joint_audit_output_bytes": 1310720,
+  "maximum_total_elapsed_seconds": 5400,
+  "minimum_remaining_seconds_at_release": 592,
+  "new_study_output_cap_bytes": 8285820,
+  "no_automatic_retry": true,
+  "no_campaign_extension": true,
+  "no_execution_authorized_by_this_record": true,
+  "no_further_actual_audit_retry": true,
+  "no_new_producer_execution": true,
+  "no_new_score_or_fit": true,
+  "no_new_selection_or_redraw": true,
+  "no_numeric_scope_change": true,
+  "no_partial_acceptance": true,
+  "no_quality_values_inspected_for_decision": true,
+  "old_audit_retained_bytes": 56349,
+  "original_clock_byte_identical": true,
+  "original_one_hour_deadline_met": false,
+  "original_plus_new_study_cap_bytes": 8388608,
+  "original_program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-program-clock-v1.json",
+    "sha256": "a19ba529504773b9b644ca43cabd9cf3f3c1541e9da3e608ca4780aede2c30bf"
+  },
+  "original_recovery_preparation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-preparation-v1.json",
+    "sha256": "48fad33d912fa8d0d3395af11c3c64fd8cd89a5b1153f84ead3136ffa5387f64"
+  },
+  "original_study_time_status": "INCOMPLETE_WITHIN_ORIGINAL_ONE_HOUR_ALLOCATION",
+  "original_whole_deadline_epoch": 1791373117.9209902,
+  "original_whole_start_epoch": 1791369517.9209902,
+  "prelaunch_failure": {
+    "CLI_exit_code": 1,
+    "completion_chunk": "669259",
+    "helper": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-role-recovery-audit-root-v1.py",
+      "sha256": "8218d2a6c16281a2ddc813d5fb69bdc0edb0d37f3898d7fefb9d3bed3739b78b"
+    },
+    "reason": "Existing prior audit census filename rejected exclusive creation. Request saved, no grant or worker launched.",
+    "retained_request": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-role-recovery-audit-request-v1.json",
+      "sha256": "e4e14335e8f999ccb3e91dc24370a4f3e79fbd33d4e4ecb85ce5a3011321cff3"
+    }
+  },
+  "producer_observations": {
+    "qualification": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-qualification-root-observation-v1.json",
+      "sha256": "8741e756cfa1efbc61f133fb36daa555908fb84fc430f92d431c5f2af524cf5a"
+    },
+    "score": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-score-root-observation-v1.json",
+      "sha256": "607813a1f66822bc24885648070ede1563d47f1dc835bd9cba64e45876297c04"
+    },
+    "selection": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-selection-root-observation-v1.json",
+      "sha256": "e4417c753dc5c79659da93efb2411c6e0e6bde6e2d27365fdf100dc7e26e92aa"
+    }
+  },
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-prospective-protocol-v1.json",
+    "sha256": "530e8de98adb424676440d340746a5cd2ef397cf941d87f29d1568cab1e8576f"
+  },
+  "reason": "Complete the independently audited research already requested by the user using remaining authorized campaign time. The saved producer finished before the original study deadline; a historical alias adapter and root census filename collision consumed audit admission time. Report original one-hour allocation as missed and the extended complete cost, rather than erasing failures or abandoning saved results. The statistical query population, endpoints, roles, partitions, seeds, bootstrap family and numerical audit code remain unchanged. The immutable original clock remains historical; the separate audit ceiling is an explicit allocation extension, not a renewed start time.",
+  "status": "ROOT_PROSPECTIVE_SAVED_AUDIT_ONLY_TIME_EXTENSION",
+  "successor_max_seconds": 592,
+  "successor_output_bytes": 1254371,
+  "successor_output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/recovery-v4",
+  "superseded_admission_clarification": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-audit-admission-clarification-v1.json",
+    "sha256": "aebdb81f069241e1ea074e79699077de005bb3ee4ea7d522c0839f716787bfbf"
+  },
+  "superseded_operational_clauses": [
+    "The original whole deadline remains the producer-study record; this one independent saved audit may finish later, at most originalstart+5400=12:08:37.9209902UTC.",
+    "Replace the unlaunched v3 package by a separately reviewed temporal-authority successor with identical numerical math.",
+    "The unused nested audit output root recovery-v3 becomes recovery-v4; all old audit outputs remain immutable.",
+    "Supersede aebdb minimum300 admission by full592 remaining before the new audit ceiling. The cumulative audit600s and shared byte caps remain unchanged."
+  ],
+  "unlaunched_auditor_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-saved-audit-v3-roles/freeze.json",
+    "sha256": "9dc386d9865b716cabf9766cc767b510ae90ac540c06b12cde938b59fda33c26"
+  },
+  "unlaunched_auditor_peer": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-audit-role-independent-review-v1/review.json",
+    "sha256": "4b91d951b645a468756cfaa13f9756e5c6f06a63a5e0fece66cce4da4738bbfc"
+  },
+  "unlaunched_auditor_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-saved-audit-v3-roles/plan.json",
+    "sha256": "d811ad9495cdec1e9004cf07a13c19e18c7a85f98f14256ed165171e856160ee"
+  },
+  "unlaunched_helper_peer": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-audit-role-independent-review-v1/helper-v2-review.json",
+    "sha256": "17f9c54551200276de32c70797368568c0cb686317083946a856ad8d7f44578b"
+  },
+  "unlaunched_helper_repair": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-role-recovery-audit-root-v2.py",
+    "sha256": "807df8a8365f5466ced5cc32be49fb0926feddca26e8e55d02ac2aad3da8e4eb"
+  },
+  "unused_old_successor_output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/recovery-v3",
+  "user_authorization_scope": "Existing autonomous48-hour research-and-integration campaign. No extension of user-authorized campaign end.",
+  "v3_actual_grant_absent": true,
+  "v3_output_root_absent": true
+}

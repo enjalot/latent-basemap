@@ -1,0 +1,47 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/nce-kernel-noise-training-code-v1/common.py
++++ common.py
+@@ -11,9 +11,10 @@
+ 
+ ROOT = Path('/data/openalex-denseon/20261012T073823Z')
+ C = ROOT / 'research/fidelity-20261017'
+-STUDY = C / 'nce-kernel-noise-training-v1'
+-CODE = C / 'nce-kernel-noise-training-code-v1'
+-PREFLIGHT = C / 'nce-kernel-noise-cuda-v1'
++STUDY = C / 'identity-depth-training-v1'
++CODE = C / 'identity-depth-training-code-v1'
++PREFLIGHT = C / 'identity-depth-cuda-v1'
++ORIGINAL = C / 'nce-kernel-noise-cuda-v1'
+ GRAPH = C / 'large-tsne-2m-v1/graph'
+ CDF = C / 'affinity-sampler-prep-v2/conditional-cdf.f64.npy'
+ REVISION = '1f8903dca4664006d6c9ed633a4a017918ddf0c2'
+@@ -64,16 +65,17 @@
+ 
+ 
+ def cases():
+-    return [{'name': f'{d}d-{kernel}-{ratio}', 'dimension': d, 'kernel': kernel,
+-             'ratio': ratio, 'm': M[ratio]}
+-            for d in [2, 3] for kernel in ['native', 'student'] for ratio in M]
++    return [{'name': f'{d}d-{kernel}-high-depth', 'dimension': d, 'kernel': kernel,
++             'ratio': 'high', 'm': 500.}
++            for d in [2, 3] for kernel in ['native', 'student']]
+ 
+ 
+ def binding(case):
+     return {'case': case, 'contract_sha256': sha256(STUDY/'contract.json'),
+             'parent_total_updates': 300000, 'positive_count': POS, 'noise_pool_size': POOL,
+             'sampler_seed': 2026101822+case['dimension'],
+-            'normalizer_initialization': read(PREFLIGHT/f'normalizer-{case["dimension"]}d.json')[case['kernel']]['log_mean_kernel']}
++            'architecture':'Native parent plus2048x2048 identity/ReLU before original readout',
++            'normalizer_initialization': read(ORIGINAL/f'normalizer-{case["dimension"]}d.json')[case['kernel']]['log_mean_kernel']}
+ 
+ 
+ def qualify(inputs=True):
+@@ -89,7 +91,7 @@
+             guard()
+             assert sha256(path) == digest, path
+     assert plan['cases'] == cases() and plan['additional_updates'] == 100000
+-    assert plan['bootstrap_family_size'] == 234 and plan['bootstrap_seed'] == 2026101826
++    assert plan['bootstrap_family_size'] == 144 and plan['bootstrap_seed'] == 2026101834
+     return plan
+ 
+ 

@@ -1,0 +1,102 @@
+{
+  "CLI_exit_code": 1,
+  "PASS": true,
+  "PIDs_absent": [
+    2238834,
+    2238838
+  ],
+  "actual_wall_seconds": 27.80094051361084,
+  "all_observed_PIDs_absent": true,
+  "all_writes_closed": true,
+  "auxiliary_lane_reacquired_released": true,
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v1/metadata/qualification/clock.json",
+    "sha256": "8741a25d58ac0b31b0f95f167d5e8f7f760ea9b7810628dfb5029d9fc3a1de39"
+  },
+  "completion_chunk": "c290d3",
+  "components_bytes": {
+    "audit": 0,
+    "cache": 29302,
+    "metadata": 73486,
+    "numeric": 0,
+    "roles": 0
+  },
+  "epoch": 1791369975.4712214,
+  "failure": "FD permission denial followed by identity/status assertion during first worker closure; no actual worker return code captured. The exposed prepare certificate is insufficient for successful process qualification.",
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-qualification-grant-v1.json",
+    "sha256": "a43c9fb92c1aeff286d2d38857c383a284337e4137b3aaac041b80bfac9781b5"
+  },
+  "independent_metadata_check": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-qualification-failure-independent-review-v1/metadata-check.json",
+    "sha256": "e6364d1406689842d2816323c60dd8d5b37b002a1ab94b30c1000739390551a1"
+  },
+  "inventory": [
+    {
+      "bytes": 29302,
+      "device": 66309,
+      "inode": 168188451,
+      "relative_path": "cache/matplotlib/fontlist-v3.11.0.json",
+      "sha256": "792ce764b2aee6f443900996be7510c5973d695180a15456307138b8a44d637a"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188440,
+      "relative_path": "metadata/qualification/.writer.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3982,
+      "device": 66309,
+      "inode": 168188439,
+      "relative_path": "metadata/qualification/clock.json",
+      "sha256": "8741a25d58ac0b31b0f95f167d5e8f7f760ea9b7810628dfb5029d9fc3a1de39"
+    },
+    {
+      "bytes": 63530,
+      "device": 66309,
+      "inode": 168188452,
+      "relative_path": "metadata/qualification/prepare.json",
+      "sha256": "2143895cb88e7724e142807f4e0b94ae90d2c719fe32465e8e2e7fbd6b4e0006"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188449,
+      "relative_path": "metadata/qualification/prepare.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 5974,
+      "device": 66309,
+      "inode": 168188453,
+      "relative_path": "metadata/qualification/terminal.json",
+      "sha256": "ef6a81a9e6d8b931c61de2f5c39fd6bd3e76470d44dd85386af76c51cf722d63"
+    }
+  ],
+  "kernel_cause_not_proven": true,
+  "no_fresh_query_selection": true,
+  "no_future_writes": true,
+  "no_historical_deletion": true,
+  "no_restore_or_cost_gate": true,
+  "peak_tree_RSS_bytes": 972271616,
+  "prepare": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v1/metadata/qualification/prepare.json",
+    "sha256": "2143895cb88e7724e142807f4e0b94ae90d2c719fe32465e8e2e7fbd6b4e0006"
+  },
+  "program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-program-clock-v1.json",
+    "sha256": "a19ba529504773b9b644ca43cabd9cf3f3c1541e9da3e608ca4780aede2c30bf"
+  },
+  "retained_files": 6,
+  "retained_unique_bytes": 102788,
+  "scientific_result_accepted": false,
+  "session_id": 39452,
+  "status": "ROOT_OBSERVED_FAILED_FRESH512_QUALIFICATION",
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v1/metadata/qualification/terminal.json",
+    "sha256": "ef6a81a9e6d8b931c61de2f5c39fd6bd3e76470d44dd85386af76c51cf722d63"
+  },
+  "writer_lock_reacquired_released": true
+}

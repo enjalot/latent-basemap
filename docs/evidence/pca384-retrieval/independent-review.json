@@ -1,0 +1,80 @@
+{
+  "CLI_exit_code": 1,
+  "PASS": true,
+  "PIDs_absent": [
+    2079140,
+    2079145,
+    2079203,
+    2079204,
+    2079206,
+    2079207,
+    2079608,
+    2079609,
+    2079610,
+    2080018
+  ],
+  "all_10_known_PIDs_currently_absent": true,
+  "cache_excess_bytes": 1142760,
+  "completion_chunk": "bd7480",
+  "component_bytes": {
+    "cache": 7434216,
+    "metadata": 10876,
+    "model": 2365944,
+    "query": 935224
+  },
+  "findings": [],
+  "memfd_cleanup": {
+    "PASS": true,
+    "all_children_exited": true,
+    "errors": [],
+    "registered": 6,
+    "remaining": 0
+  },
+  "metadata_files_independently_rehashed": [
+    "metadata/engineering/absolute-clock.json",
+    "metadata/engineering/terminal.json",
+    "metadata/program-clock.json"
+  ],
+  "no_cap_relaxation": true,
+  "no_clock_renewal": true,
+  "no_retry": true,
+  "preliminary_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-engineering-failure-independent-review-v1/preliminary-review.json",
+    "sha256": "77590b8def3767be91e7f39bc616ff75bdf547341806bd68ab6aab60bcf7812b"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-executor-v2/freeze.json",
+    "sha256": "2777169a99264cd8c8aaacf23ff321923c79e7ee99715a7bbeb7d7e9884c7658"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/program-clock.json",
+    "sha256": "b7641fd6fd79a7e011cdbf66c1d55f0290c7dd158e684b8ff5796396410be163"
+  },
+  "retained_file_count": 27,
+  "retained_model_accepted": false,
+  "retained_query_accepted": false,
+  "root_grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-grant-v1.json",
+    "sha256": "405ab9ea0581f068cf043dcf7a8de529b9fcee882393cccc004f68bcccb46942"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-observation-v1.json",
+    "sha256": "09f33d2c8acff5c8184acb1848fbb3c63080fc4bc2eddc1ee4effee365eb6cbd"
+  },
+  "root_payload_hash_inventory_pinned_not_independently_rehashed": true,
+  "scientific_result_accepted": false,
+  "scope": [
+    "Independently verified exact root/grant/freeze/plan/clock joins and external CLI1 observation.",
+    "All27 file names, inodes, sizes and nlink independently stat-checked twice; all10 known PIDs absent.",
+    "Root attests simultaneous resource-lock/GPU-lease reacquisition and empty GPU; reviewer did not duplicate GPU operations.",
+    "Cache7,434,216B exceeds frozen6,291,456B; failure evidence retained below16MiB total. No complete engineering, full scan, score or saved scientific audit.",
+    "Actual model/query/covariance payloads unopened and unhashed by reviewer. Retention does not establish numerical acceptance; conditional clustering requires a separate prospectively authorized retained-coefficient qualification."
+  ],
+  "session_id": 3937,
+  "status": "INDEPENDENT_FAILURE_RESOURCE_CLOSURE_NO_SCIENTIFIC_RESULT",
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/engineering/terminal.json",
+    "sha256": "ac5e8cbc2de46bc5b925f5edfb73f7c842943ef8fc794cfc54a494676f8310b4"
+  },
+  "total_retained_bytes": 10746260
+}

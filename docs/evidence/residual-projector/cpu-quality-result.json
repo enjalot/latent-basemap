@@ -1,0 +1,199 @@
+{
+  "PASS": true,
+  "statistics": {
+    "estimator": "Equal-source mean; historical uneven nine-source development panel",
+    "source_names": [
+      "cc12m",
+      "commoncatalog-cc-by",
+      "coyo",
+      "diffusion-aesthetic-4k",
+      "laion",
+      "megalith10m",
+      "synthetic-flux-klein",
+      "synthetic-flux-schnell",
+      "synthetic-z-image"
+    ],
+    "source_counts": {
+      "cc12m": 134,
+      "commoncatalog-cc-by": 205,
+      "coyo": 366,
+      "diffusion-aesthetic-4k": 1,
+      "laion": 908,
+      "megalith10m": 138,
+      "synthetic-flux-klein": 65,
+      "synthetic-flux-schnell": 92,
+      "synthetic-z-image": 139
+    },
+    "absolute": {
+      "CPU96_FP16": 0.9462815396212965,
+      "GPU96_FP16": 0.9462815396212965,
+      "CPU192_FP16": 0.9849612291846923,
+      "GPU192_FP16": 0.9849612291846923
+    },
+    "per_source": {
+      "cc12m": {
+        "CPU96_FP16": 0.9243781094527359,
+        "GPU96_FP16": 0.9243781094527359,
+        "CPU192_FP16": 0.9815920398009952,
+        "GPU192_FP16": 0.9815920398009952
+      },
+      "commoncatalog-cc-by": {
+        "CPU96_FP16": 0.9160975609756099,
+        "GPU96_FP16": 0.9160975609756099,
+        "CPU192_FP16": 0.9730081300813008,
+        "GPU192_FP16": 0.9730081300813008
+      },
+      "coyo": {
+        "CPU96_FP16": 0.9579234972677603,
+        "GPU96_FP16": 0.9579234972677603,
+        "CPU192_FP16": 0.994535519125683,
+        "GPU192_FP16": 0.994535519125683
+      },
+      "diffusion-aesthetic-4k": {
+        "CPU96_FP16": 1.0,
+        "GPU96_FP16": 1.0,
+        "CPU192_FP16": 1.0,
+        "GPU192_FP16": 1.0
+      },
+      "laion": {
+        "CPU96_FP16": 0.9381791483113056,
+        "GPU96_FP16": 0.9381791483113056,
+        "CPU192_FP16": 0.9833333333333326,
+        "GPU192_FP16": 0.9833333333333326
+      },
+      "megalith10m": {
+        "CPU96_FP16": 0.9314009661835747,
+        "GPU96_FP16": 0.9314009661835747,
+        "CPU192_FP16": 0.9758454106280194,
+        "GPU192_FP16": 0.9758454106280194
+      },
+      "synthetic-flux-klein": {
+        "CPU96_FP16": 0.9343589743589744,
+        "GPU96_FP16": 0.9343589743589744,
+        "CPU192_FP16": 0.9784615384615385,
+        "GPU192_FP16": 0.9784615384615385
+      },
+      "synthetic-flux-schnell": {
+        "CPU96_FP16": 0.9731884057971014,
+        "GPU96_FP16": 0.9731884057971014,
+        "CPU192_FP16": 0.991304347826087,
+        "GPU192_FP16": 0.991304347826087
+      },
+      "synthetic-z-image": {
+        "CPU96_FP16": 0.9410071942446044,
+        "GPU96_FP16": 0.9410071942446044,
+        "CPU192_FP16": 0.9865707434052757,
+        "GPU192_FP16": 0.9865707434052757
+      }
+    },
+    "query_weighted_means": [
+      0.9398111979166647,
+      0.9398111979166647,
+      0.9841145833333333,
+      0.9841145833333333
+    ],
+    "family_size": 2,
+    "draws": 10000,
+    "seed": 2026102656,
+    "tails": [
+      0.0125,
+      0.9875
+    ],
+    "draw_sha256": "50675afc3fcc8873a6ea88a45dc902de4ea01dac6614536cfde6fed1d4a68274",
+    "contrasts": [
+      {
+        "name": "CPU96_FP16 minus GPU96_FP16",
+        "estimate": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "per_query": {
+          "less": 0,
+          "equal": 2048,
+          "greater": 0,
+          "maximum_absolute_difference": 0.0
+        }
+      },
+      {
+        "name": "CPU192_FP16 minus GPU192_FP16",
+        "estimate": 0.0,
+        "interval": [
+          0.0,
+          0.0
+        ],
+        "per_query": {
+          "less": 0,
+          "equal": 2048,
+          "greater": 0,
+          "maximum_absolute_difference": 0.0
+        }
+      }
+    ]
+  },
+  "draws": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/analysis/draws.npy",
+    "sha256": "b18e7baf5dbd436be1c9069880dada5de71154b639caee73c7f50bfa5220c379",
+    "bytes": 160128
+  },
+  "final_state": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/full/final-state.npz",
+    "sha256": "39df7c48c9ca3200ab692079503d28c4d945a761b797f59a17af322152e5f7b3",
+    "bytes": 20128212
+  },
+  "timing": {
+    "pilot_seconds": 0.027041686233133078,
+    "forecast_seconds": 32.70416862331331,
+    "whole_seconds": 1.022526292130351
+  },
+  "operation": "analysis",
+  "repeat": 0,
+  "pid": 1349243,
+  "parent_pid": 1349203,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-CPU-quality-analysis-release-v1/grant.json",
+    "sha256": "b3e8f4fb07be8258d4075bd91922b56c7860504b1c91345e283d48639cc25e61"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/analysis/clock.json",
+    "sha256": "bdf7fe62e51780e7ecd123b4dc40bb007189d858bc28d5ab9c773827876cb518"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-residual-cpu-quality-screen-v1/program-clock.json",
+    "sha256": "0b6ca7e4d0c09297df4dc23ff5648d11423bf21f4ad47bdbfd0f5e4424f647a1"
+  },
+  "executor_freeze_sha256": "a16ea347ec25147a799e7f96ff1333dab8c950a244e8e837af1e0967373dcb36",
+  "code_sha256": {
+    "analysis.py": "acef33aadceb6f0410e17d4a42a4d7d4db4d665fe20dbc7548bd261b0b6e2660",
+    "artifacts.py": "9dece712a5ecb1ffc81f249aa9ffeee5b13d121efdfa89035ad16d71068896a5",
+    "campaign_guard.py": "f41ecef4170a2e782bc3d7b4033f00b99f0f3ca6eeaea637238c581b8cbf0618",
+    "common.py": "81b1dad0a0da7ee5073df82edb7f47c8635e89b8b80cdbd6c6adf9ebf3de4717",
+    "control_routes.py": "aed261c95b426b979bb853e5a5caf4d998bc2b5f30ed221c7151e7488d410d2b",
+    "controller.py": "3f0743bde5b05fb8d2c531a98ed099bbfc76538a37895effe1ce196484a25d10",
+    "cost.py": "d12eaa69d022cdff09d54f7c1d54d2026a9cef10242184620793ac9254b1336d",
+    "cpu_banks.py": "e25bfdb6f8a8f2c7cc91ff72c969ddf4429299dcc8c3be91852537aa13d52f80",
+    "distance.py": "51ef0628e2ab2351d99b48f748fd46260a1b21395eb84a4c615237e3664017a5",
+    "engine.py": "571a7c5a4e8120ecd590f3efbd18e40d8aea9ecdb5e87aebf494007830cad2ff",
+    "family.py": "7004b296e3ba6ee6ca8684f8ed5d7d61cc986a721f83b0e64c4c71f3f8f1a61e",
+    "inputs.py": "a5d54c41af3e03584b53d03f8c7d7e0af20e04e059e624d8d19708d655316f16",
+    "io_contract.py": "6adef2b6db95b95ca7d0151f81f63d5232f440e89672129c3386a1b128cd0e2e",
+    "numerical.py": "4d2026eabb5ff411f995340ebd082744feac6359162ec28b492c835bf6ffef71",
+    "observe.py": "00d792b17e8b6f67d3116eafed5547fecbfca45271f503145db152b437cd1516",
+    "policy.py": "4ca6cbb0921c802e41cdaa5372904fc1f51a54efd31458b5275170b46bc5c5f3",
+    "prepare.py": "62fe93722dda9d742b7a409eda0cf4ec09599b5a0e489e4f50f09d8d5e012748",
+    "process_guard.py": "97d33fd675a3c8ad4616315bf65622b2ac79c863fc9ae0441835daa8b90cb924",
+    "scientific_fixture.py": "d77d7c5eec722f592b4d7a1e57c41ed0d5ac61e58b79a9830438351309ce9aa6",
+    "search_state.py": "3a131c450370a27f12adf017fa19718d99abd1c673f0f7e38f84e40c8eb8f2dc",
+    "selection.py": "748a6b2ac3e7da04cbb9b68ea00d9738a359be2a4722ae48ab681c6308c46c98",
+    "source_math.py": "0b838072ce24bc8c6a67f092d549e5a08cd1112f614d0457340edadc5757bdde",
+    "validate_admission.py": "bf05a00e4a758e8cfe74c6fef1e7486554550f5578749c7e1d5fa9f8f0e5370e",
+    "validate_bank.py": "1fd1f4b025eaa5901ebea07ced89085f554fb2c1d1e1bfbed1bbd9f941048313",
+    "validate_consumer.py": "16f06edf5af8f66539f0a490ba06901459fe0eb73e2278b31c72f6a0bf8bd8b5",
+    "validate_controls.py": "d5e09ce9140c3be2ad220abd04d521b0d160c748da90394b6e36bee11d4ffc20",
+    "validate_lifecycle.py": "7d0a50fb07c5d39e8288b083606e4577bdbc7cd630dce8e62bf264a7831d3e81",
+    "validate_numerical_consumer.py": "c9cc905d6f7ca4f707bbbb3e7b37606028b987278132e7bbae7a70cf1d9996c8",
+    "validate_storage.py": "25b9f616d59352e8dd98cecf2cfb85fea9289fb8a4f7d43cedc7fe93154ff5e4",
+    "work.py": "f282ce42e4e6bee8ae5cca586ab296ae6aaff8a43d00fab471112d717f1e8102",
+    "worker.py": "380449a95d3ddefbb8fab31860fd4ead2dd39aaecfb77de51ca344251485ff8b"
+  }
+}

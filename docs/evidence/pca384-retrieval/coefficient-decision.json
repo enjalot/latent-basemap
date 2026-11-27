@@ -1,0 +1,57 @@
+{
+  "FP64_checks": {
+    "PSD_roundoff": "min(L)>=-1e-10*scale and scale>0",
+    "captured_variance_agreement": "abs(trace(V.T@C@V)-sum(L[:384])) /sum(L[:384]) <=5e-6; likewise old192 block versus sum(L[:192])",
+    "cross_block_max_abs": "max(abs(V[:,:192].T@V[:,192:])) <=1e-5",
+    "definitions": "C immutable1536x1536 covariance; V accepted+new FP32 exported coefficients promotedFP64; L full descending FP64 eigenvalues; scale=max(abs(L)); all norms/residuals computed inFP64.",
+    "eigen_residual_each_column": "max_j ||C@V[:,j]-L[j]*V[:,j]||_2 /scale <=5e-6",
+    "finite_shapes_and_exact_prefix": "Exact shape1536x384/mean1536 and finite; exportedmean/first192 exact oldbytes.",
+    "notes": [
+      "Bounds are prospective proposals, not empirical observations or outcome-tuned thresholds. Root must fix them before covariance/model payload access.",
+      "Distinct-column/cross-block mixing/rotation-across-truncation and float32 rounding synthetic negatives must exercise the checks before freeze.",
+      "Near-degeneracy across the192 boundary may make old/new cross-orthogonality fail despite individually legitimate eigenvectors; do not repair after such a failure.",
+      "Full coefficient model remains approximately orthonormal same-covariance leading384 span under these declared tolerances; label the preserved-prefix numerical recipe explicitly, not as byte-identical to an unconstrained fresh384 export."
+    ],
+    "orthonormality_operator_norm": "||V.T@V-I384||_2 <=1e-4",
+    "subspace_residual": "||C@V - V@(V.T@C@V)||_F /(scale*sqrt384) <=5e-6"
+  },
+  "campaign_deadline_epoch": 1791381037.398795,
+  "epoch": 1791355430.2184012,
+  "full_model_retained": true,
+  "later_protocol_and_allocation_required": true,
+  "logical_full_coefficient_bytes": 2365440,
+  "no_orthogonalization_sign_alignment_eigenblock_choice_or_fallback": true,
+  "no_post_failure_tolerance_change": true,
+  "no_refit": true,
+  "no_scientific_payload_access_or_GPU_or_N_writes_authorized": true,
+  "original_environment": {
+    "MKL_NUM_THREADS": 4,
+    "NUMBA_NUM_THREADS": 4,
+    "OMP_NUM_THREADS": 4,
+    "OPENBLAS_NUM_THREADS": 4,
+    "affinity": "first4 available CPUs set by common.begin; root CPU evaluation lane",
+    "eigensolver_call": "scipy.linalg.eigh(cov,check_finite=False), full1536 eigenpairs, no subset or explicit driver",
+    "interpreter": "/home/enjalot/code/latent-basemap/.venv/bin/python",
+    "ordering": "descending by reversal; selected basis cast toFP32",
+    "original_prior_bridge": "teacher requires exact prior first96 basis/eigenvalues and source mean before writing resultPASS"
+  },
+  "proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-retrieval-feasibility-v1/coefficient-recipe-assessment-v2-nested.json",
+    "sha256": "34473925af7a6c9655cc012070c746e45c2eaa8f1276a4d1787c0600b4dcbb4c"
+  },
+  "query_geometry_contract": "Original2304 GPU64 query context then fixed512 global-ID join; separate192 control remains its accepted path. New384 normalized prefix is not equated with normalized192 coordinates.",
+  "recipe": "NESTED_SAME_COVARIANCE_PCA384_WITH_FROZEN192_PREFIX",
+  "recomputed_first192_equality_diagnostic_only": true,
+  "record_current_environment_before_eigendecomposition": true,
+  "reference_coordinate_bytes": 768,
+  "require_exact_original_mean_and_first192_FP32_coefficients": true,
+  "require_separate_original192_projection_exact_accepted_query_bytes": true,
+  "status": "ROOT_FROZEN_PROSPECTIVE_PCA384_COEFFICIENT_RECIPE_AND_GEOMETRY_GATES_NO_EXECUTION_GRANT",
+  "steps": [
+    "Verify accepted mean/basis192 teacher/export equality and the exact stored covariance identity.",
+    "Read same immutable FP64 covariance; use one prospectively pinned full symmetric eigensolver invocation, descending order, with recorded interpreter/numpy/scipy/BLAS/thread identities. No new50K fit.",
+    "Set mean=accepted mean bitwise. Set B384=concatenate(accepted FP32 B192, newly computed descending eigenvectors indexed192:384 castFP32), before any query projection/outcome. This is the fixed recipe for every case, not a fallback triggered by observed quality or prefix mismatch.",
+    "Retain whether newly computed prefix equals old192 as a diagnostic only. Freeze/hash exported full mean/B384 and require independent geometric checks.",
+    "Do not sign-align old coefficients, splice conditionally, rotate/orthogonalize/Gram-Schmidt, choose another eigenblock, repeat solver with alternative settings, or loosen tolerance after a failed check. Failure is incomplete, with evidence retained."
+  ]
+}

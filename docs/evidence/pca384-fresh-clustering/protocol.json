@@ -1,0 +1,326 @@
+{
+  "acceptance_scope": "One fresh512 query comparison relative to complete enumerated fitting/calibration/query ID and SSCD-family history, within eight existing source distributions. Fixed support, models, thresholds and partitions; no unseen-source, semantic, human-navigation, retrieval, ANN or public384 API/deployment claim.",
+  "all_proposed_scientific_and_resource_values_adopted_as_fixed": true,
+  "allocation_key": "pca384_fresh512_clustering8MiB",
+  "audit": {
+    "scope": "Revalidate selected IDs/families/roles and exact model/fit/calibration/partition/threshold ancestry; independently replay fresh512 all8 assignment policies, complete10K source30 boundary ties for both labels, all-query/source summaries and all10000 paired within-source nonlinear C draws. Recompute saved source normalization from bound selected raw source rows. Projection production remains explicitly certified unless separately included in authorized replay. Qualification metadata also binds exposed equality certificates and independent exact scalar cost replay. Saved audit replays all fixed5000-row calibration controls before fresh votes; no refit/recalibration policy change. New fresh projection bytes are producer-certified; selected raw source normalization independently replayed.",
+    "shape_hazard": "Rebuild all79 score shapes, including global VOTE constants, at512; changing Q alone is insufficient.",
+    "source_boundary": "Retained31 cannot truncate ties: complete support rescan mandatory."
+  },
+  "clock_and_grant_schema": {
+    "operations": [
+      "qualification",
+      "selection",
+      "score",
+      "audit"
+    ],
+    "phase_clock": "Each phase anchored at root release, deadline=min(release+fixed_phasecap,program_deadline). Worker admission only tightens/checks; never resets. Root observations/CLI0 and final terminal persistence within original phase deadline.",
+    "process_counts": {
+      "audit_controllers": 1,
+      "audit_fresh_workers": 1,
+      "qualification_controllers": 1,
+      "qualification_fresh_workers": 2,
+      "score_controllers": 1,
+      "score_fresh_workers": 1,
+      "selector_controllers": 1,
+      "selector_fresh_workers": 1
+    },
+    "program_clock": "Root creates exclusive original clock BEFORE first qualification grant: start_epoch and deadline=min(start+3600,absolute_end), protocol/producer plan and immutable auditor plan/freeze/review bindings, exact first_grant_path. Initial grant binds clock SHA; later grants bind initial grant SHA and completed prior observations. No reset or retry. Every phase counts root release through terminal persistence and root-observed CLI closure.",
+    "resource_lifecycle": "Controller guardians/helpers additionally enumerated and charged; no overlap of qualification, selector, score or audit. All observed PID/create-times, FD ownership, cleanup/lock release and resource peaks bound in immutable terminals/root observations. Proof counts all actual helper processes and retained terminal writers."
+  },
+  "coefficient_qualification": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-root-acceptance-v1.json",
+    "sha256": "8af380c002d7d82ea2bb4ae4448ada8f6e846636429fb51865dc5f5bdbd0de8a"
+  },
+  "coordinate_contract": {
+    "projection": "Each fixed CPU projector takes original raw selected rows through its frozen normalization and256-row arithmetic; sorted512 means two complete256 packets. Original public192 route and private384 route remain distinct; no CPU/GPU coordinate identity claim.",
+    "runtime": {
+      "CPU": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "CUDA_VISIBLE_DEVICES": "",
+      "MKL_NUM_THREADS": 4,
+      "NUMEXPR_NUM_THREADS": 4,
+      "OMP_NUM_THREADS": 4,
+      "OPENBLAS_NUM_THREADS": 1,
+      "controller_python": "/data/latent-basemap/cuml-env/bin/python",
+      "torch_float32_matmul_precision": "highest",
+      "torch_interop_threads": 1,
+      "torch_threads": 4,
+      "worker_python": "/home/enjalot/code/latent-basemap/.venv/bin/python"
+    },
+    "source": "Original stored FP16 rows decoded to finite FP32, nonzero source rows required, normalize once by NumPy FP32 L2 norm with floor1e-30. Save once-normalized FP32 rows for exact source30 input; independent auditor reopens original selected rows and reproduces these bytes. No second source normalization in scoring/audit."
+  },
+  "cost_contract_proposal": {
+    "before_selection": "score_forecast<=1500 and current_epoch+600selection+score_forecast+600audit+300transition<=original_whole_deadline; qualification itself<=600 original phase envelope.",
+    "constants": {
+      "assignment_batch": 128,
+      "assignment_batches_per_path": 4,
+      "draws": 10000,
+      "factor": 2,
+      "fresh_assignment_paths": 8,
+      "future_score_workers": 1,
+      "qualification_workers": 2,
+      "query_rows": 512,
+      "score_fixed_reserve_seconds": 30,
+      "selector_workers": 1,
+      "source_batch": 64,
+      "source_batches": 8
+    },
+    "counts": "Do not scale1 measured block by wrong cohort quota288. Both qualifier workers count as already spent original time; future scorer startup is priced once. Selector full600 reserved separately, not hidden under factor2.",
+    "measurements": {
+      "assignment_max128": "maximum actual complete128-query block across all8 paths and four exposed blocks, including votes/policies and identical runtime guards.",
+      "coordinate_writer": "actual full4326166B complete source+two-coordinate closed archive write/readback/schema/hash/fsync/owned retirement; not a byte proxy. Price once for future fresh coordinate output.",
+      "draw_writer": "actual full80292B closed draw operation through schema/readback/hash/fsync and owned retirement.",
+      "family10000": "actual full10000 nonlinear paired64-per-source bootstrap, digest and summary, including invalid draw bookkeeping.",
+      "read_project_join_full2304": "complete old query reading/normalization, both full2304 fixed CPU projection routes and exposed512 join; conservatively charged once for512 fresh rows, no byte proxy.",
+      "score_writer": "actual full423634B closed score operation through schema/readback/hash/fsync and owned retirement.",
+      "setup_max": "max over two measured qualifier workers of controller spawn through ready, including interpreter imports, admission, metadata verification, all bound model/fit/cal/partition loads and resource guards; exclude separately measured query projection.",
+      "source_max64": "maximum of8 actual complete64-row source30 both-label blocks, including full10K distances, tie-boundary counts and all source fields with identical guards.",
+      "unassigned": "Measured enclosing prepare controller/worker wall minus ONLY the union of disjoint intervals for operations explicitly priced in raw_expression. Do not subtract an unpriced separately instrumented operation. All other work, including complete calibration replay, metadata/probe certificates, callbacks/cache checks, finalization/reap and setup differences, remains in this nonnegative term. Future forecast conservatively repeats it once. Overlapping timers must not be subtracted twice."
+    },
+    "proof_required": "Synthetic complete run/main fixtures must show timing scope and process counts, including slow callback/cleanup/writer negatives. No historical runtime substituted for measured gate.",
+    "raw_expression": "setup_max + read_project_join_full2304 + 32*assignment_max128 + 8*source_max64 + family10000 + coordinate_writer + score_writer + draw_writer + unassigned",
+    "score_forecast": "2*raw_expression +30",
+    "score_readmission": "After actual fresh score setup and projection but before remaining assignment/source arithmetic, require current time plus unchanged full score_forecast (conservative duplication) and600audit+300transition within original whole deadline, and full score_forecast within original score deadline. Do not renew stage start."
+  },
+  "development_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+    "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+  },
+  "direction": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-prospective-direction-v1.json",
+    "sha256": "26b069ade527b302020681f2eced817980ea1d9fb5fb358f1a493fb34e949e97"
+  },
+  "eligibility": {
+    "freshness_limit": "No registered fitting/calibration/query exposure or shared SSCD family; prior reference-only corpus reads are not claimed absent.",
+    "new_required_route": {
+      "roles": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/query-reserve.npz",
+        "sha256": "71f08151f7a0189baab8538c6076d9c98c0ba834d746557db45d2bbc9f9b4c93"
+      },
+      "seal": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/selection-seal.json",
+        "sha256": "f9d2eafe98a6cfa602a3df70288ef16d9af74a2811c071531c1ddbb6b7571322"
+      }
+    },
+    "ordering": "Globally ascending selected IDs; selection_order maps sorted position to original selection position.",
+    "policy": "Inherited complete ID/family role catalogue plus native3 all512 IDs and SSCD families; root successor cutoff closure must enumerate later reuse-only routes. Validate every admitted archive/member/source/family binding during authorized selection. Sparse sorted-ID union, all9 source pools sampled once with12000 candidates, then fixed8 pools64 unique families each. No redraw/replacement on shortage.",
+    "previous_root_role_release": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-role-release-closure-v1.json",
+      "sha256": "18e48e0129bf179a9fd23741c37d636e4fc6fc83b1869f22b504b346265ad560"
+    },
+    "selector_ancestor": "/home/enjalot/code/latent-manifold-research-20261005/native3-soft-reciprocity-v1"
+  },
+  "eligibility_peer": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-independent-review-v1/eligibility-assessment.json",
+    "sha256": "59886f93196824652a76dc313572e0a11aa0dbfc9af57d8a6b941ed60d6f309d"
+  },
+  "execution_authorized": false,
+  "failure_policy": "Each scientific phase has one actual attempt. Retain failure evidence and all partials; failed qualifier aborts before selection, shortage does not redraw, later failure does not select another panel, no cap relaxation, automatic retry or clock renewal. Report every outcome sign; invalid primary draws leave interval incomplete.",
+  "final_scientific_study_in_campaign": true,
+  "implementation_outline": [
+    "Separate producer/selector candidate; inherit only exact validated numerical/projection/source and lifecycle modules, remove discover/fit execution routes",
+    "Explicit Q512/64 bootstrap schemas and source-normalization contract; exact closed four archives",
+    "Reuse sparse native3 selection after qualification plus new root role closure/native3 families",
+    "Qualification two workers on exposed controls, fresh selector separate process, one fresh score worker, independent audit",
+    "Actual full-shaped writer/partial/probe/maxJSON/cache/terminal proof within8MiB and all current frozen source-map counts",
+    "Independent role/numerical/cost/clock/control and complete emitted-tree consumer peers before root release"
+  ],
+  "old_PCA192_clustering_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-root-acceptance-v1.json",
+    "sha256": "7b061b34e7124ce35345471945fd0a232db0830bba114ce5de0398ccb31040a5"
+  },
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v1",
+  "predecessor": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-feasibility-v1/feasibility.json",
+    "sha256": "c0208e6b4fe2c81f4a3a14cb262aab47a7656c6cbc6526a34b943bd1d424f92e"
+  },
+  "predecessor_v2": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-feasibility-v1/protocol-proposal-v2.json",
+    "sha256": "3f3a588eb9fa44feac0aa600da7d7edad031e9cc539a7096751906555a671d71"
+  },
+  "protocol_needed_choices": [
+    "Root adoption of600qualification/600selection/1500score/600audit/300transition split and explicit cost expression",
+    "Owned qualification score/draw probe retirement before selection, failure retention and no retry",
+    "Exact exposed512 original-row ordering and full2304 projection bridge",
+    "One new root-created original3600 clock with immutable qualification,selection,score,audit grant ancestry; all packages frozen before first qualification"
+  ],
+  "qualification": {
+    "cohort": "For each original source take first64 positions in the accepted2304 query role order, then sort the selected original row positions. Fixed before payloads; this is an exposed512 control, not the fresh512 cohort.",
+    "controls": "Load exactly the accepted eight partitions, full/resample positions, fit/calibration coordinates and thresholds. Recompute all eight5000-row calibration vote/threshold paths and require equality with accepted metadata; never replace thresholds. Assign exposed512 through all eight paths and require every raw/policy per-query field equal accepted subset. Recompute complete10000-support source30 for both labels and require every source31/cut/less/equal/A/E/stratifiedE/same_below/same_equal field exact. No fit, PCA decomposition, discovery or outcome-based parameter choice.",
+    "fresh_process_restore": "Second fresh qualification worker reloads immutable accepted inputs/partitions/thresholds and repeats the complete original2304 projection before fixed prefix128 assignments/all8 paths and first64 complete source30 rows. Require exact prefix field hashes against prepare. Record both spawn-through-ready input/model/import envelopes and actual repeat work. No retained qualification scientific arrays; only bounded JSON certificates and hashes of exposed computed prefixes.",
+    "memory": "At most one worker live at a time. Qualifier releases all arrays before sparse selector; selector exits before fresh scorer loads old assets.",
+    "ordering": [
+      "qualification prepare worker",
+      "qualification restore worker",
+      "root observes qualification and admits selector",
+      "selector worker exits and all role-union memory released",
+      "fresh score worker",
+      "independent saved auditor"
+    ],
+    "probe": "Exactly three named owned numeric probes, strictly sequential before selection: full query-coordinate archive4326166B from exposed512 plus source, full512 contributions423634B, and10000x1 draws80292B. Actual complete writer/readback/schema/hash/fsync/validated retirement with directoryfsync/absence certificate. At most one owned probe/partial, no final fresh archive yet. Failure retains partial and aborts before selecting IDs. Bootstrap exposed pilot is runtime-only; no exposed effect-size admission.",
+    "projection_context": "Both endpoints project the complete original2304 raw query rows in their original order using frozen256 packets, then join the fixed exposed512 positions. Require exact saved accepted query-coordinate bytes. Do not reproject the selected subset in a shifted256 context. No need reproject10000fit or5000cal rows: bind accepted coordinates/model/code and replay calibration on those exact coordinates.",
+    "success": "All exact per-query and calibration checks; complete runtime receipts, owned probe absence/retirement, zero worker exits/cleanup, and cost/clock/resource gates. Exposed effect sign or interval never enters success."
+  },
+  "qualified_model": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/model/pca384.npz",
+    "sha256": "63539d2fcab9ec64cef09b34c67dc13c106b034a0768a94aba66d7df63b8c123"
+  },
+  "release_requirements": [
+    "Root-frozen full protocol and new exact role closure",
+    "Explicit new allocation; V45 authorizes no future work",
+    "Independent producer and auditor freezes before first selection/clock",
+    "Actual closed writer/probe/cache/failure and real lifecycle fixtures",
+    "Exact whole/phase cost and final original deadline gates",
+    "No scientific payload reads, candidates or selection during this feasibility"
+  ],
+  "resources": {
+    "CPU": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "GPU_bytes": 0,
+    "auxiliary_lock": "/data2/latent-basemap-research/embedding-lens-20261005/.cpu-auxiliary.lock",
+    "campaign_end_epoch": 1791381037.398795,
+    "disk_floor_bytes": 4294967296,
+    "host_available_floor_bytes": 17179869184,
+    "host_bytes": 8589934592,
+    "latest_program_start_epoch": 1791376237.398795,
+    "no_overlapping_phases": true,
+    "output_bytes": 8388608,
+    "phase_caps_seconds": {
+      "audit": 600,
+      "qualification": 600,
+      "score": 1500,
+      "selection": 600,
+      "transition": 300
+    },
+    "study_absolute_end_epoch": 1791379837.398795,
+    "whole_seconds": 3600
+  },
+  "root_freeze_epoch": 1791366530.79456,
+  "root_freeze_utc": "2026-10-07T09:48:50.794561+00:00",
+  "root_review_notes": [
+    "Full original2304 exposed projection context is retained before fixed512 joining",
+    "Explicit32assignment128 and8source64 batches, allfutureprocesssetup and fixed600selector/600audit reserves",
+    "Allthree ownedfullarchive probes retired with identity/hash/fsync evidence before selectingnewIDs; failedpartialsretained",
+    "Complete metadata/control/lifecycle/writer fixtures and independent code reviews required beforeV46allocation/execution"
+  ],
+  "root_role_release": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-role-release-closure-v1.json",
+    "sha256": "a56210457c643e3ced3f8386dafe8148a52d0005c05b1b8ac383e4d625be98a2"
+  },
+  "schema_proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-feasibility-v1/schema-proposal.json",
+    "sha256": "23fc2e1f6f2cac89456db201c37565cfab9e0dba4cde8e405b70745dbebbcc78"
+  },
+  "science": {
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 202610076385,
+    "calibration_rows": 5000,
+    "conditioning": "Fixed models, supports, calibrated policies and fitted partitions; eight selected source populations. No unseen-source or semantic generalization.",
+    "descriptive_endpoints": [
+      "All8 sourcewise A/E/C for both widths",
+      "Leaf/parent-only/unassigned coverage and leaf50 coverage",
+      "Every one of the three raw-leaf/raw-parent/policy resample stability comparisons",
+      "Coordinate/model/storage and complete experiment costs"
+    ],
+    "endpoints": [
+      "pca384_cpu_fp32",
+      "pca192_cpu_fp32"
+    ],
+    "family_size": 1,
+    "fit_rows": 10000,
+    "invalid_draws": "Retain; any invalid primary draw makes interval incomplete",
+    "no_recalibration": true,
+    "no_refits": true,
+    "no_retuning": true,
+    "partitions_per_endpoint": 4,
+    "per_source": 64,
+    "primary_contrast": "PCA384_minus_PCA192_C",
+    "primary_definition": "Use full discovery partition raw predictions for all512 queries. Compute equal-source A and equal-source E separately, then C=(A-E)/(1-E); contrast C384-C192. Resample partitions are descriptive only.",
+    "quantile": "linear",
+    "query_sources": [
+      "cc12m",
+      "commoncatalog-cc-by",
+      "coyo",
+      "laion",
+      "megalith10m",
+      "synthetic-flux-klein",
+      "synthetic-flux-schnell",
+      "synthetic-z-image"
+    ],
+    "rejected_queries": "Retain raw predictions in all-query primary C",
+    "rows": 512,
+    "selection_seed": 202610076386,
+    "source_k": 30,
+    "tails": [
+      0.025,
+      0.975
+    ]
+  },
+  "selection_authorized": false,
+  "source_proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-feasibility-v1/protocol-proposal-v3.json",
+    "sha256": "dbe06f575273eb383c2775e76b16caae3498642bd9882c6e501c29cc466da7b3"
+  },
+  "status": "ROOT_FROZEN_COMPLETE_FRESH512_CLUSTERING_PROTOCOL_NOT_EXECUTION_GRANT",
+  "storage": {
+    "analytical_coexistence_with_full_metadata_audit_cache_bytes": 7860136,
+    "archive_total_bytes": 4976552,
+    "audit_terminal_reserve_bytes": 65536,
+    "exact_declared_archive_bytes": {
+      "numeric/contributions.npz": 423634,
+      "numeric/draws.npz": 80292,
+      "numeric/query-coordinates.npz": 4326166,
+      "roles/query-reserve.npz": 146460
+    },
+    "format": "Uncompressed NPZ/NPYv1 header128/ZIP64 local extra20; exact formula22+sum(raw+224+2*UTF8 member filename bytes). Actual full-shaped NumPy writer proof pending.",
+    "metadata_terminal_reserve_bytes": 65536,
+    "numeric_bytes": 4830092,
+    "old_assets": "Immutable read-only bindings only; no model/fit/calibration/partition/old-query copies or hardlinks.",
+    "owned_probe": "Preselection qualification alone creates three sequential owned full-shaped numeric probes: coordinates4326166B, contributions423634B, draws80292B. No fresh arrays coexist; each validated success unlinked+directoryfsync+absence certified. Failure retained/abort. After qualification all probe paths absent before selector; later fresh outputs each written once with failurepartial retained, no retries.",
+    "proofs_required": [
+      "Actual full-shaped archives and exact closed whitelist",
+      "All retained selection/result/clock/grant/observation/checkpoint-free metadata, atomic old+new JSON and bounded logs",
+      "Successful full output plus each maximum failed partial/probe and bounded terminal set",
+      "Cache/temp attribution, hardlinks/symlinks and host/disk floors",
+      "Both qualification workers plus selector/scorer/audit complete metadata, all controller/worker/failure terminal writers, maximum escaped diagnostics and atomicJSON overlap; no assumption that old one-stage proof covers this lifecycle"
+    ],
+    "proposed_component_caps": {
+      "audit": 1310720,
+      "cache": 524288,
+      "metadata": 1048576,
+      "numeric": 5242880,
+      "roles": 262144
+    },
+    "total_cap_bytes": 8388608
+  },
+  "time": {
+    "absolute_end_epoch": 1791379837.398795,
+    "clock": "Root creates exclusive original clock BEFORE first qualification grant: start_epoch and deadline=min(start+3600,absolute_end), protocol/producer plan and immutable auditor plan/freeze/review bindings, exact first_grant_path. Initial grant binds clock SHA; later grants bind initial grant SHA and completed prior observations. No reset or retry. Every phase counts root release through terminal persistence and root-observed CLI closure.",
+    "gate": "Before any fresh selection, require all exposed-control equality checks and the frozen complete no-fit cost equation below. Selection separately has a600s hardcap. After selection and measured fresh scorer setup, re-evaluate remaining predicted work against the SAME score/original whole deadlines; no fresh-quality-dependent admission and no retries.",
+    "historical_limit": "Feasibility evidence only, not an admission forecast or promised runtime.",
+    "historical_metadata_only": {
+      "development_audit_seconds": 54.5867760181427,
+      "development_producer_seconds": 107.14522314071655,
+      "native3_selection_peak_host_bytes": 5015605248,
+      "native3_selection_seconds": 90.83163928985596
+    },
+    "latest_start_epoch": 1791376237.398795,
+    "proposed_caps_seconds": {
+      "audit": 600,
+      "qualification": 600,
+      "score": 1500,
+      "selection": 600,
+      "transition": 300
+    },
+    "whole_seconds": 3600
+  }
+}

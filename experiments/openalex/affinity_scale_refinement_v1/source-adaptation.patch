@@ -1,0 +1,669 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/support_common.py
++++ scale_common.py
+@@ -1,4 +1,4 @@
+-"""Fixed 4M support comparison, using the retained 2M native geometry."""
++"""Fixed 2M affinity-scale comparison, using retained native geometry."""
+ from datetime import datetime, timezone
+ import hashlib
+ import importlib.util
+@@ -13,11 +13,12 @@
+ 
+ C = Path('/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017')
+ ROOT = C.parent.parent
+-STUDY = C / 'support4m-refinement-v1'
+-CODE = C / 'support4m-refinement-code-v1'
+-AFFINITY = C / 'support4m-affinity-v1'
+-PROJECTION = C / 'support4m-projection-v1'
+-SEARCH = C / 'support4m-graph-v1/placement-search'
++STUDY = C / 'affinity-scale-refinement-v1'
++CODE = C / 'affinity-scale-refinement-code-v1'
++AFFINITY = C / 'affinity-scale-build-v1'
++SCALES = ['p30', 'mean30_100']
++CASES = [(case, d) for case in SCALES for d in [2, 3]]
++SEARCH = C / 'large-tsne-2m-v1/placement-search'
+ DEPENDENCIES = [C / n for n in ['priority-code-v1', 'native-local-cap-code-v1',
+     'native-init-tsne-code-v2', 'native-init-tsne-audit-code-v1',
+     'native-refinement-transport-math-code-v1', 'compact-tsne-state-code-v2',
+@@ -51,8 +52,8 @@
+     leader = C / ('affine-bounded-v1' if d == 2 else 'affine-totalcap-3d200-v1')
+     case = 'ridge010-cap2' if d == 2 else 'totalcap5'
+     return {'direct': C / f'density-300k-v1/maps/2m-constant-{d}d-300000/coordinates.f32.npy',
+-        'native': PROJECTION / f'native-{d}d.f32.npy',
+-        'initial': PROJECTION / f'initialization-{d}d.f64.npy',
++        'native': C / f'training-generalization-v1/native-{d}d-training.f32.npy',
++        'initial': C / ('native-refinement-transport-v1' if d == 2 else 'native-refinement-3d-v2') / 'initialization.f64.npy',
+         'incumbent_map': leader / f'maps/{case}/coordinates.f32.npy',
+         'incumbent_scores': leader / f'scores/{case}', 'leader': leader}
+ 
+@@ -114,7 +115,7 @@
+ 
+ 
+ def window():
+-    return read(STUDY / 'window.json')
++    return read(STUDY / ('fit-window.json' if (STUDY / 'fit-window.json').exists() else 'window.json'))
+ 
+ 
+ def geometry(d, checkpoint):
+@@ -122,6 +123,10 @@
+     initial = np.load(p['initial'])
+     final = np.load(checkpoint / 'anchors.f64.npy')
+     native = np.asarray(np.load(p['native']), dtype=np.float64)
+-    assert native.shape == initial.shape == final.shape == (4000000, d)
+-    scale = read(PROJECTION / 'contract.json')['scale'][str(d)]
++    assert native.shape == initial.shape == final.shape == (2000000, d)
++    scale = 11.051044154855315 if d == 2 else 14.144474107966042
+     return native, (final - initial) / scale
++
++
++def case_key(case, d):
++    return f'{case}-{d}d'
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/fit.py
++++ fit.py
+@@ -1,4 +1,4 @@
+-"""Full4M restart qualification, timing admission, then fixed50/200 normal updates."""
++"""Full2M restart qualification for two affinity targets, then fixed50/200 updates."""
+ import gc
+ import pickle
+ import signal
+@@ -6,7 +6,7 @@
+ import openTSNE
+ from openTSNE import TSNE, affinity, OptimizationInterrupt
+ from threadpoolctl import threadpool_limits
+-from support_common import *
++from scale_common import *
+ 
+ 
+ def fresh(d, affinities, initial):
+@@ -27,32 +27,35 @@
+     out = STUDY / 'fits'
+     out.mkdir(exist_ok=False)
+     # Copy-on-write permits the Cython writable buffer interface without changing files.
+-    arrays = {name: np.load(AFFINITY / filename, mmap_mode='c') for name, filename in
+-        [('data', 'data.f64.npy'), ('indices', 'indices.i64.npy'), ('indptr', 'indptr.i64.npy')]}
+-    matrix = csr_matrix((4000000, 4000000), dtype=np.float64)
+-    for name, value in arrays.items():
+-        setattr(matrix, name, value)
+-    affinities = affinity.PrecomputedAffinities(matrix, normalize=False)
+-    assert affinities.P is matrix and matrix.nnz == plan['affinity_nnz']
+-    fingerprints = {name: array_sha(value) for name, value in arrays.items()}
++    arrays, affinities, fingerprints = {}, {}, {}
++    for case in SCALES:
++        arrays[case] = {name: np.load(AFFINITY / case / filename, mmap_mode='c') for name, filename in
++            [('data', 'data.f64.npy'), ('indices', 'indices.i32.npy'), ('indptr', 'indptr.i32.npy')]}
++        matrix = csr_matrix((2000000, 2000000), dtype=np.float64)
++        for name, value in arrays[case].items():
++            setattr(matrix, name, value)
++        affinities[case] = affinity.PrecomputedAffinities(matrix, normalize=False)
++        assert affinities[case].P is matrix and matrix.nnz == plan['affinity_nnz'][case]
++        fingerprints[case] = {name: array_sha(value) for name, value in arrays[case].items()}
+     bindings, qualifications = {}, {}
+-    for d in [2, 3]:
++    for case, d in CASES:
++        key = case_key(case, d)
+         guard(limits['fit_deadline_timestamp'])
+-        directory = out / f'{d}d'
++        directory = out / key
+         directory.mkdir()
+         initial = np.load(paths(d)['initial'])
+         binding = {'contract_sha256': sha256(STUDY / 'contract.json'),
+-            'affinity_complete_sha256': sha256(AFFINITY / 'complete.json'), 'affinity_fingerprints': fingerprints,
++            'affinity_complete_sha256': sha256(AFFINITY / 'complete.json'), 'affinity_fingerprints': fingerprints[case], 'case': case,
+             'initialization_sha256': plan['input_sha256'][str(paths(d)['initial'])],
+             'worker_sha256': sha256(Path(__file__)), 'openTSNE_version': openTSNE.__version__,
+-            'numpy_version': np.__version__, 'dimension': d, 'training_anchors': 4000000,
++            'numpy_version': np.__version__, 'dimension': d, 'training_anchors': 2000000,
+             'normal_phase_only': True, 'early_exaggeration_steps': 0, 'exaggeration': 1,
+             'momentum': .8, 'learning_rate': 'auto', 'maximum_normal_updates': TARGET[d],
+             'negative_gradient_method': 'fft' if d == 2 else 'bh', 'final_test_queries_used': False}
+-        bindings[d] = binding
++        bindings[key] = binding
+         write_json(directory / 'contract.json', binding)
+         qstart = time.monotonic()
+-        continuous, split = fresh(d, affinities, initial), fresh(d, affinities, initial)
++        continuous, split = fresh(d, affinities[case], initial), fresh(d, affinities[case], initial)
+         tick = time.monotonic()
+         continuous.optimize(4, exaggeration=1, momentum=.8, learning_rate='auto', inplace=True)
+         reference_seconds = time.monotonic() - tick
+@@ -63,26 +66,26 @@
+         with (directory / 'qualification-middle.pkl').open('rb') as stream:
+             loaded = pickle.load(stream)
+         same(middle, loaded)
+-        split = restore(loaded, affinities, binding)
++        split = restore(loaded, affinities[case], binding)
+         split.optimize(2, exaggeration=1, momentum=.8, learning_rate='auto', inplace=True)
+         error = same(expected, capture(split, 4, binding), kl_atol=1e-10)
+         same(middle, loaded)
+-        qualification = {'status': 'passed', 'dimension': d, 'completed_utc': now(),
+-            'full4M_continuous4_vs2_disk2_arrays_exact': True, 'caller_state_unchanged': True,
++        qualification = {'status': 'passed', 'dimension': d, 'case': case, 'completed_utc': now(),
++            'full2M_continuous4_vs2_disk2_arrays_exact': True, 'caller_state_unchanged': True,
+             'KL_absolute_difference': error, 'KL_tolerance': 1e-10, 'qualification_updates_discarded': True,
+             'four_step_reference_seconds': reference_seconds,
+             'target_forecast_with50percent_and120seconds': reference_seconds / 4 * TARGET[d] * 1.5 + 120,
+             'seconds': time.monotonic() - qstart, 'binding': binding,
+             'middle_sha256': sha256(directory / 'qualification-middle.pkl')}
+         write_json(directory / 'full-restart-qualification.json', qualification)
+-        qualifications[str(d)] = qualification
++        qualifications[key] = qualification
+         del continuous, split, expected, middle, loaded, initial
+         gc.collect()
+-    assert {name: array_sha(value) for name, value in arrays.items()} == fingerprints
++    assert {case: {name: array_sha(value) for name, value in group.items()} for case, group in arrays.items()} == fingerprints
+     forecast = sum(v['target_forecast_with50percent_and120seconds'] for v in qualifications.values())
+     guard(limits['fit_deadline_timestamp'])
+     assert time.time() + forecast < limits['fit_deadline_timestamp'], 'measured forecast exceeds fit window'
+-    write_json(STUDY / 'fit-admission.json', {'status': 'admitted_after_full4M_restart_and_timing',
++    write_json(STUDY / 'fit-admission.json', {'status': 'admitted_after_full2M_new_affinity_restart_and_timing',
+         'utc': now(), 'contract_sha256': sha256(STUDY / 'contract.json'), 'qualification': qualifications,
+         'forecast_seconds_with_margins': forecast, 'fit_deadline_timestamp': limits['fit_deadline_timestamp'],
+         'affinity_memory_fingerprints_unchanged': True, 'fixed_targets': TARGET, 'no_adaptive_dose_selection': True})
+@@ -93,10 +96,11 @@
+     signal.signal(signal.SIGTERM, stop)
+     signal.signal(signal.SIGINT, stop)
+     totals = {}
+-    for d in [2, 3]:
+-        directory, binding = out / f'{d}d', bindings[d]
++    for case, d in CASES:
++        key = case_key(case, d)
++        directory, binding = out / key, bindings[key]
+         initial = np.load(paths(d)['initial'])
+-        embedding = fresh(d, affinities, initial)
++        embedding = fresh(d, affinities[case], initial)
+         del initial
+         completed, actual = 0, 0
+         fit_start = time.monotonic()
+@@ -140,12 +144,13 @@
+         write_json(snapshot / 'complete.json', receipt)
+         write_json(directory / 'terminal.json', {'status': 'complete', 'additional_updates': completed,
+             'fit_seconds': receipt['fit_seconds'], 'completed_utc': now(), 'final_test_queries_used': False})
+-        totals[str(d)] = receipt
++        totals[key] = receipt
+         del embedding, payload
+         gc.collect()
+-    assert {name: array_sha(value) for name, value in arrays.items()} == fingerprints
+-    for filename in ['data.f64.npy', 'indices.i64.npy', 'indptr.i64.npy']:
+-        checked(AFFINITY / filename, plan['input_sha256'][str(AFFINITY / filename)])
++    assert {case: {name: array_sha(value) for name, value in group.items()} for case, group in arrays.items()} == fingerprints
++    for case in SCALES:
++        for filename in ['data.f64.npy', 'indices.i32.npy', 'indptr.i32.npy']:
++            checked(AFFINITY / case / filename, plan['input_sha256'][str(AFFINITY / case / filename)])
+     write_json(out / 'terminal.json', {'status': 'complete', 'completed_utc': now(), 'endpoints': totals,
+         'affinity_memory_and_files_unchanged': True, 'seconds': time.monotonic() - started,
+         'peak_RSS_bytes': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/score.py
++++ score.py
+@@ -1,7 +1,7 @@
+-"""Fixed bounded affine transfer after the two registered coordinate endpoints."""
++"""Fixed bounded affine transfer after four registered affinity/dimension endpoints."""
+ import pickle
+ from threadpoolctl import threadpool_limits
+-from support_common import *
++from scale_common import *
+ from campaign_native_local_cap import score,BUDGETS
+ from campaign_density_score import truth_arrays
+ from local_cap_geometry import paired_bootstrap
+@@ -22,9 +22,11 @@
+         'density2m':truth_arrays(C/'density-2m-v1/source-truth',nested=True)}
+     nearest=np.load(SEARCH/'nearest.u32.npy',mmap_mode='r');similarity=np.load(SEARCH/'cosine.f32.npy',mmap_mode='r')
+     values={};records={};geometry_audits={};fit_witnesses={};metric_witnesses={}
+-    for d in [2,3]:
+-        check();p=paths(d);fit=STUDY/f'fits/{d}d';snapshot=fit/f'i{TARGET[d]:05d}'
++    for affinity_case,d in CASES:
++        key=case_key(affinity_case,d)
++        check();p=paths(d);fit=STUDY/f'fits/{key}';snapshot=fit/f'i{TARGET[d]:05d}'
+         receipt=read(snapshot/'complete.json');binding=read(fit/'contract.json')
++        assert binding['case']==affinity_case
+         assert receipt['binding']==binding and receipt['completed_updates']==TARGET[d]
+         assert binding['worker_sha256']==sha256(CODE/'fit.py')
+         assert binding['contract_sha256']==sha256(STUDY/'contract.json')
+@@ -38,19 +40,19 @@
+         assert state['random_state']==qualified['random_state']==0
+         assert set(state['optimizer'])=={'gains','update'}
+         for a in [state['coordinates'],*state['optimizer'].values()]:
+-            assert a.shape==(4000000,d) and a.dtype==np.float64 and np.isfinite(a).all()
++            assert a.shape==(2000000,d) and a.dtype==np.float64 and np.isfinite(a).all()
+         assert read(fit/'terminal.json')['additional_updates']==TARGET[d]
+-        assert read(fit/'full-restart-qualification.json')['full4M_continuous4_vs2_disk2_arrays_exact']
+-        fit_witnesses[str(d)]={'complete_coordinate_optimizer_state_passed':True,'qualified_parameters_unchanged':True,
++        assert read(fit/'full-restart-qualification.json')['full2M_continuous4_vs2_disk2_arrays_exact']
++        fit_witnesses[key]={'complete_coordinate_optimizer_state_passed':True,'qualified_parameters_unchanged':True,
+             'completed_updates':TARGET[d],'coordinate_sha256':receipt['coordinate_sha256']}
+         del state,qualified
+         base=np.load(p['direct']);native,motion=geometry(d,snapshot);math=math_module(d)
+         maps={};counts={};map_started=time.monotonic()
+         for case in ['translation','affine']:
+-            folder=STUDY/f'maps/{d}d/{case}';folder.mkdir(parents=True,exist_ok=False)
++            folder=STUDY/f'maps/{key}/{case}';folder.mkdir(parents=True,exist_ok=False)
+             maps[case]=np.lib.format.open_memmap(folder/'coordinates.f32.npy',mode='w+',dtype=np.float32,shape=base.shape)
+             counts[case]={'total_clipped':0,'max_total_displacement':0.}
+-        raw_path=STUDY/f'maps/{d}d/affine/pre-totalcap.f32.npy'
++        raw_path=STUDY/f'maps/{key}/affine/pre-totalcap.f32.npy'
+         raw=np.lib.format.open_memmap(raw_path,mode='w+',dtype=np.float32,shape=base.shape)
+         linear_clipped=0
+         for begin in range(0,len(base),8192):
+@@ -69,8 +71,8 @@
+                 counts[case]['max_total_displacement']=max(counts[case]['max_total_displacement'],float(length.max()))
+         raw.flush()
+         for case,point in maps.items():
+-            point.flush();folder=STUDY/f'maps/{d}d/{case}'
+-            write_json(folder/'complete.json',{'status':'complete','dimension':d,'case':case,'completed_updates':TARGET[d],
++            point.flush();folder=STUDY/f'maps/{key}/{case}'
++            write_json(folder/'complete.json',{'status':'complete','dimension':d,'affinity_case':affinity_case,'case':case,'completed_updates':TARGET[d],
+                 'contract_sha256':sha256(STUDY/'contract.json'),'coordinate_sha256':sha256(folder/'coordinates.f32.npy'),
+                 'snapshot_receipt_sha256':sha256(snapshot/'complete.json'),'diagnostics':counts[case],
+                 'linear_clipped_rows':linear_clipped if case=='affine' else None,
+@@ -81,7 +83,7 @@
+         # Independently check the stored intermediate linear-only bound and final composition.
+         check();raw=np.load(raw_path);max_excess=-float('inf');max_slack=0.;translation_error=0.
+         for case in maps:
+-            folder=STUDY/f'maps/{d}d/{case}';checked(folder/'coordinates.f32.npy',read(folder/'complete.json')['coordinate_sha256'])
++            folder=STUDY/f'maps/{key}/{case}';checked(folder/'coordinates.f32.npy',read(folder/'complete.json')['coordinate_sha256'])
+             maps[case]=np.load(folder/'coordinates.f32.npy')
+         for begin in range(0,len(base),8192):
+             check();end=min(begin+8192,len(base));idx=nearest[begin:end];sim=similarity[begin:end].astype(np.float64)
+@@ -106,75 +108,78 @@
+         np.testing.assert_allclose(oracle,raw[ids],atol=2e-6,rtol=1e-7)
+         oracle=scalar_cap(base[ids],oracle)
+         np.testing.assert_allclose(oracle,maps['affine'][ids],atol=2e-6,rtol=1e-7)
+-        geometry_audits[str(d)]={'all_rows_intermediate_bound_and_final_total_bound_passed':True,
++        geometry_audits[key]={'all_rows_intermediate_bound_and_final_total_bound_passed':True,
+             'all_rows_final_cap_composition_bit_identical':True,'max_intermediate_FP32_bound_excess':max_excess,
+             'max_rounding_slack':max_slack,'all_rows_independent_translation_max_error':translation_error,
+             'scalar_witness_indices':ids.tolist(),'scalar_max_absolute_error':float(abs(oracle-maps['affine'][ids]).max())}
+-        values[d]={};records[d]={};metric_witnesses[str(d)]={}
++        values[key]={};records[key]={};metric_witnesses[key]={}
+         for control,folder,coords in [('direct',C/f'native-local-cap-v1/control-{d}d',base),
+             ('incumbent',p['incumbent_scores'],np.load(p['incumbent_map']))]:
+-            values[d][control],records[d][control],metric_witnesses[str(d)][control]=verify_metrics(folder,coords,metadata,truths,check)
++            values[key][control],records[key][control],metric_witnesses[key][control]=verify_metrics(folder,coords,metadata,truths,check)
+         for case in ['translation','affine']:
+-            folder=STUDY/f'scores/{d}d/{case}';folder.mkdir(parents=True,exist_ok=False)
+-            values[d][case],records[d][case]=score(maps[case],folder,
+-                {'coordinate_sha256':sha256(STUDY/f'maps/{d}d/{case}/coordinates.f32.npy'),
+-                 'map_receipt_sha256':sha256(STUDY/f'maps/{d}d/{case}/complete.json')},metadata,truths,check)
+-            write_json(folder/'complete.json',{'status':'complete','coordinate_sha256':sha256(STUDY/f'maps/{d}d/{case}/coordinates.f32.npy'),
++            folder=STUDY/f'scores/{key}/{case}';folder.mkdir(parents=True,exist_ok=False)
++            values[key][case],records[key][case]=score(maps[case],folder,
++                {'coordinate_sha256':sha256(STUDY/f'maps/{key}/{case}/coordinates.f32.npy'),
++                 'map_receipt_sha256':sha256(STUDY/f'maps/{key}/{case}/complete.json')},metadata,truths,check)
++            write_json(folder/'complete.json',{'status':'complete','coordinate_sha256':sha256(STUDY/f'maps/{key}/{case}/coordinates.f32.npy'),
+                 'score_sha256':{panel:sha256(folder/panel/'score.json') for panel in BUDGETS},'final_test_queries_used':False})
+             audited,record,witness=verify_metrics(folder,maps[case],metadata,truths,check)
+-            np.testing.assert_array_equal(audited,values[d][case]);records[d][case]=record
+-            metric_witnesses[str(d)][case]=witness
+-    delta=np.concatenate([values[d]['affine']-values[d][control] for d in [2,3] for control in CONTROLS],axis=1)
+-    assert delta.shape==(5000,54)
++            np.testing.assert_array_equal(audited,values[key][case]);records[key][case]=record
++            metric_witnesses[key][case]=witness
++    keys=[case_key(case,d) for case,d in CASES]
++    delta=np.concatenate([values[key]['affine']-values[key][control] for key in keys for control in CONTROLS],axis=1)
++    family=len(CASES)*len(CONTROLS)*len(METRICS)
++    assert family==plan['family_size']==108 and delta.shape==(5000,family)
+     bootstrap=paired_bootstrap(delta,plan['bootstrap_resamples'],plan['bootstrap_seed'],check)
+-    ci=np.quantile(bootstrap,[.025/54,1-.025/54],axis=0).T
++    ci=np.quantile(bootstrap,[.025/family,1-.025/family],axis=0).T
+     comparisons=[]
+-    for di,d in enumerate([2,3]):
+-        result={'dimension':d,'start_updates':START[d],'target_updates':TARGET[d],'controls':{}}
++    for case_index,(affinity_case,d) in enumerate(CASES):
++        key=case_key(affinity_case,d)
++        result={'case':affinity_case,'key':key,'dimension':d,'start_updates':START[d],'target_updates':TARGET[d],'controls':{}}
+         for k,control in enumerate(CONTROLS):
+-            offset=27*di+9*k;mean=delta[:,offset:offset+9].mean(axis=0);intervals=ci[offset:offset+9]
+-            worst=macro(records[d]['affine'],records[d][control])
++            offset=27*case_index+9*k;mean=delta[:,offset:offset+9].mean(axis=0);intervals=ci[offset:offset+9]
++            worst=macro(records[key]['affine'],records[key][control])
+             keep=min(mean[[1,2,3,5,6,7,8]])>=-.005 and worst>=-.01
+             gain=min(mean[[0,4]])>=(.01 if k==0 else .005) and min(intervals[[0,4],0])>0
+             result['controls'][control]={'difference':mean.tolist(),'family95_intervals':intervals.tolist(),
+                 'minimum_cohort_macro_difference':worst,'retention_passed':bool(keep),'screen_passed':bool(keep and gain)}
+-        result['passes_primary_controls_and_geometry']=all(result['controls'][c]['screen_passed'] for c in ['direct','incumbent'])
++        result['passes_primary_controls_and_geometry']=all(result['controls'][name]['screen_passed'] for name in ['direct','incumbent'])
+         result['translation_comparison_is_diagnostic_only']=True
+         comparisons.append(result)
+     np.save(STUDY/'paired-query-differences.f64.npy',delta);np.save(STUDY/'bootstrap-differences.f64.npy',bootstrap)
+     write_json(STUDY/'summary.json',{'status':'complete','completed_utc':now(),'contract_sha256':sha256(STUDY/'contract.json'),
+-        'metrics':METRICS,'family_size':54,'bootstrap_resamples':plan['bootstrap_resamples'],'bootstrap_seed':plan['bootstrap_seed'],
+-        'means':{str(d):{n:v.mean(axis=0).tolist() for n,v in values[d].items()} for d in [2,3]},
+-        'comparisons':comparisons,'geometry':{str(d):{case:read(STUDY/f'maps/{d}d/{case}/complete.json') for case in ['translation','affine']} for d in [2,3]},
++        'metrics':METRICS,'family_size':family,'bootstrap_resamples':plan['bootstrap_resamples'],'bootstrap_seed':plan['bootstrap_seed'],
++        'means':{key:{name:v.mean(axis=0).tolist() for name,v in values[key].items()} for key in keys},
++        'comparisons':comparisons,'geometry':{key:{rule:read(STUDY/f'maps/{key}/{rule}/complete.json') for rule in ['translation','affine']} for key in keys},
+         'fit':read(STUDY/'fits/terminal.json'),'paired_query_sha256':sha256(STUDY/'paired-query-differences.f64.npy'),
+         'bootstrap_sha256':sha256(STUDY/'bootstrap-differences.f64.npy'),'seconds_before_bootstrap_audit':time.monotonic()-started,
+         'no_automatic_further_extension':True,'final_test_queries_used':False})
+     matrix=np.column_stack([-np.eye(3,dtype=np.int64),np.ones(3,dtype=np.int64)])
+     pieces=[]
+-    for d in [2,3]:
+-        stack=np.stack([values[d][c] for c in CONTROLS]+[values[d]['affine']])
++    for key in keys:
++        stack=np.stack([values[key][control] for control in CONTROLS]+[values[key]['affine']])
+         pieces.append(np.einsum('ck,kqm->qcm',matrix,stack).reshape(5000,27))
+     independent=np.concatenate(pieces,axis=1);np.testing.assert_array_equal(independent,delta)
+     replay=explicit_bootstrap(independent,plan['bootstrap_resamples'],plan['bootstrap_seed'],check)
+     np.testing.assert_allclose(replay,bootstrap,atol=5e-14,rtol=0)
+-    replay_ci=np.quantile(replay,[.025/54,1-.025/54],axis=0).T
++    replay_ci=np.quantile(replay,[.025/family,1-.025/family],axis=0).T
+     np.testing.assert_allclose(replay_ci,ci,atol=5e-14,rtol=0)
+-    for di,d in enumerate([2,3]):
++    for case_index,key in enumerate(keys):
+         flags=[]
+         for k,control in enumerate(CONTROLS):
+-            offset=di*27+k*9;mean=independent[:,offset:offset+9].mean(axis=0);intervals=replay_ci[offset:offset+9]
+-            worst=min(float(np.min(np.asarray(records[d]['affine'][p][kind][field])-records[d][control][p][kind][field]))
+-                for p in BUDGETS for kind in ['cohort_macro','continuity_cohort_macro'] for field in ['field','decade','type'])
++            offset=case_index*27+k*9;mean=independent[:,offset:offset+9].mean(axis=0);intervals=replay_ci[offset:offset+9]
++            worst=min(float(np.min(np.asarray(records[key]['affine'][panel][kind][field])-records[key][control][panel][kind][field]))
++                for panel in BUDGETS for kind in ['cohort_macro','continuity_cohort_macro'] for field in ['field','decade','type'])
+             keep=all(mean[m]>=-.005 for m in [1,2,3,5,6,7,8]) and worst>=-.01
+             gain=all(mean[m]>=(.01 if k==0 else .005) and intervals[m,0]>0 for m in [0,4])
+-            row=comparisons[di]['controls'][control]
++            row=comparisons[case_index]['controls'][control]
+             np.testing.assert_allclose(worst,row['minimum_cohort_macro_difference'],atol=1e-14,rtol=0)
+             assert row['retention_passed']==bool(keep) and row['screen_passed']==bool(keep and gain)
+             flags.append(bool(keep and gain))
+-        assert comparisons[di]['passes_primary_controls_and_geometry']==all(flags[:2])
++        assert comparisons[case_index]['passes_primary_controls_and_geometry']==all(flags[:2])
+     write_json(STUDY/'result-audit.json',{'status':'passed','completed_utc':now(),'summary_sha256':sha256(STUDY/'summary.json'),
+         'fit_states':fit_witnesses,'all_rows_geometry':geometry_audits,'metric_witnesses':metric_witnesses,
+-        'all54_contrasts_and6_control_screens_replayed':True,'bootstrap_max_absolute_difference':float(abs(replay-bootstrap).max()),
++        'all108_contrasts_and12_control_screens_replayed':True,'bootstrap_max_absolute_difference':float(abs(replay-bootstrap).max()),
+         'seconds_total':time.monotonic()-started,'worker_sha256':sha256(Path(__file__)),'final_test_queries_used':False})
+ 
+ if __name__=='__main__':
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/render.py
++++ render.py
+@@ -3,31 +3,32 @@
+ import matplotlib
+ matplotlib.use('Agg')
+ import matplotlib.pyplot as plt
+-from support_common import *
++from scale_common import *
+ 
+ def run():
+     qualify(False);guard(window()['deadline_timestamp'])
+     summary=read(STUDY/'summary.json');audit=read(STUDY/'result-audit.json')
+     assert audit['status']=='passed';checked(STUDY/'summary.json',audit['summary_sha256'])
+     out=STUDY/'figures-v1';out.mkdir(exist_ok=False)
+-    labels=['Direct native300K','2M bounded affine','4M translation + cap5','4M bounded affine']
++    labels=['Direct native300K','Retained p100 affine','New translation + cap5','New bounded affine']
+     colors=['#555555','#347aa5','#17856c','#d98224']
+-    fig,axes=plt.subplots(2,2,figsize=(12,9))
+-    for row,d in enumerate([2,3]):
++    fig,axes=plt.subplots(4,2,figsize=(13,17))
++    for row,(case,d) in enumerate(CASES):
++        key=case_key(case,d)
+         for col,panel in enumerate(['original250k','density2m']):
+             ax=axes[row,col];budgets=[15,30,50,100,250,500,1000,2000] if col==0 else [15,250,2000,16000]
+-            folders=[C/f'native-local-cap-v1/control-{d}d',paths(d)['incumbent_scores'],STUDY/f'scores/{d}d/translation',STUDY/f'scores/{d}d/affine']
++            folders=[C/f'native-local-cap-v1/control-{d}d',paths(d)['incumbent_scores'],STUDY/f'scores/{key}/translation',STUDY/f'scores/{key}/affine']
+             for label,color,folder in zip(labels,colors,folders):
+                 ax.plot(budgets,np.array(read(folder/panel/'score.json')['recall'])*100,marker='o',label=label,color=color)
+             ax.set_xscale('log');ax.set_ylim(0,100);ax.set_xticks(budgets,[f'{b:,}' for b in budgets],rotation=35)
+-            ax.set_title(f'{d}D · '+('250K' if col==0 else '2M')+' references')
++            ax.set_title(f'{case} · {d}D · '+('250K' if col==0 else '2M')+' references')
+             ax.set_xlabel('Map candidates inspected');ax.set_ylabel('Source-neighbor recall (%)');ax.grid(alpha=.2);ax.legend(fontsize=9)
+-    fig.suptitle('Larger anchor support with fixed bounded affine transfer')
+-    fig.text(.5,.015,'2M→4M anchors · Same native base and 50/200 steps · Reused development queries',ha='center',fontsize=10)
++    fig.suptitle('Affinity scale with fixed bounded affine transfer')
++    fig.text(.5,.015,'Same 2M anchors and k300 support · Fixed 50/200 steps · Reused development queries',ha='center',fontsize=10)
+     fig.tight_layout(rect=(0,.04,1,.96))
+     for ext in ['png','svg']:fig.savefig(out/f'recovery.{ext}',dpi=180)
+     plt.close(fig)
+-    fig,axes=plt.subplots(2,2,figsize=(12,7))
++    fig,axes=plt.subplots(4,2,figsize=(13,14))
+     for row,comparison in enumerate(summary['comparisons']):
+         for col,index in enumerate([0,4]):
+             ax=axes[row,col]
+@@ -35,18 +36,18 @@
+                 record=comparison['controls'][control];lo,hi=np.array(record['family95_intervals'][index])*100
+                 ax.plot([lo,hi],[k,k],color=colors[3],lw=2);ax.scatter([record['difference'][index]*100],[k],color=colors[3])
+             ax.axvline(0,color='#777',lw=1);ax.set_yticks(range(3),['vs direct','vs incumbent','vs new translation']);ax.invert_yaxis();ax.grid(axis='x',alpha=.2)
+-            ax.set_title(f"{comparison['dimension']}D · "+('250K' if col==0 else '2M')+' references')
++            ax.set_title(f"{comparison['case']} · {comparison['dimension']}D · "+('250K' if col==0 else '2M')+' references')
+             ax.set_xlabel('B15 change (percentage points)')
+-    fig.suptitle('Simultaneous 54-contrast intervals')
++    fig.suptitle('Simultaneous 108-contrast intervals')
+     fig.tight_layout(rect=(0,0,1,.95))
+     for ext in ['png','svg']:fig.savefig(out/f'tight-contrasts.{ext}',dpi=180)
+     plt.close(fig)
+     with (out/'contrasts.csv').open('w',newline='') as f:
+-        writer=csv.writer(f);writer.writerow(['dimension','control','metric','difference','family95_low','family95_high'])
++        writer=csv.writer(f);writer.writerow(['affinity_case','dimension','control','metric','difference','family95_low','family95_high'])
+         for comparison in summary['comparisons']:
+             for control,record in comparison['controls'].items():
+                 for metric,delta,ci in zip(METRICS,record['difference'],record['family95_intervals']):
+-                    writer.writerow([comparison['dimension'],control,metric,delta,*ci])
++                    writer.writerow([comparison['case'],comparison['dimension'],control,metric,delta,*ci])
+     write_json(out/'plot-data.json',summary)
+     write_json(out/'complete.json',{'status':'complete','completed_utc':now(),'summary_sha256':sha256(STUDY/'summary.json'),
+         'audit_sha256':sha256(STUDY/'result-audit.json'),'files':{p.name:sha256(p) for p in out.iterdir()},
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/run.py
++++ run.py
+@@ -2,7 +2,7 @@
+ import signal
+ import subprocess
+ import traceback
+-from support_common import *
++from scale_common import *
+ 
+ CHILD = None
+ 
+@@ -57,7 +57,38 @@
+     decision = read(STUDY / 'decision.json')
+     checked(STUDY / 'contract.json', decision['contract_sha256'])
+     checked(STUDY / 'preparation.json', decision['preparation_sha256'])
++    checked(STUDY / 'window.json', decision['window_sha256'])
+     assert decision['status'] == 'admit_qualification_then_conditionally_fixed_fit'
++    # The active 4M fit owns the CPU fitting slot. Its scores are independent.
++    launch_path = Path(decision['wait_for_fit_launch_path'])
++    checked(launch_path, decision['wait_for_fit_launch_sha256'])
++    prior = read(launch_path)
++    waited = time.monotonic()
++    while True:
++        guard(window()['deadline_timestamp'], 8)
++        process = Path('/proc', str(prior['pid']), 'stat')
++        try:
++            fields = process.read_text().rsplit(')', 1)[1].split()
++        except FileNotFoundError:
++            break
++        if fields[19] != str(prior['start_ticks']) or fields[0] == 'Z':
++            break
++        write_json(STUDY / 'progress.json', {'status': 'queued_for_cpu_fit_slot', 'utc': now(),
++            'waiting_for_pid': prior['pid'], 'waiting_for_start_ticks': prior['start_ticks'],
++            'dependency_kind': 'CPU resource only; no dependence on 4M scientific result or scoring',
++            'seconds_waiting': time.monotonic() - waited})
++        time.sleep(2)
++    stamp = time.time()
++    hard_end = window()['deadline_timestamp']
++    fit_end = min(stamp + 10800, hard_end - 900)
++    assert fit_end - stamp >= 7200, 'Too little remaining time for measured qualification and fixed family'
++    new_window = {'created_utc': now(), 'fit_deadline_timestamp': fit_end,
++        'deadline_timestamp': hard_end, 'fit_duration_limit_seconds': 10800,
++        'minimum_scoring_reserve_seconds': 900, 'cpu_slot_wait_seconds': time.monotonic() - waited,
++        'previous_fit_pid': prior['pid'], 'previous_fit_start_ticks': prior['start_ticks'],
++        'previous_fit_process_exited': True, 'previous_fit_result_not_used': True}
++    with (STUDY / 'fit-window.json').open('x') as stream:
++        stream.write(json.dumps(new_window, indent=2) + '\n')
+     w = window()
+     records = {}
+     records['fit'] = step('fit.py', C / 'tsne-env/bin/python', 'fit', w['fit_deadline_timestamp'], 64, 16)
+@@ -73,7 +104,7 @@
+ 
+ if __name__ == '__main__':
+     def interrupt(*unused):
+-        raise InterruptedError('Own support4M controller interrupted')
++        raise InterruptedError('Own affinity-scale controller interrupted')
+     signal.signal(signal.SIGTERM, interrupt)
+     signal.signal(signal.SIGINT, interrupt)
+     try:
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/support4m-refinement-code-v1/prepare.py
++++ prepare.py
+@@ -1,7 +1,8 @@
+-"""Register the fixed support comparison before any new coordinate fit or score."""
++"""Freeze the two-affinity, two-dimension family before any new quality scores."""
+ import ast
++import difflib
+ import subprocess
+-from support_common import *
++from scale_common import *
+ 
+ 
+ def run():
+@@ -9,22 +10,30 @@
+     assert not STUDY.exists() and not CODE.exists()
+     receipt = read(AFFINITY / 'complete.json')
+     assert receipt['status'] == read(AFFINITY / 'terminal.json')['status'] == 'complete'
+-    assert read(AFFINITY / 'independent-array-audit.json')['status'] == 'passed'
++    audit = read(AFFINITY / 'independent-array-audit.json')
++    assert audit['status'] == 'passed' and audit['complete_sha256'] == sha256(AFFINITY / 'complete.json')
+     for name in ['launch.json', 'worker-launch.json']:
+-        assert not Path('/proc', str(read(AFFINITY / name)['pid'])).exists()
+-    assert read(PROJECTION / 'independent-array-audit.json')['status'] == 'passed'
++        launch = read(AFFINITY / name)
++        proc = Path('/proc', str(launch['pid']), 'stat')
++        assert not proc.exists() or proc.read_text().rsplit(')', 1)[1].split()[19] != str(launch['start_ticks'])
+     assert shutil.disk_usage(C).free > 153 * 2**30
+-    needed = [AFFINITY / n for n in ['complete.json', 'terminal.json', 'independent-array-audit.json',
+-        'data.f64.npy', 'indices.i64.npy', 'indptr.i64.npy']]
+-    for name in ['data.f64.npy', 'indices.i64.npy', 'indptr.i64.npy']:
+-        checked(AFFINITY / name, receipt['files'][name])
+-    needed += [PROJECTION / n for n in ['contract.json', 'complete.json', 'independent-array-audit.json']]
+-    needed += [C / 'support4m-graph-v1' / n for n in ['preparation-complete.json', 'independent-array-audit.json', 'anchor_store_rows.u32.npy']]
++    needed = [AFFINITY / n for n in ['contract.json', 'complete.json', 'terminal.json', 'independent-array-audit.json']]
++    for case in SCALES:
++        for name in ['data.f64.npy', 'indices.i32.npy', 'indptr.i32.npy']:
++            path = AFFINITY / case / name
++            checked(path, receipt['files'][f'{case}/{name}'])
++            needed.append(path)
++    audit_code = C / 'affinity-scale-array-audit-code-v1'
++    checked(audit_code / 'audit_affinities.py', audit['worker_sha256'])
++    needed += [audit_code / 'manifest.json', audit_code / 'audit_affinities.py']
+     needed += [SEARCH / n for n in ['nearest.u32.npy', 'cosine.f32.npy', 'complete.json']]
+     for name in ['nearest.u32.npy', 'cosine.f32.npy']:
+         checked(SEARCH / name, read(SEARCH / 'complete.json')['files'][name])
+     needed += [ROOT / 'validation/query-metadata.json', ROOT / 'qualified-selection/complete.json',
+-        C / 'density-2m-v1/contract.json', C / 'support4m-affinity-v1/contract.json']
++        C / 'density-2m-v1/contract.json', C / 'multiscale-prior-evidence-review-v1.json',
++        C / 'affinity-scale-preflight-v2/complete.json',
++        ROOT / 'training/uniform-2000000/graph/store_rows.u32.npy',
++        C / 'large-tsne-2m-v1/graph/complete.json']
+     for d in [2, 3]:
+         p = paths(d)
+         assert read(p['leader'] / 'result-audit.json')['status'] == 'passed'
+@@ -43,67 +52,75 @@
+     for path in needed:
+         guard(rss_gib=8)
+         inputs[str(path)] = sha256(path)
+-    ids = np.load(C / 'support4m-graph-v1/anchor_store_rows.u32.npy')
++    ids = np.load(ROOT / 'training/uniform-2000000/graph/store_rows.u32.npy')
++    assert inputs[str(ROOT / 'training/uniform-2000000/graph/store_rows.u32.npy')] == '422e914d6c36a79dab82a3e608ca32813148f7aea0a9693688d14aaaafcfdf2a'
+     refs = np.load(C / 'density-2m-v1/reference_store_rows.u32.npy')
+     queries = np.load(C / 'density-2m-v1/query_store_rows.u32.npy')
+     np.testing.assert_array_equal(queries, np.arange(250000, 255000))
+-    assert ids.shape == (4000000,) and np.all(ids >= 260000)
++    assert ids.shape == (2000000,) and np.all(ids >= 260000)
+     assert np.intersect1d(ids, np.r_[refs, queries]).size == 0
+-    for path in Path(__file__).parent.glob('*.py'):
++    source = Path(__file__).parent
++    for path in source.glob('*.py'):
+         ast.parse(path.read_text())
++    for directory in DEPENDENCIES + [MATH_PATHS[2].parent, MATH_PATHS[3].parent]:
++        for name, digest in read(directory / 'manifest.json').items():
++            checked(directory / name, digest)
++    # Check four-case contrast ordering with a separate matrix formulation.
++    rng = np.random.default_rng(2026101812)
++    fixture = rng.normal(size=(len(CASES), 4, 11, len(METRICS)))
++    direct = np.concatenate([fixture[j, 3] - fixture[j, k] for j in range(4) for k in range(3)], axis=1)
++    matrix = np.column_stack([-np.eye(3), np.ones(3)])
++    independent = np.concatenate([np.einsum('ck,kqm->qcm', matrix, row).reshape(11, 27) for row in fixture], axis=1)
++    np.testing.assert_array_equal(direct, independent)
++    assert direct.shape == (11, 108)
++    env = dict(os.environ, CUDA_VISIBLE_DEVICES='', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4', MKL_NUM_THREADS='4', PYTHONDONTWRITEBYTECODE='1')
++    imports = subprocess.run([str(C / 'tsne-env/bin/python'), '-c',
++        "import scale_common, fit, score, render, run; from pathlib import Path; assert all(Path(m.__file__).parent.resolve()==Path.cwd() for m in [scale_common,fit,score,render,run])"],
++        cwd=source, env=env, capture_output=True, text=True, timeout=60)
++    assert imports.returncode == 0, imports.stderr
++    # Record source lineage before copying the complete immutable worker set.
++    parent = C / 'support4m-refinement-code-v1'
++    pairs = [('support_common.py', 'scale_common.py'), *[(n, n) for n in ['fit.py', 'score.py', 'render.py', 'run.py', 'prepare.py']]]
++    write_json(source / 'parent-source-provenance.json', {str(parent / old): sha256(parent / old) for old, new in pairs})
++    patch = ''.join(''.join(difflib.unified_diff((parent / old).read_text().splitlines(True), (source / new).read_text().splitlines(True), fromfile=str(parent / old), tofile=new)) for old, new in pairs)
++    (source / 'source-adaptation.patch').write_text(patch)
+     STUDY.mkdir()
+     CODE.mkdir()
+-    for path in Path(__file__).parent.iterdir():
++    for path in source.iterdir():
+         if path.is_file() and path.suffix in ['.py', '.json', '.patch']:
+             shutil.copy2(path, CODE / path.name)
+     write_json(CODE / 'manifest.json', {p.name: sha256(p) for p in sorted(CODE.iterdir()) if p.is_file()})
+     plan = {'status': 'registered', 'registered_utc': now(),
+-        'hypothesis': 'More nested training anchors may improve unseen bounded-affine displacement transfer while preserving the original native layout.',
+-        'training_anchors': 4000000, 'dimensions': [2, 3], 'start_updates': START, 'target_updates': TARGET,
+-        'initialization': 'Same2M300K native models,exact old2M prefix,4M centered,unchanged2M isotropic scales,no jitter.',
+-        'affinity_nnz': receipt['nnz'], 'affinity': 'Shared immutable4M p100 k300 normalized jointP;FP64 values and int64 indices.',
+-        'optimization': 'Fresh16thread FFT2D/BH3D,theta.5,dof1,momentum.8,autoLR=N,normalexaggeration1,noearly,maxstep5;fixed50/200updates.',
+-        'qualification': 'Full4M continuous4 versus2+disk2 in each dimension;exact coordinates,gains,updates,parameters;KL tolerance1e-10;canary updates discarded.',
+-        'timing_rule': 'Sum of measured four-step costs scaled to fixed targets,each with50percent and120seconds margin,must fit the remaining fit window.',
++        'hypothesis': 'Narrower or averaged attraction probabilities may improve unseen local recovery from short native-initialized refinement without losing broader recovery.',
++        'training_anchors': 2000000, 'cases': [case_key(case, d) for case, d in CASES],
++        'dimensions': [2, 3], 'start_updates': START, 'target_updates': TARGET,
++        'initialization': 'Exact immutable original2M centered native300K coordinates and existing isotropic scales; fresh optimizer; no jitter.',
++        'affinity_nnz': {case: receipt['matrices'][case]['nnz'] for case in SCALES},
++        'affinity': 'p30 and normalized(P30+P100), each single-scale P normalized separately, common original2M k300 candidate neighbors; FP64 values/int32 indices; no change to raw Gaussian solver.',
++        'p30_realized_perplexity_outside1percent_rows': receipt['p30_rows_outside1percent'],
++        'preflight_support_truncation_caveat': 'p30 k300 differs measurably from default k90; both terms use k300 here. Matrices match official Multiscale on fixed small fixture.',
++        'optimization': 'Fresh16thread FFT2D/BH3D,theta.5,dof1,momentum.8,autoLR=N,normalexaggeration1,noearly,maxstep5;fixed50/200updates. Constructor perplexity100 is ignored because precomputed affinities are supplied.',
++        'qualification': 'Each case full2M continuous4 versus2+disk2; exact coordinates,gains,updates,parameters; KL tolerance1e-10; all qualification updates discarded.',
++        'timing_rule': 'Four measured four-step costs scaled to fixed endpoints,each with50percent and120seconds margin,must fit remaining3hour fit window. Queue may wait only for the actual4M fit worker exit,not its scoring.',
+         'transfer': 'Same source30neighbors,cosine softmax/.05,ridge.1 local affine,linear bound2sigma,finaltotalcap5;weighted translation+cap5 diagnostic.',
+         'controls': CONTROLS, 'primary_controls': ['direct', 'incumbent'],
+         'translation_is_diagnostic_only': True, 'metrics': METRICS,
+-        'family_size': 54, 'bootstrap_resamples': 100000, 'bootstrap_seed': 2026101809,
+-        'screen': 'Both B15 gains>=.01 overdirect and>=.005 overretained2Maffine,positive54family95lower;each othermetric>=-.005,each cohortmacro>=-.01,totalmovement<=5.Translation contrast diagnostic only.',
+-        'interpretation': 'Nested support changes graph density and auto learning rate withN;this is a practical larger-support recipe test,not a pure sample-density causal estimate.Reused development queries,one initialization.',
++        'family_size': 108, 'bootstrap_resamples': 100000, 'bootstrap_seed': 2026101812,
++        'screen': 'Both B15 gains>=.01 overdirect and>=.005 overretainedp100affine,positive108family95lower;each othermetric>=-.005,each cohortmacro>=-.01,totalmovement<=5.Translation contrast diagnostic only.',
++        'interpretation': 'Exploratory follow-up on reused development queries and one native initialization; family-adjusted intervals do not undo campaign-wide selection. Earlier291556-anchor multiscale PCA run had mixed results. This tests a different fixed regime,not a paper reproduction or the first multiscale experiment.',
+         'no_automatic_further_extension': True, 'final_test_queries_used': False,
+         'host_RSS_limit_gib': 64, 'minimum_available_host_gib': 16, 'minimum_free_disk_gib': 150,
+-        'additional_storage_plan_gib': 0, 'covered_by_support4m_reservation_gib': 75,
++        'additional_storage_plan_gib': 0, 'covered_by_affinity_scale_reservation_gib': 40,
+         'dependencies': {str(p): sha256(p / 'manifest.json') for p in DEPENDENCIES + [MATH_PATHS[2].parent, MATH_PATHS[3].parent]},
+         'input_sha256': inputs}
+     write_json(STUDY / 'contract.json', plan)
+     write_json(STUDY / 'execution.json', {'contract_sha256': sha256(STUDY / 'contract.json'), 'manifest_sha256': sha256(CODE / 'manifest.json')})
+-    # Source-neighbor geometry changed, so exercise zero motion and scalar arithmetic before fitting.
+-    nearest = np.load(SEARCH / 'nearest.u32.npy', mmap_mode='r')
+-    cosine = np.load(SEARCH / 'cosine.f32.npy', mmap_mode='r')
+-    witnesses = [0, 271, 249999, 250000, 999999, 1999999, 2000000, 2000271, 2004999]
+-    checks = {}
+-    for d in [2, 3]:
+-        native = np.asarray(np.load(paths(d)['native']), dtype=np.float64)
+-        direct = np.load(paths(d)['direct'])[witnesses]
+-        module = math_module(d)
+-        zeros = np.zeros_like(native)
+-        output, _ = module.affine_displacement(direct, native, zeros, nearest[witnesses], cosine[witnesses], .1)
+-        np.testing.assert_array_equal(output.view(np.uint32), direct.view(np.uint32))
+-        moves = np.sin(native) * .03
+-        output, _ = module.affine_displacement(direct, native, moves, nearest[witnesses], cosine[witnesses], .1)
+-        scalar = module.scalar_lstsq(direct, native, moves, nearest[witnesses], cosine[witnesses], .1)
+-        np.testing.assert_allclose(output, scalar, atol=2e-6, rtol=1e-7)
+-        checks[str(d)] = {'zero_motion_exact': True, 'scalar_max_absolute_error': float(abs(output - scalar).max())}
+-        del native, zeros, moves
+-    env = dict(os.environ, CUDA_VISIBLE_DEVICES='', OMP_NUM_THREADS='16', OPENBLAS_NUM_THREADS='4', MKL_NUM_THREADS='4', PYTHONDONTWRITEBYTECODE='1')
+-    imports = subprocess.run([str(C / 'tsne-env/bin/python'), '-c', 'import support_common, fit, score, render, run'],
+-        cwd=CODE, env=env, capture_output=True, text=True, timeout=60)
+-    assert imports.returncode == 0, imports.stderr
+     write_json(STUDY / 'preparation.json', {'status': 'passed', 'completed_utc': now(),
+-        'contract_sha256': sha256(STUDY / 'contract.json'), 'source_geometry_witnesses': witnesses,
+-        'zero_motion_and_scalar_checks': checks, 'immutable_dependencies_and_inputs_bound': True,
+-        'evaluation_roles_disjoint': True, 'imports_passed': True, 'full4M_restart_and_timing_pending': True,
++        'contract_sha256': sha256(STUDY / 'contract.json'), 'independent_affinity_audit_sha256': sha256(AFFINITY / 'independent-array-audit.json'),
++        'immutable_dependencies_and_inputs_bound': True, 'evaluation_roles_disjoint': True,
++        'all108_contrast_ordering_fixture_passed': True, 'imports_passed': True,
++        'unchanged_geometry_uses_prior_qualified_math': True,
++        'full2M_new_affinity_restart_and_timing_pending': True,
+         'coordinate_fit_admitted': False, 'final_test_queries_used': False})
+     print(read(STUDY / 'execution.json'))
+ 

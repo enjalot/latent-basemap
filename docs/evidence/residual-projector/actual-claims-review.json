@@ -1,0 +1,83 @@
+{
+  "PASS": true,
+  "status": "INDEPENDENT_ACTUAL_JSON_CLOSURE_PASS",
+  "executor_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-bounded-residual-projector-qualification-v3/freeze.json",
+    "sha256": "8191d34a6d3f9c411e8814bd3b2d5b41595d089d1499eed025f2bbf8c258fe6b"
+  },
+  "integration_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-bounded-residual-projector-integration-v1/freeze.json",
+    "sha256": "c6b2d064d9e221244ae1f5a4f1294fc9bc0e424fb76d1be033c2aeefb0d98cb8"
+  },
+  "result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/result.json",
+    "sha256": "414d8b6c204da7ef169d91456c7587e52c6e26706bf5e8c2d069e2b7fb4a869d"
+  },
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/terminal.json",
+    "sha256": "b3015cdf325a040cc34a670ebc28519ffea5b2a7c04a093926662579b3b61742"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/clock.json",
+    "sha256": "257d452437eda5e686ea0f867873c96454da1a266b1c4564a980215fa1942d12"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-projector-qualification-release-v3/grant.json",
+    "sha256": "20d74ce91a60b1ee00722acc41afb388db32da6291f03c555d5332afbef949a1"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-projector-qualification-root-observation-v3.json",
+    "sha256": "c53b32fcce223d27b710139d54cdff0639a49474ce88d28ff3ebe97c19bd545a"
+  },
+  "external_tool": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-projector-qualification-external-tool-v3.json",
+    "sha256": "5c66e95da04dddcd4768366eaf292f3a9e14e31c62144f4804c6a9d8889b5477"
+  },
+  "canonical_identity": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-projector-canonical-integration-identity-v1.json",
+    "sha256": "e433d081937c1647db69e6ea7c4d7c260147884b3ed6edfce4ce7fcff3b2d824"
+  },
+  "repeat_receipts": [
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/repeat-0.json",
+      "sha256": "d10691cad9a8cd8c72c18a82fd798c04e09dcb26b1de0c53bd6beeabad0833b6"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/repeat-1.json",
+      "sha256": "3cd62f282599d1d47ce105635f17fee30d9132186d93d95a55806d4a3e1b2da3"
+    }
+  ],
+  "runtime_context": {
+    "numpy": "2.4.4",
+    "torch": "2.11.0+cu128",
+    "scipy": "1.17.1",
+    "torch_threads": 4,
+    "interop_threads": 1,
+    "BLAS_threads": 1,
+    "device": "cpu",
+    "autocast": false,
+    "matmul_precision": "highest",
+    "padding": 256
+  },
+  "widths": [
+    96,
+    192
+  ],
+  "sizes": [
+    0,
+    1,
+    17,
+    64,
+    255,
+    256,
+    257,
+    4096
+  ],
+  "exact_repeated_certificates": true,
+  "wall_seconds": 2.7925333976745605,
+  "peak_tree_RSS_bytes": 741875712,
+  "new_unique_bytes": 56591,
+  "quality_claim": false,
+  "scope": "JSON-only independent closure of root-executed two-process CPU256 qualification and exact canonical code identity. Raw/model arrays not read; original-function CPU oracle and byte comparisons remain producer-certified. No GPU-coordinate equivalence, retrieval-quality, default-promotion or new numerical execution claim.",
+  "checked_at_epoch": 1791315724.7521298
+}

@@ -1,0 +1,75 @@
+{
+  "PASS": true,
+  "status": "INDEPENDENT_FINAL_ANN_ADMISSION_FAILURE_RESOURCE_CLOSURE_NOT_SCIENTIFIC_ACCEPTANCE",
+  "epoch": 1791357344.500129,
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-admission-failure-root-observation-v1.json",
+    "sha256": "992a97f6080bbc593f3596f8b34e399ca913e5b9d8537bcc0d671438b916900b"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-completion-recovery-v1/freeze.json",
+    "sha256": "89562f7f106398fd4e18cc31a8a5be7a9490d0c2b7b741847ad2426df07e9d9a"
+  },
+  "producer_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-completion-recovery-v1/plan.json",
+    "sha256": "45f1788f154ebecf24e20af844f743056005197ccf0dc8f5763b672460d5dd89"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-full-source-grant-v1.json",
+    "sha256": "1cd6e9c182cdf82e0ff2aac43137e5eb1ece1555af052e9f1299072ce0b4bff9"
+  },
+  "original_program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/program-clock.json",
+    "sha256": "144f5f99d26f7ac02f60befb54faec6ab8a3dc62615cab1896612fa4cbdcda9d"
+  },
+  "engineering_recovery": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-amendment-v1.json",
+    "sha256": "7069e4d780b930fa3d6d3e137c96a3a43ac52156d26835ef01ab5e785881272b"
+  },
+  "empty_third_root": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-completion-recovery-v1",
+  "third_retained_bytes": 0,
+  "prior_roots_inventory_files": 42,
+  "prior_roots_retained_bytes": 495404,
+  "prior_metadata_log_hashes_unchanged": true,
+  "prior_PIDs_absent": [
+    1859683,
+    1859741,
+    1860555,
+    1860603,
+    1861686,
+    1861910,
+    1861911,
+    1862273,
+    1862277,
+    1862278,
+    1863080,
+    1863156,
+    1863157,
+    1863583,
+    1863587,
+    1863588,
+    1865424,
+    1865470,
+    1882413,
+    1932347,
+    1932396,
+    1951628
+  ],
+  "simultaneous_exclusive_locks_acquired_released": [
+    "/data/latent-basemap/.gpu_lease",
+    "/data/latent-basemap/sandbox/.gpu.lock",
+    "/data2/latent-basemap-research/embedding-lens-20261005/.cpu-evaluation.lock",
+    "/data2/latent-basemap-research/embedding-lens-20261005/.cpu-gpu-feeder.lock"
+  ],
+  "GPU_compute_PIDs": [],
+  "failure_classification": "ORIGINAL_SOURCE_ADMISSION_CUTOFF_MISSED",
+  "scientific_result_accepted": false,
+  "no_further_ANN_recovery": true,
+  "limitations": [
+    "Actual failing admission epoch and controller PID were not retained; no historical controller PID/peak/exit status invented.",
+    "Actual CLI1/chunk and failed line are root-tool observation; frozen controller calls admission before GPU lease, scientific load and any child launch. Common creates empty root before cutoff but phase clock only afterward.",
+    "Operational resource closure rests on empty root, unchanged prior inventories, observed prior PID absence, all four simultaneously available locks and GPU-empty sample.",
+    "No phase result, full index acceptance, retrieval quality or ANN latency accepted."
+  ],
+  "scope": "Read-only metadata/log hash, stat/inode/PID checks and temporary advisory-lock/GPU-process observation only; no scientific payloads or execution."
+}

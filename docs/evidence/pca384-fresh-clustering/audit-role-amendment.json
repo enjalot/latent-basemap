@@ -1,0 +1,134 @@
+{
+  "PASS": true,
+  "engineering_recovery": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-engineering-recovery-amendment-v1.json",
+    "sha256": "70b36c4fcb3dd87ac1efc8be8b80c965e4a0e8580511eccd75ee55a64f530cb9"
+  },
+  "failed_audit_inventory": [
+    {
+      "bytes": 4371,
+      "device": 66309,
+      "inode": 168188496,
+      "relative_path": "clock.json",
+      "sha256": "8579b825155eede7692a1715ad31821d707bb44bf5c481fd08d7ede1ff709608"
+    },
+    {
+      "bytes": 42737,
+      "device": 66309,
+      "inode": 168188498,
+      "relative_path": "inputs.json",
+      "sha256": "c2756ca4606eb82bdd22d8eeeded4b34399191665cba41cf1879c6675314557d"
+    },
+    {
+      "bytes": 5607,
+      "device": 66309,
+      "inode": 168188502,
+      "relative_path": "supervisor/terminal.json",
+      "sha256": "c3e1afd81d87f9b3c9f8c91afc14b5527d5469378dd0ab87d47e8e3b04bf05c4"
+    },
+    {
+      "bytes": 2642,
+      "device": 66309,
+      "inode": 168188500,
+      "relative_path": "worker/terminal.json",
+      "sha256": "6fd5d73058abf219cb731224249e4e4bacc00d9af421ac15ce8330d9b30e872e"
+    },
+    {
+      "bytes": 992,
+      "device": 66309,
+      "inode": 168188497,
+      "relative_path": "worker.log",
+      "sha256": "dc6ab6920365a5de75dc37d5057ea93af35528ed86b2620daa548f4288206a98"
+    }
+  ],
+  "failed_audit_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-audit-failure-root-observation-v1.json",
+    "sha256": "c651976c11f5cfc431d2b1e585927de8d7dccd579a458ad34a6ad1a2cc9b117f"
+  },
+  "failed_audit_wall_seconds": 7.072653770446777,
+  "no_automatic_retry": true,
+  "no_clock_renewal": true,
+  "no_execution_authorized_by_this_record": true,
+  "old_audit_bytes": 56349,
+  "old_audit_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/clock.json",
+    "sha256": "8579b825155eede7692a1715ad31821d707bb44bf5c481fd08d7ede1ff709608"
+  },
+  "old_audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-saved-audit-v2-completion/freeze.json",
+    "sha256": "1767a51b5021f65b939a9e8d76ee2b81050d2e82be507ef66e8590b813c4ef77"
+  },
+  "old_audit_grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-audit-grant-v1.json",
+    "sha256": "5983c4df27e5e4deb7ae962b5825ccf43d470a03c41bad0233e813406dc8324b"
+  },
+  "old_audit_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-fresh512-clustering-saved-audit-v2-completion/plan.json",
+    "sha256": "5ee608293bf8a55d8b9a5a8f5ffed140471e1039f1bc1d2b0f93afa1b38693b7"
+  },
+  "old_audit_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/supervisor/terminal.json",
+    "sha256": "c3e1afd81d87f9b3c9f8c91afc14b5527d5469378dd0ab87d47e8e3b04bf05c4"
+  },
+  "old_audit_worker_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/worker/terminal.json",
+    "sha256": "6fd5d73058abf219cb731224249e4e4bacc00d9af421ac15ce8330d9b30e872e"
+  },
+  "original_failure_not_erased": true,
+  "original_program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-program-clock-v1.json",
+    "sha256": "a19ba529504773b9b644ca43cabd9cf3f3c1541e9da3e608ca4780aede2c30bf"
+  },
+  "original_recovery_preparation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-recovery-preparation-v1.json",
+    "sha256": "48fad33d912fa8d0d3395af11c3c64fd8cd89a5b1153f84ead3136ffa5387f64"
+  },
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-prospective-protocol-v1.json",
+    "sha256": "530e8de98adb424676440d340746a5cd2ef397cf941d87f29d1568cab1e8576f"
+  },
+  "role_route": {
+    "chain": [
+      {
+        "device": 64513,
+        "inode": 25565261,
+        "mode": 41471,
+        "path": "/data/latent-basemap/substrates/card073-finishing/train-ids.npy",
+        "size": 60,
+        "target": "/data/latent-basemap/substrates/card023-scale2m/draw_ids.npy"
+      },
+      {
+        "device": 64513,
+        "inode": 25562050,
+        "mode": 41471,
+        "path": "/data/latent-basemap/substrates/card023-scale2m/draw_ids.npy",
+        "size": 60,
+        "target": "/data/latent-basemap/substrates/card018-scale2m/draw_ids.npy"
+      }
+    ],
+    "declared_path": "/data/latent-basemap/substrates/card073-finishing/train-ids.npy",
+    "expected_sha256": "f067f3a844c389c81cb37e44aa30080c565c82acce80850dfc4964bb8ba4eb3a",
+    "resolved_bytes": 16000128,
+    "resolved_device": 64513,
+    "resolved_inode": 25561766,
+    "resolved_path": "/data/latent-basemap/substrates/card018-scale2m/draw_ids.npy"
+  },
+  "root_decision_epoch": 1791372245.394134,
+  "scientific_results_not_peeked": true,
+  "status": "ROOT_AUDIT_ONLY_HISTORICAL_ROLE_ROUTE_RECOVERY",
+  "successor_output_bytes": 1254371,
+  "successor_output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-fresh512-clustering-v2-completion/audit/recovery-v3",
+  "successor_wall_seconds": 592,
+  "superseded_operational_clauses": [
+    "Permit one additional manually reviewed independent-audit-only successor after verified historical symlink adapter mismatch; no producer retry and no automatic retry.",
+    "600-second cumulative independent-audit cap deducts ceil(7.072653770446777)=8seconds, leaving592; shared1.25MiB audit cap deducts all retained failed audit bytes.",
+    "Original producer recovery preparation remains immutable. A separate root audit-only preparation binds current auditor plan, freeze and independent review before grant."
+  ],
+  "unchanged_scientific_contract": [
+    "Same fixed512 selected queries; no redraw, re-selection, producer re-score, refit, threshold or model change.",
+    "Same original independent role union, source-top30 full boundary, assignment, 10000 bootstrap math.",
+    "All original output artifacts immutable; old failures retained.",
+    "Same original whole deadline1791373117.9209902; all failures, repair and waiting time charged.",
+    "Only exact declared historical role route and both symlink/target identities allowed; arbitrary symlinks remain rejected; declared SHA unchanged, checked by actual auditor."
+  ]
+}

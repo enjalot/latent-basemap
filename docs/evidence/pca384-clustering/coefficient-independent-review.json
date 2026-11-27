@@ -1,0 +1,51 @@
+{
+  "PASS": true,
+  "PIDs_absent": [
+    2112466,
+    2112467
+  ],
+  "all_known_PIDs_currently_absent": true,
+  "all_reported_fixed_geometry_gates_within_prospective_bounds": true,
+  "clustering_quality_accepted": false,
+  "file_count": 5,
+  "findings": [],
+  "geometry_only": true,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-grant-v1.json",
+    "sha256": "8455d33378b0d818287769d3b653cc7e2a5dd49e57017cdbe73d6cb6652d9cc8"
+  },
+  "parent_program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/program-clock.json",
+    "sha256": "b7641fd6fd79a7e011cdbf66c1d55f0290c7dd158e684b8ff5796396410be163"
+  },
+  "phase_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/clock.json",
+    "sha256": "bf0e368dd405aead9ce33d1beb47837425c2860e507693132aeb0b372d8edce0"
+  },
+  "preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-coefficient-only-independent-review-v1/review.json",
+    "sha256": "0ab44beee6171f7e6275c09a76559197374f86cd7871ec0dcd8b6d9defbfece6"
+  },
+  "projection_context_accepted": false,
+  "retained_unique_bytes": 25015,
+  "retrieval_result_accepted": false,
+  "review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/worker/review.json",
+    "sha256": "63c1dc2889fa8fb3817e806cca1ae37c88767ac5b548c4b8a36cb69ac32c733c"
+  },
+  "root_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-root-acceptance-v1.json",
+    "sha256": "8af380c002d7d82ea2bb4ae4448ada8f6e846636429fb51865dc5f5bdbd0de8a"
+  },
+  "scope": "JSON hash/binding and current file stat/PID closure only. Reviewer did not read/hash model, oldweights, teacherfits or covariance. Numerical acceptance derives from independently frozen actual audit plus root CLI0 observation; reported scalar gates checked against fixed bounds. Auxiliary reacquisition is root-attested, not duplicated.",
+  "status": "INDEPENDENT_METADATA_CLOSURE_OF_ACTUAL_COEFFICIENT_ONLY_ACCEPTANCE",
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/supervisor/terminal.json",
+    "sha256": "23f3f1d6a098cef4e726cec738e50b81a77775b6ab3d41b2da6848ce0ba60cac"
+  },
+  "wall_seconds": 22.019896507263184,
+  "worker_terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-coefficient-only-audit-v1/worker/terminal.json",
+    "sha256": "e3e12844d9a7989ee1b3ab61bc48161025b75db1400befd9b17c142401905599"
+  }
+}

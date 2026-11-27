@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token maps of two static embedding models</title>
+<style>
+:root{--surface:#fcfcfb;--page:#f9f9f7;--ink:#0b0b0b;--ink2:#52514e;--line:#e3e2dd;--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--hot:#0b0b0b}
+@media (prefers-color-scheme:dark){:root{--surface:#1a1a19;--page:#0d0d0d;--ink:#f0efec;--ink2:#c3c2b7;--line:#383835;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--hot:#f0efec}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px}h1{font-size:20px;margin:0 0 4px}p{color:var(--ink2);margin:0 0 12px;max-width:78ch}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 10px}
+select,input,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+label{color:var(--ink2)}.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+canvas{display:block;width:100%;height:72vh;min-height:420px;cursor:crosshair;touch-action:none}
+#legend{display:flex;flex-wrap:wrap;gap:6px 14px}#legend button{border:0;background:none;padding:2px 0;display:flex;align-items:center;gap:6px;cursor:pointer}
+#legend button.off{opacity:.35}#legend i{width:10px;height:10px;border-radius:50%;display:inline-block}#legend span{color:var(--ink2)}
+#tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:280px;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}
+#tip b{font-size:15px}#tip div{color:var(--ink2)}#note{color:var(--ink2);min-height:1.4em}
+table{border-collapse:collapse;margin-top:6px}td,th{padding:3px 12px 3px 0;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--ink2);font-weight:500}
+</style></head><body><main>
+<h1>Token maps of two static embedding models</h1>
+<p>Each point is one vocabulary token of the model, placed by a 3D or 2D UMAP of its 256-dimensional vector (cosine, 15 neighbors). A text's embedding in these models is the average of its tokens' vectors, so this table is the whole model. In 3D, drag to rotate and shift-drag to pan; in 2D, drag to pan. Scroll to zoom, hover for a token and its nearest tokens in the full 256 dimensions.</p>
+<div class="row">
+ <label>Model <select id="model"></select></label>
+ <label>View <select id="dim"><option value="3">3D</option><option value="2">2D</option></select></label>
+ <label>Color <select id="color"><option value="cls">token class</option><option value="norm">vector length (token weight)</option></select></label>
+ <label>Find <input id="find" placeholder="token, e.g. river" size="16"></label>
+ <button id="reset">Reset view</button><span id="note"></span>
+</div>
+<div class="row" id="legend"></div>
+<div class="card"><canvas id="c"></canvas><div id="tip"></div></div>
+<div id="tablewrap"></div>
+</main>
+<script>
+const CL=['word','word piece','number','symbol or other'],css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const RAMP=['#86b6ef','#5598e7','#2a78d6','#1c5cab','#0d366b'],RAMPD=['#184f95','#256abf','#3987e5','#6da7ec','#b7d3f6'];
+let rot={a:.6,b:.35},is3=()=>document.getElementById('dim').value==='3';let D,M,view={k:1,x:0,y:0},off=new Set(),hot=-1,found=[],cv=document.getElementById('c'),g=cv.getContext('2d'),tip=document.getElementById('tip');
+const dark=()=>matchMedia('(prefers-color-scheme:dark)').matches;
+function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;g.setTransform(d,0,0,d,0,0);draw()}
+function P(i){const r=cv.getBoundingClientRect(),s=Math.min(r.width,r.height)-40;if(is3()){const ca=Math.cos(rot.a),sa=Math.sin(rot.a),cb=Math.cos(rot.b),sb=Math.sin(rot.b),x=M.x3[i],y=M.y3[i],z=M.z3[i],x1=x*ca+z*sa,z1=-x*sa+z*ca,y1=y*cb-z1*sb,z2=y*sb+z1*cb,f=2.2/(2.2-z2);return[x1*f*s*view.k+r.width/2+view.x,-y1*f*s*view.k+r.height/2+view.y,z2]}return[(M.x[i]-.5)*s*view.k+r.width/2+view.x,(.5-M.y[i])*s*view.k+r.height/2+view.y]}
+function col(i){if(document.getElementById('color').value==='cls')return css('--s'+(M.ci[i]+1));const q=M.q[i];return(dark()?RAMPD:RAMP)[q]}
+function draw(){const r=cv.getBoundingClientRect();g.clearRect(0,0,r.width,r.height);const rad=Math.max(1.1,Math.min(4,1.1*Math.sqrt(view.k)));g.globalAlpha=view.k<3?.55:.85;
+ for(let i=0;i<M.n;i++){if(off.has(M.ci[i]))continue;const[x,y,z]=P(i);if(x<-5||y<-5||x>r.width+5||y>r.height+5)continue;g.fillStyle=col(i);if(z!==undefined)g.globalAlpha=.3+.6*(z+.6)/1.2;g.beginPath();g.arc(x,y,z===undefined?rad:rad*(.75+.6*(z+.6)/1.2),0,7);g.fill()}
+ g.globalAlpha=1;g.font='12px system-ui';g.textBaseline='middle';
+ const mark=(i,l)=>{const[x,y]=P(i);g.strokeStyle=css('--surface');g.lineWidth=2;g.fillStyle=css('--hot');g.beginPath();g.arc(x,y,5,0,7);g.fill();g.stroke();if(l){g.lineWidth=3;g.strokeText(M.tokens[i],x+8,y);g.fillStyle=css('--ink');g.fillText(M.tokens[i],x+8,y)}};
+ found.forEach(i=>mark(i,true));if(hot>=0){M.nb[hot].forEach(j=>mark(j,view.k>=2));mark(hot,true)}}
+function nearest(mx,my){let b=-1,bd=24*24;for(let i=0;i<M.n;i++){if(off.has(M.ci[i]))continue;const[x,y]=P(i),d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;b=i}}return b}
+function showTip(i,mx,my){hot=i;if(i<0){tip.style.display='none';draw();return}tip.replaceChildren();const b=document.createElement('b');b.textContent=M.tokens[i];tip.append(b);
+ const a=document.createElement('div');a.textContent=M.cls[i]+' · length '+M.norm[i].toFixed(2)+'× median';tip.append(a);const c=document.createElement('div');c.textContent='nearest: '+M.nb[i].map(j=>M.tokens[j]).join(', ');tip.append(c);
+ tip.style.display='block';const r=cv.getBoundingClientRect();tip.style.left=Math.min(mx+14,r.width-290)+'px';tip.style.top=Math.min(my+14,r.height-90)+'px';draw()}
+function legend(){const L=document.getElementById('legend');L.replaceChildren();if(document.getElementById('color').value==='cls'){CL.forEach((c,k)=>{const b=document.createElement('button');b.className=off.has(k)?'off':'';const i=document.createElement('i');i.style.background=css('--s'+(k+1));const s=document.createElement('span');s.textContent=c+' · '+M.count[k].toLocaleString();b.append(i,s);b.onclick=()=>{off.has(k)?off.delete(k):off.add(k);legend();draw()};L.append(b)})}
+ else{const s=document.createElement('span');s.textContent='vector length, by fifths of the vocabulary: short';L.append(s);(dark()?RAMPD:RAMP).forEach(c=>{const i=document.createElement('i');i.style.cssText='width:22px;height:10px;display:inline-block;border-radius:2px;background:'+c;L.append(i)});const e=document.createElement('span');e.textContent='long (long vectors weigh more in the average)';L.append(e)}}
+function table(){const w=document.getElementById('tablewrap');w.replaceChildren();const t=document.createElement('table'),h=t.insertRow();['Token class','Tokens','Share','Median length (× median)'].forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});
+ CL.forEach((c,k)=>{const v=M.norm.filter((_,i)=>M.ci[i]===k).sort((a,b)=>a-b),r=t.insertRow();[c,M.count[k].toLocaleString(),(100*M.count[k]/M.n).toFixed(1)+'%',v.length?v[v.length>>1].toFixed(2):'–'].forEach(x=>r.insertCell().textContent=x)});w.append(t)}
+function pick(name){M=D[name];M.n=M.tokens.length;M.ci=M.cls.map(c=>CL.indexOf(c));M.count=CL.map((_,k)=>M.ci.filter(c=>c===k).length);const s=[...M.norm].sort((a,b)=>a-b);M.q=M.norm.map(v=>Math.min(4,Math.floor(5*s.findIndex(x=>x>=v)/M.n)));hot=-1;found=[];view={k:1,x:0,y:0};tip.style.display='none';
+ document.getElementById('note').textContent=M.n.toLocaleString()+' tokens'+(M.dropped?' ('+M.dropped+' zero vectors left out)':'');legend();table();draw();if(document.getElementById('find').value)document.getElementById('find').oninput({target:document.getElementById('find')})}
+fetch('vocab.json').then(r=>r.json()).then(d=>{D=d;const s=document.getElementById('model');Object.keys(d).forEach(k=>s.add(new Option(k,k)));s.onchange=()=>pick(s.value);pick(s.value);size()});
+document.getElementById('color').onchange=()=>{legend();draw()};document.getElementById('dim').onchange=()=>{view={k:1,x:0,y:0};hot=-1;tip.style.display='none';draw()};document.getElementById('reset').onclick=()=>{view={k:1,x:0,y:0};draw()};
+document.getElementById('find').oninput=e=>{const q=e.target.value.trim().toLowerCase();found=[];if(q){const ex=M.tokens.indexOf(q);if(ex>=0)found.push(ex);for(let i=0;i<M.n&&found.length<12;i++)if(i!==ex&&M.tokens[i].includes(q))found.push(i)}
+ document.getElementById('note').textContent=q?(found.length?found.length+' shown'+(found.length===12?' (first 12)':''):'no token contains "'+q+'"'):M.n.toLocaleString()+' tokens';draw()};
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,view.x,view.y,rot.a,rot.b,e.shiftKey];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;
+cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(drag){if(is3()&&!drag[6]){rot.a=drag[4]+(e.clientX-drag[0])*.008;rot.b=Math.max(-1.5,Math.min(1.5,drag[5]+(e.clientY-drag[1])*.008))}else{view.x=drag[2]+e.clientX-drag[0];view.y=drag[3]+e.clientY-drag[1]}tip.style.display='none';draw()}else showTip(nearest(mx,my),mx,my)};
+cv.onpointerleave=()=>showTip(-1);cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2,f=Math.exp(-e.deltaY*.0015),k=Math.max(.6,Math.min(80,view.k*f)),s=k/view.k;view.x=mx-(mx-view.x)*s;view.y=my-(my-view.y)*s;view.k=k;draw()};
+addEventListener('resize',size);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{legend();draw()});
+</script></body></html>

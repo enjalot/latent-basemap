@@ -1,0 +1,63 @@
+{
+  "PASS": true,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-residual-projector-qualification-release-v3/grant.json",
+    "sha256": "20d74ce91a60b1ee00722acc41afb388db32da6291f03c555d5332afbef949a1"
+  },
+  "manifests": {
+    "96": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/bundles/96/manifest.json",
+      "sha256": "68bbb64f5764e55f9b82a96d4b4080fec00564301ccaae3d8ab3d29b3f189f49"
+    },
+    "192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-bounded-residual-projector-qualification-v1/bundles/192/manifest.json",
+      "sha256": "780b6935560fe43a616865ef9521c4b19b5c119c008c03cca6b4e7d0d7bfd8b2"
+    }
+  },
+  "assets": {
+    "residual192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca192-bounded-residual-v1/residual192/residual-weights.npz",
+      "sha256": "89b2e017b662e3bc071538d613394f0dfaf22d0f09c14d3eb6dacb29d10065cc",
+      "allowed_destinations": [
+        "bundles/192/residual.npz"
+      ],
+      "bytes": 1772306,
+      "device": 66309,
+      "inode": 168187255
+    },
+    "PCA192": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca192/weights.npz",
+      "sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d",
+      "allowed_destinations": [
+        "bundles/192/pca.npz"
+      ],
+      "bytes": 1186296,
+      "device": 66309,
+      "inode": 168184618
+    },
+    "residual96": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca-retrieval-residual-v4-phase-allocation/residual-weights.npz",
+      "sha256": "d1d5bcde475205bb98b0dc08b34e1fe986ed076af9bab51f7ace51816dd9c35f",
+      "allowed_destinations": [
+        "bundles/96/residual.npz"
+      ],
+      "bytes": 1673618,
+      "device": 66309,
+      "inode": 168186564
+    },
+    "PCA96": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-numeric-exports-v1/pca96/weights.npz",
+      "sha256": "5e8f3bf73ac7fbb6d7c099346750335e3960a11c5c6a4a5ff556d77a86831ef1",
+      "allowed_destinations": [
+        "bundles/96/pca.npz"
+      ],
+      "bytes": 596472,
+      "device": 66309,
+      "inode": 168184611
+    }
+  },
+  "inventory": {
+    "new_unique_bytes": 6095,
+    "logical_bytes": 5234787
+  }
+}

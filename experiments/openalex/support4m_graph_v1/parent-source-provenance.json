@@ -1,0 +1,31 @@
+{
+  "common.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/large-code-v1/common.py",
+    "sha256": "f900ecedfd6c183210fa00086f9d2097ef724efb31206e21b158c339f939ae26"
+  },
+  "gpu.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/large-code-v1/gpu.py",
+    "sha256": "0721a7fa65612bdfe6bd96b11841ac79a8905e8af4e637d542ee0ea9e2cec8bc"
+  },
+  "gpu_watch.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/large-code-v1/gpu_watch.py",
+    "sha256": "e50210d8396b1ac30a24f62934941ec8f05af2bdd4822a47c1dc67dc54a68deb"
+  },
+  "local_placement_probe.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/large-code-v1/local_placement_probe.py",
+    "sha256": "9666193809e7dd75e83c963bb7b0e70d5c4576ea380ee94605564de532df6149"
+  },
+  "qualify_selection.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/large-code-v1/qualify_selection.py",
+    "sha256": "7bcb90d814b573092de275b58005353b2d85d7f97481e8453b1c64206baad697"
+  },
+  "safe_gpu_lease.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/matched-size-dose-recovery-code-v2/safe_gpu_lease.py",
+    "sha256": "1de5800db02369078496214b178565014161f60a26b2b05ad4b4010c04cd11ca"
+  },
+  "build_graph.py": {
+    "source": "/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/large-code-v1/campaign_large_graph.py",
+    "sha256": "28d9ef9525a4f22eedc300b8d8af1d3e8df8a516a2ebe80f2ad5e5737da095f8",
+    "changes": "4M count, separate study, code/deadline binding, resource instrumentation and safe admission; search algorithms and quality thresholds retained."
+  }
+}

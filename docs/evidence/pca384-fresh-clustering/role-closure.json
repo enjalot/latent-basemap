@@ -1,0 +1,570 @@
+{
+  "PASS": true,
+  "all_prior_role_members_unchanged": true,
+  "closed_allocation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/resource-supplement-v45.json",
+    "sha256": "66a883a5e51d82362c6e0c442e9670eadfc5dd27f065977fee91d4304cbfe0e1"
+  },
+  "direction": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-fresh512-clustering-prospective-direction-v1.json",
+    "sha256": "26b069ade527b302020681f2eced817980ea1d9fb5fb358f1a493fb34e949e97"
+  },
+  "epoch": 1791366095.5542414,
+  "execution_authorized": false,
+  "explicit_ID_routes": [
+    {
+      "ID_members": [
+        "fit_ids",
+        "calibration_ids"
+      ],
+      "archive": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/cluster-transfer-v2/prepared-ids.npz",
+        "sha256": "497cd4d4f2b6ff9c06ce462d416509c791f750893c1bbf15aacd8392f7c12379"
+      },
+      "expected_rows": {
+        "calibration_ids": 5000,
+        "fit_ids": 10000
+      },
+      "name": "shared192_fit_and_calibration",
+      "numeric_coordinates_must_not_be_read": true,
+      "resample_member": "resample_positions",
+      "resample_rule": "sorted unique integer positions in fit_ids, three80percent subsets; exclude the entire10000 fit IDs and their families",
+      "resample_shape": [
+        3,
+        8000
+      ]
+    },
+    {
+      "ID_members": [
+        "query_ids"
+      ],
+      "already_in_prior_extension": true,
+      "archive": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-clustering-confirmation-v1/query-reserve.npz",
+        "sha256": "3d1853ac9dd26bd4799e3dae987a64375b545542e67c02be56ae81458446674a"
+      },
+      "expected_rows": {
+        "query_ids": 2304
+      },
+      "family_member": "query_families",
+      "name": "shared192_existing_clustering_queries",
+      "seal": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-clustering-confirmation-v1/seal.json",
+        "sha256": "a9c6bdebb3fb898f963f0abddcd3eb2a07516a75c3069c5f742dc7185b45e6b3"
+      },
+      "source_member": "query_sources"
+    },
+    {
+      "ID_members": [
+        "query_ids"
+      ],
+      "archive": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/normalized-cluster-development-v2/export/raw256-replay.npz",
+        "sha256": "bc42c1284486b044ca6eeb20913ca986508de83147de56ac99bf290bad6b6075"
+      },
+      "expected_rows": {
+        "query_ids": 256
+      },
+      "name": "CPU_timing_and_qualification_raw256",
+      "numeric_raw_member_must_not_be_read": true,
+      "ordered_ID_sha256": "c2a8b38a6ee38eb52c49259572d5a61db482b26cf49c6ebb55c1e540e938e280"
+    },
+    {
+      "ID_members": [
+        "query_ids"
+      ],
+      "accepted_selection": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/selection/result.json",
+        "sha256": "d0db71f6ee06da1bb363eb970d89af3b0a9b2cd484ccc5a9b0b0dbfa5f4088a4"
+      },
+      "archive": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/query-reserve.npz",
+        "sha256": "71f08151f7a0189baab8538c6076d9c98c0ba834d746557db45d2bbc9f9b4c93"
+      },
+      "exclusion_rule": "All512 query IDs and their global SSCD family union are forbidden, across every source; do not merely exclude per-source matching families.",
+      "expected_member_schema": {
+        "query_families": {
+          "dtype": "|S16",
+          "shape": [
+            512
+          ]
+        },
+        "query_ids": {
+          "dtype": "<i8",
+          "shape": [
+            512
+          ]
+        },
+        "query_sources": {
+          "dtype": "<U64",
+          "shape": [
+            512
+          ]
+        },
+        "selection_order": {
+          "dtype": "<i4",
+          "shape": [
+            512
+          ]
+        }
+      },
+      "expected_rows": {
+        "query_ids": 512
+      },
+      "family_member": "query_families",
+      "name": "accepted_native3_fresh512_queries_now_exposed",
+      "numeric_coordinates_must_not_be_read": true,
+      "original_array_digests": {
+        "query_families": "479e048b255026453cc89ac117cf84d04207c93a10d6e4e1dde33d70909a7166",
+        "query_ids": "9d7da1041faf0b3eacc318ccf2200a7f60cffe0bbae6891330e256e954875696",
+        "query_sources": "678244187fcc792dd1001a840459ee7775959f59c219c78f0ba282d7e4b9c6c0"
+      },
+      "root_acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-root-acceptance-v1.json",
+        "sha256": "0444d6f5c3c8d52593ee075cf59d6b3a2498e96db98f456ec1372d845701effb"
+      },
+      "seal": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/selection-seal.json",
+        "sha256": "f9d2eafe98a6cfa602a3df70288ef16d9af74a2811c071531c1ddbb6b7571322"
+      },
+      "selection_order_declaration": "selection_order[sorted_position] = original_selection_position; original = sorted[argsort(selection_order)]",
+      "selection_order_member": "selection_order",
+      "sorted_array_digests": {
+        "query_families": "4e6761b162cb98e30ed87667cfaffc6da336218f611fb95446552ff44ec9d4db",
+        "query_ids": "707cb0300ca620e5bc952c6b882a51401dfdccfe9068533a3ee6d95412224ee4",
+        "query_sources": "d8048b54058baaeb0cd76bd979d8bd363572ba60d068dcb2ea479bb0f3b644ea",
+        "selection_order": "0673df2b53bbfcf3f5db91b2156370c3c837b85d20cc70b19a93d08fe474301b"
+      },
+      "source_counts": {
+        "cc12m": 64,
+        "commoncatalog-cc-by": 64,
+        "coyo": 64,
+        "laion": 64,
+        "megalith10m": 64,
+        "synthetic-flux-klein": 64,
+        "synthetic-flux-schnell": 64,
+        "synthetic-z-image": 64
+      },
+      "source_member": "query_sources",
+      "writer_receipt": {
+        "bytes": 146460,
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/query-reserve.npz",
+        "schema": "roles",
+        "sha256": "71f08151f7a0189baab8538c6076d9c98c0ba834d746557db45d2bbc9f9b4c93"
+      }
+    }
+  ],
+  "independent_metadata_assessment": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-independent-review-v1/eligibility-assessment.json",
+    "sha256": "59886f93196824652a76dc313572e0a11aa0dbfc9af57d8a6b941ed60d6f309d"
+  },
+  "intended_scope": "One prospectively fixed fresh512 clustering-query cohort against accepted fixed384/192 models,10Kfit/5Kcalibration and partitions. No query selected by this closure.",
+  "latest_development_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+    "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+  },
+  "limitations": [
+    "Metadata/source-only proposal: original numeric ID/family members were not decoded or rehashed by the reviewer.",
+    "Actual role union/family exclusion must be executed and independently audited only after root authorizes selection.",
+    "No global unknown-history guarantee, new source collection claim, or fresh result exists at preparation time."
+  ],
+  "native3_query_roles": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/query-reserve.npz",
+    "sha256": "71f08151f7a0189baab8538c6076d9c98c0ba834d746557db45d2bbc9f9b4c93"
+  },
+  "native3_selection_result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/selection/result.json",
+    "sha256": "d0db71f6ee06da1bb363eb970d89af3b0a9b2cd484ccc5a9b0b0dbfa5f4088a4"
+  },
+  "native3_selection_seal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/selection-seal.json",
+    "sha256": "f9d2eafe98a6cfa602a3df70288ef16d9af74a2811c071531c1ddbb6b7571322"
+  },
+  "newly_added_role_count": 1,
+  "no_candidate_or_query_arrays_opened_for_this_closure": true,
+  "no_new_role_routes": [
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-quality-saved-audit-root-acceptance-v1.json",
+        "sha256": "72ee353055c4615cb23cde5713f56a54a9aa952eb39df233a06c31cf5185e423"
+      },
+      "consumer": "Affine192 CPU quality",
+      "no_new_query_or_fitting_ID_role": true,
+      "parent": "registered historical2048 query panel and fixed1M reference-only scan"
+    },
+    {
+      "closure": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-final-incomplete-root-acceptance-v1.json",
+        "sha256": "4dd6fbb6ca81eeaa9a3d79f78be7d7101ab89fdd30491a01028d0e6dca2eff59"
+      },
+      "consumer": "six-context ANN and both recoveries",
+      "fit": {
+        "IDs_archive": {
+          "path": "/home/enjalot/code/latent-manifold-research-20261005/ann-frontier-v1/ids.npz",
+          "sha256": "62b87d4b2239750d2d34bde736b5a5a63bdaf76a7dabb4049822210dc66d5fac"
+        },
+        "member": "index_fit_ids",
+        "no_new_sampling": true,
+        "no_tuning": true,
+        "rows": 100000
+      },
+      "no_new_query_or_fitting_ID_role": true,
+      "plan": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-v1/plan.json",
+        "sha256": "43ff381ac38dda80f529e30fba2e0468f277248824746756d89094ff2c71a93e"
+      },
+      "role_conclusion": "Same registered precision2304 and existing100K fit IDs, no new sampling."
+    },
+    {
+      "closure": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-acceptance-v1.json",
+        "sha256": "67cea0dee714eaaa0430c961bb1879e88f0d47e0c8f91cd93fe8198a5ce5a2af"
+      },
+      "consumer": "nested PCA384 retrieval",
+      "no_new_query_or_fitting_ID_role": true,
+      "protocol": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-exposed512-prospective-protocol-v1.json",
+        "sha256": "b4288e958efe7177b45f68b4a96f5eaf2f4af762fafd6c237a25831bdc627d29"
+      },
+      "role_conclusion": "Fixed first64/source512 subset of existing precision2304; same existing50K covariance, no new role."
+    },
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-root-acceptance-v1.json",
+        "sha256": "8af380c002d7d82ea2bb4ae4448ada8f6e846636429fb51865dc5f5bdbd0de8a"
+      },
+      "consumer": "coefficient-only qualification",
+      "no_new_query_or_fitting_ID_role": true,
+      "role_conclusion": "Four coefficient/covariance inputs only; no query or source-vector role."
+    },
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+        "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+      },
+      "consumer": "PCA384 clustering development",
+      "no_new_query_or_fitting_ID_role": true,
+      "role_conclusion": "Same registered10000 fit,5000 calibration,three8000 fit subsets and prior2304 clustering queries."
+    }
+  ],
+  "no_numeric_assets_opened_for_this_closure": true,
+  "no_selector_release": true,
+  "no_unregistered_query_or_fitting_roles_for_reviewed_closed_routes": true,
+  "previous_proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-independent-review-v1/role-release-closure-proposal-v1.json",
+    "sha256": "eecc551743d3427788f33e4ddb3f1ccda6017575396cca69984d9a9f368d68c2"
+  },
+  "previous_role_release": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-role-release-closure-v1.json",
+    "sha256": "18e48e0129bf179a9fd23741c37d636e4fc6fc83b1869f22b504b346265ad560"
+  },
+  "prior_affine_root_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-fresh512-root-role-release-closure-v2.json",
+    "sha256": "d93c5ce1e88c304f128f76927344e71e9db48173ef8f9d6629969e4d3506de93"
+  },
+  "prior_root_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-role-release-closure-v1.json",
+    "sha256": "18e48e0129bf179a9fd23741c37d636e4fc6fc83b1869f22b504b346265ad560"
+  },
+  "reference_scope": "Fresh only relative to registered fitting/calibration/query roles and their SSCD families. Historical reference-only scans are disclosed; no claim that every selected vector was never read. Fixed10K discovery support remains eligible for source-neighbor scoring; query-eligibility exclusions do not alter that accepted reference support.",
+  "required_at_selection": [
+    "Verify every inherited catalogue/inventory/archive binding and expand the complete inherited registered ID union and SSCD-family union, preserving all old roles.",
+    "Open only permitted metadata ID/source/family/resample/order members from explicit routes under a later root grant; validate exact identities, shapes, ordered digests, permutation and subset relations. Do not read coordinate/quality payload members merely to establish eligibility.",
+    "Add all accepted native3 selected512 IDs and their SSCD families globally, require selected family labels match immutable metadata and bound seal.",
+    "Use only the new root-frozen seed, candidate pools, eight source quotas64 and global unique-family512 rule; no candidate redraw, quality-based selection, seed replacement or sample expansion.",
+    "Use one fixed candidate pool for all scientific comparisons; seal membership/order and protocol before either query projection or source-neighbor outcomes.",
+    "Reject any newly registered fitting/calibration/query role introduced after this closure or absent from its catalogue. Root must reclose before selection if such a route exists.",
+    "No full-corpus eligibility bitmap, fitting, model update, covariance operation or full reference sweep is authorized. The future source30 score scans only the accepted fixed10000 support.",
+    "All prospective storage/time/RSS limits and independent saved-audit obligations require separate complete protocol, writer proof, allocation, immutable code reviews and actual root grant."
+  ],
+  "role_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-fresh512-prospective-v1/role-closure.json",
+    "sha256": "fd00870349ba0810d01ad469e8f31d09266b919b96b9f54177f8f10822c29140"
+  },
+  "root_freeze_epoch": 1791366178.7739272,
+  "root_freeze_utc": "2026-10-07T09:42:58.773928+00:00",
+  "root_metadata_bindings_checked": [
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/resource-supplement-v45.json",
+      "sha256": "66a883a5e51d82362c6e0c442e9670eadfc5dd27f065977fee91d4304cbfe0e1"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/fresh-clustering-confirmation-v1/seal.json",
+      "sha256": "a9c6bdebb3fb898f963f0abddcd3eb2a07516a75c3069c5f742dc7185b45e6b3"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/selection/result.json",
+      "sha256": "d0db71f6ee06da1bb363eb970d89af3b0a9b2cd484ccc5a9b0b0dbfa5f4088a4"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-root-acceptance-v1.json",
+      "sha256": "0444d6f5c3c8d52593ee075cf59d6b3a2498e96db98f456ec1372d845701effb"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/selection-seal.json",
+      "sha256": "f9d2eafe98a6cfa602a3df70288ef16d9af74a2811c071531c1ddbb6b7571322"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-independent-review-v1/eligibility-assessment.json",
+      "sha256": "59886f93196824652a76dc313572e0a11aa0dbfc9af57d8a6b941ed60d6f309d"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+      "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/selection/result.json",
+      "sha256": "d0db71f6ee06da1bb363eb970d89af3b0a9b2cd484ccc5a9b0b0dbfa5f4088a4"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/roles/selection-seal.json",
+      "sha256": "f9d2eafe98a6cfa602a3df70288ef16d9af74a2811c071531c1ddbb6b7571322"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-quality-saved-audit-root-acceptance-v1.json",
+      "sha256": "72ee353055c4615cb23cde5713f56a54a9aa952eb39df233a06c31cf5185e423"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-final-incomplete-root-acceptance-v1.json",
+      "sha256": "4dd6fbb6ca81eeaa9a3d79f78be7d7101ab89fdd30491a01028d0e6dca2eff59"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-v1/plan.json",
+      "sha256": "43ff381ac38dda80f529e30fba2e0468f277248824746756d89094ff2c71a93e"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-acceptance-v1.json",
+      "sha256": "67cea0dee714eaaa0430c961bb1879e88f0d47e0c8f91cd93fe8198a5ce5a2af"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-exposed512-prospective-protocol-v1.json",
+      "sha256": "b4288e958efe7177b45f68b4a96f5eaf2f4af762fafd6c237a25831bdc627d29"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-root-acceptance-v1.json",
+      "sha256": "8af380c002d7d82ea2bb4ae4448ada8f6e846636429fb51865dc5f5bdbd0de8a"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+      "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-independent-review-v1/role-release-closure-proposal-v1.json",
+      "sha256": "eecc551743d3427788f33e4ddb3f1ccda6017575396cca69984d9a9f368d68c2"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-role-release-closure-v1.json",
+      "sha256": "18e48e0129bf179a9fd23741c37d636e4fc6fc83b1869f22b504b346265ad560"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-fresh512-root-role-release-closure-v2.json",
+      "sha256": "d93c5ce1e88c304f128f76927344e71e9db48173ef8f9d6629969e4d3506de93"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-role-release-closure-v1.json",
+      "sha256": "18e48e0129bf179a9fd23741c37d636e4fc6fc83b1869f22b504b346265ad560"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-fresh512-prospective-v1/role-closure.json",
+      "sha256": "fd00870349ba0810d01ad469e8f31d09266b919b96b9f54177f8f10822c29140"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-acceptance-v1.json",
+      "sha256": "08e3eab2211d65deb098d43cb5cda5ba673985facce1bad9afdd4cdb89f4bd81"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-quality-saved-audit-root-acceptance-v1.json",
+      "sha256": "72ee353055c4615cb23cde5713f56a54a9aa952eb39df233a06c31cf5185e423"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-fresh512-resource-closure-v1.json",
+      "sha256": "d40e76e72da09d75276dee00fa9e7181e253989da8b20dbc1a8e08d5f33482b9"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-fresh512-failure-root-acceptance-v1.json",
+      "sha256": "b5b27daa651d22a76705cb816a4a9bd5edec0db6912d73edc9407bda94ab196f"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-releases-v1/run/grant.json",
+      "sha256": "2a1f7bfa5d67420516c728ed0ad34cc558c55e242e7178be7d1a4c4da2dacfdb"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-development-v1/freeze.json",
+      "sha256": "7e94b10f582de7fddc08f6f2484bc0442ff82df55abb5e1adde77429fae020a3"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-development-v1/plan.json",
+      "sha256": "e3be2e01010ac9a0bf9579094ed50c9223f70636b9de33d9e9db4f31164ead0e"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine-MLP192-CPU-timing-root-acceptance-v1.json",
+      "sha256": "666de3136a52c02cf01a94e9f5ff261f445c576fd8cca6e6853a581002546ad0"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-root-acceptance-v1.json",
+      "sha256": "0444d6f5c3c8d52593ee075cf59d6b3a2498e96db98f456ec1372d845701effb"
+    },
+    {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/selection/result.json",
+      "sha256": "d0db71f6ee06da1bb363eb970d89af3b0a9b2cd484ccc5a9b0b0dbfa5f4088a4"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-final-incomplete-root-acceptance-v1.json",
+      "sha256": "4dd6fbb6ca81eeaa9a3d79f78be7d7101ab89fdd30491a01028d0e6dca2eff59"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-v1/plan.json",
+      "sha256": "43ff381ac38dda80f529e30fba2e0468f277248824746756d89094ff2c71a93e"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-acceptance-v1.json",
+      "sha256": "67cea0dee714eaaa0430c961bb1879e88f0d47e0c8f91cd93fe8198a5ce5a2af"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-exposed512-prospective-protocol-v1.json",
+      "sha256": "b4288e958efe7177b45f68b4a96f5eaf2f4af762fafd6c237a25831bdc627d29"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-root-acceptance-v1.json",
+      "sha256": "8af380c002d7d82ea2bb4ae4448ada8f6e846636429fb51865dc5f5bdbd0de8a"
+    },
+    {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+      "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+    }
+  ],
+  "root_scope": "Prospective registered-role lineage closure only. No selector grant, new query identity, protected union expansion or numerical data opened here.",
+  "routes_since_prior_closure": [
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-acceptance-v1.json",
+        "sha256": "08e3eab2211d65deb098d43cb5cda5ba673985facce1bad9afdd4cdb89f4bd81"
+      },
+      "consumer": "Affine192 CPU qualification",
+      "no_new_ID_role": true,
+      "parent": "registered historical raw256"
+    },
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-quality-saved-audit-root-acceptance-v1.json",
+        "sha256": "72ee353055c4615cb23cde5713f56a54a9aa952eb39df233a06c31cf5185e423"
+      },
+      "consumer": "Affine192 CPU quality",
+      "no_new_query_or_fitting_ID_role": true,
+      "parent": "registered historical2048 query panel and fixed1M reference-only scan"
+    },
+    {
+      "closure": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-fresh512-resource-closure-v1.json",
+        "sha256": "d40e76e72da09d75276dee00fa9e7181e253989da8b20dbc1a8e08d5f33482b9"
+      },
+      "consumer": "Affine192 fresh512 engineering and cache recovery",
+      "failure_acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-fresh512-failure-root-acceptance-v1.json",
+        "sha256": "b5b27daa651d22a76705cb816a4a9bd5edec0db6912d73edc9407bda94ab196f"
+      },
+      "no_new_query_selection": true,
+      "parent": "first64per-source from registered thirdprecision2304"
+    },
+    {
+      "consumer": "Shared192 clustering development and its audit",
+      "future_operations_only_reuse_these_roles": true,
+      "grant": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/shared192-clustering-releases-v1/run/grant.json",
+        "sha256": "2a1f7bfa5d67420516c728ed0ad34cc558c55e242e7178be7d1a4c4da2dacfdb"
+      },
+      "no_new_ID_role": true,
+      "parent": "same registered10Kfit/5Kcalibration/three80percent resamples and priorclustering2304",
+      "producer_freeze": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-development-v1/freeze.json",
+        "sha256": "7e94b10f582de7fddc08f6f2484bc0442ff82df55abb5e1adde77429fae020a3"
+      },
+      "producer_plan": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/shared192-clustering-development-v1/plan.json",
+        "sha256": "e3be2e01010ac9a0bf9579094ed50c9223f70636b9de33d9e9db4f31164ead0e"
+      }
+    },
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine-MLP192-CPU-timing-root-acceptance-v1.json",
+        "sha256": "666de3136a52c02cf01a94e9f5ff261f445c576fd8cca6e6853a581002546ad0"
+      },
+      "consumer": "Affine192/MLP192 CPU projection timing",
+      "no_new_ID_role": true,
+      "parent": "registered historical raw256"
+    },
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-root-acceptance-v1.json",
+        "sha256": "0444d6f5c3c8d52593ee075cf59d6b3a2498e96db98f456ec1372d845701effb"
+      },
+      "consumer": "Native3 soft-reciprocity selected/evaluated512",
+      "new_ID_role": "The512 accepted selected queries and their SSCD families; explicitly added below.",
+      "selection": {
+        "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/selection/result.json",
+        "sha256": "d0db71f6ee06da1bb363eb970d89af3b0a9b2cd484ccc5a9b0b0dbfa5f4088a4"
+      }
+    },
+    {
+      "closure": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-final-incomplete-root-acceptance-v1.json",
+        "sha256": "4dd6fbb6ca81eeaa9a3d79f78be7d7101ab89fdd30491a01028d0e6dca2eff59"
+      },
+      "consumer": "six-context ANN and both recoveries",
+      "fit": {
+        "IDs_archive": {
+          "path": "/home/enjalot/code/latent-manifold-research-20261005/ann-frontier-v1/ids.npz",
+          "sha256": "62b87d4b2239750d2d34bde736b5a5a63bdaf76a7dabb4049822210dc66d5fac"
+        },
+        "member": "index_fit_ids",
+        "no_new_sampling": true,
+        "no_tuning": true,
+        "rows": 100000
+      },
+      "no_new_query_or_fitting_ID_role": true,
+      "plan": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-v1/plan.json",
+        "sha256": "43ff381ac38dda80f529e30fba2e0468f277248824746756d89094ff2c71a93e"
+      },
+      "role_conclusion": "Same registered precision2304 and existing100K fit IDs, no new sampling."
+    },
+    {
+      "closure": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-failure-root-acceptance-v1.json",
+        "sha256": "67cea0dee714eaaa0430c961bb1879e88f0d47e0c8f91cd93fe8198a5ce5a2af"
+      },
+      "consumer": "nested PCA384 retrieval",
+      "no_new_query_or_fitting_ID_role": true,
+      "protocol": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-exposed512-prospective-protocol-v1.json",
+        "sha256": "b4288e958efe7177b45f68b4a96f5eaf2f4af762fafd6c237a25831bdc627d29"
+      },
+      "role_conclusion": "Fixed first64/source512 subset of existing precision2304; same existing50K covariance, no new role."
+    },
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-coefficient-only-root-acceptance-v1.json",
+        "sha256": "8af380c002d7d82ea2bb4ae4448ada8f6e846636429fb51865dc5f5bdbd0de8a"
+      },
+      "consumer": "coefficient-only qualification",
+      "no_new_query_or_fitting_ID_role": true,
+      "role_conclusion": "Four coefficient/covariance inputs only; no query or source-vector role."
+    },
+    {
+      "acceptance": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-root-acceptance-v1.json",
+        "sha256": "92ecc0cc6f88d229879b4a2b1a7cf5c254a2c454b6fe278c7b230c2310f1b970"
+      },
+      "consumer": "PCA384 clustering development",
+      "no_new_query_or_fitting_ID_role": true,
+      "role_conclusion": "Same registered10000 fit,5000 calibration,three8000 fit subsets and prior2304 clustering queries."
+    }
+  ],
+  "sealed_through_utc": "2026-10-07T09:41:35.554241+00:00",
+  "selection_protocol_must_be_separately_root_frozen": true,
+  "source_proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-clustering-fresh512-independent-review-v1/role-release-closure-proposal-v2.json",
+    "sha256": "88ed74859bfdb79ff5bee978daec5f8ad5546f5ef5047c901ff2110cd8d5ce36"
+  },
+  "status": "ROOT_PROSPECTIVE_ROLE_RELEASE_CLOSURE"
+}

@@ -1,0 +1,226 @@
+{
+  "status": "ROOT_FROZEN_PROSPECTIVE_PROTOCOL_PREPARATION_ONLY",
+  "execution_authorized": false,
+  "allocation": null,
+  "root_release_required": true,
+  "created_epoch": 1791340323.4431646,
+  "question": "On the fixed historical2048-query/1M-reference panel, what is source-macro B250(CPU256 affine192 FP16)-B250(saved GPU64/256 affine192 FP16)?",
+  "no_fresh512_delay": true,
+  "model": {
+    "name": "affine192_seed2026100657",
+    "width": 192,
+    "training_updates": 15000,
+    "seed": 2026100657,
+    "profile": {
+      "width": 192,
+      "model_seed": 2026100657,
+      "residual_sha256": "98d9186b2d6edb6446d5c21e9182607dbf41e327ca04ff389adb982f92347a84",
+      "PCA_sha256": "0b26ead2937d09136f5e853c5d274b32bc0b71fa14498e1c8ec2095635f54b7d",
+      "source_provenance": {
+        "producer_freeze_sha256": "ec208169019478de625f976250a8976b1d641f396870517020f32718684462d4",
+        "saved_audit_sha256": "4ec82334b37e0880ae1b786e73074a75126e02ecda15325934c6c2e39870311e",
+        "root_acceptance_sha256": "45e7a7ac89e2660cd42d44c0edb7befdf6a0bdf8bd52155d71f32b45d95caa8e"
+      },
+      "model_id": "affine192_seed2026100657"
+    },
+    "no_training": true
+  },
+  "canonical_root": "/home/enjalot/code/latent-basemap",
+  "canonical_code": {
+    "basemap/affine_projector/__init__.py": "dd9df029e229c1431020cc98905842b4ed7666d51a8ba4b018f05b375d0df550",
+    "basemap/affine_projector/model-profiles.json": "b4ebc348229d4b972676b4a77f23795a81ed6598512ca0cd6455038bdc6ea5d6",
+    "basemap/affine_projector/projector.py": "d0f22af1595e051b476db98f6f58fee3e0d5b0585a4635389d5c366063c286b3",
+    "basemap/affine_projector/reference_codec.py": "6ab309fd6cb7cf9216f862906baf08d80ee96f41a8e78926dd341d33311d989e",
+    "basemap/affine_projector/runtime-pins.json": "3d205f5e1250f75a181855b0d0fa29963035cc0bd7db165c4e6f584a50d23ac0",
+    "basemap/composite_lens/__init__.py": "861f023461d517f2a62bef5d94a8c1f314c4bdae35d704d722bbf1d51de1f2df",
+    "basemap/composite_lens/assignment.py": "b38faa5883dadb8cad658b5c5d1f77e5e810a3a241d8cf92cb4c61222ddd9c4a",
+    "basemap/composite_lens/composite.py": "da6ccb966d39691908b8e3fb1a828841715edaee66b067cc44abf7cfb08802d3",
+    "basemap/reference_codec/__init__.py": "8a25f88702c8469a6f15983bd0ddfafff61bb9256497fce7b8c7d172d97c292f",
+    "basemap/reference_codec/codec_lens.py": "eda6a23773eda5004f0720e398ea1d960990527260eb7c388fc04537cb587962",
+    "basemap/reference_codec/reference_codec.py": "fd54580a6c5bdc1aa5a0da15c33ec0899962ffa4a9953854f7b113fc53fc53d6",
+    "basemap/reference_codec/runtime-pins.json": "ddd6ec698ea2f5aa35a851b96d580a17b3cf9b17d2a95f22684bf075740e2043",
+    "basemap/residual_projector/__init__.py": "6934b0c8ba5d13d25b50011d018dd5a3439574f484cbcac85504555002ca0a0c",
+    "basemap/residual_projector/model-profiles.json": "c06ce9ade75696a33e6ac69f53914335d886ba70297bded9e196f333e5d67627",
+    "basemap/residual_projector/projector.py": "52378ede4cf78dedb75040ebca38f1ac5745ccf6ea7e4a4b6c97bd4c6d96f927",
+    "basemap/residual_projector/reference_codec.py": "e23165d6701906efc49211c596e461da0da95852d29249d17e06590a180bf5bc",
+    "basemap/residual_projector/runtime-pins.json": "23d9ab926d2c6e922a62f54109dbcbfe8e59afa9146e3d4618b81540dfdebbcf"
+  },
+  "integration": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-projector-integration-commit-v1.json",
+    "sha256": "61c4e71e306d107c3351ee24a42fb2a3b9e1fb4cd7f32059bca7832705ffa23a"
+  },
+  "CPU_qualification": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-acceptance-v1.json",
+    "sha256": "08e3eab2211d65deb098d43cb5cda5ba673985facce1bad9afdd4cdb89f4bd81"
+  },
+  "CPU_posthoc_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-qualification-independent-review-v1/actual-review.json",
+    "sha256": "5d8c8e090f21ce96d2ef236d1f9659c607f1c34c83f08be23fb6337e9b9dcf3b"
+  },
+  "bundle_manifest": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/bundles/192/manifest.json",
+    "sha256": "125abc5490e1a418f785c387d01f361b83f42fe81fc39b60e1a0b9b431f83bf6"
+  },
+  "density_audit": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/density-saved-audit-inputs-v2-audit/review.json",
+    "sha256": "4de6f162f6a0fb2c3636f54faa48af7c983848cdf4c3c65bafb3d585407b24bb"
+  },
+  "GPU_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/affine192-mechanism-saved-audit-root-acceptance-v1.json",
+    "sha256": "45e7a7ac89e2660cd42d44c0edb7befdf6a0bdf8bd52155d71f32b45d95caa8e"
+  },
+  "GPU_control_route": {
+    "producer_plan": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-executor-v2-source-failure/plan.json",
+      "sha256": "c2a1ad5e0444d4d6463fee449295ae77383481ab66dd35e2b0edbe2ff5f2018a"
+    },
+    "producer_freeze": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-executor-v2-source-failure/freeze.json",
+      "sha256": "ec208169019478de625f976250a8976b1d641f396870517020f32718684462d4"
+    },
+    "array": "B250",
+    "rank": 2,
+    "columns": [
+      "affine192_reference_FP16",
+      "affine192_reference_FP32_descriptive",
+      "PCA192_reference_FP16",
+      "fixed_MLP192_seed2026100653_reference_FP16"
+    ],
+    "selected_endpoint": "affine192_reference_FP16",
+    "selected_column": 0,
+    "family_source": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-executor-v2-source-failure/family.py",
+      "sha256": "21a0b8318a102306ab026fcdc640bd482452fb6c7ed9005a21d57c027136c1df"
+    },
+    "score_source": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-mechanism-executor-v2-source-failure/score.py",
+      "sha256": "b0d7ea77673f42728cb3a104f525181a9e5a6843bd417d96ff3f41facef9cc2f"
+    },
+    "require_unequal_column_fixture": true
+  },
+  "population": {
+    "query_rows": 2048,
+    "reference_rows": 1000000,
+    "query_and_reference_ID_order": "Exact accepted density/historical affine archive identities; no selection or refit",
+    "sources": "Historical uneven nine-source panel including singleton; no new source generalization",
+    "source_truth": "Exact accepted canonical raw-source source15 fractional boundary arithmetic"
+  },
+  "numeric_context": {
+    "CPU_query_and_reference_padding": 256,
+    "CPU_public_reference_call": 4096,
+    "CPU_API": "basemap.affine_projector.BoundedAffineProjector",
+    "query": "CPU256 public API FP32 unit",
+    "reference": "CPU256 public API encode_references contiguous FP16 then exact FP32 decode, no renormalization",
+    "GPU_control_query_padding": 64,
+    "GPU_control_reference_padding": 256,
+    "GPU_search_query_batch": 256,
+    "complete_CPU_bank_before_any_CUDA": true,
+    "bank_volatile_bytes": 384000000,
+    "device_scope": "Projection/encoding API CPU only; subsequent independent ordered-distance exhaustive retrieval scorer uses GPU; saved numerical auditor CPU",
+    "source_slow_complete_credit": true
+  },
+  "primary": {
+    "family": 1,
+    "contrasts": [
+      "affine192_CPU256_FP16_minus_affine192_saved_GPU_FP16"
+    ],
+    "value_columns": [
+      "affine192_CPU256_FP16",
+      "affine192_saved_GPU_FP16"
+    ],
+    "metric": "source-macro B250, k_source15 complete fractional source and mapped ties",
+    "bootstrap_seed": 2026102661,
+    "draws": 10000,
+    "source_shared_within_source": true,
+    "tails": [
+      0.025,
+      0.975
+    ],
+    "quantile_method": "linear",
+    "no_equivalence_margin": true,
+    "no_outcome_or_seed_selection": true
+  },
+  "qualification": {
+    "fresh_workers": 2,
+    "prefix_reference_rows": 65536,
+    "repeat_ID_coordinate_code_distance_band_byte_checks": true,
+    "complete_8_query_65536_row_mapped_distance_oracle": true,
+    "source_labels_only_complete_mapped_le_cutoff_set": true,
+    "all_attempts_source_work_charged": true,
+    "one_retained257_row_cast_witness": true
+  },
+  "resources": {
+    "whole_seconds": 1800,
+    "stage_caps": {
+      "qualify": 300,
+      "full": 1080,
+      "analysis": 120,
+      "saved_audit": 120,
+      "transition": 180
+    },
+    "host_bytes": 8589934592,
+    "GPU_bytes": 32212254720,
+    "audit_host_bytes": 2147483648,
+    "components": {
+      "numeric": 14680064,
+      "journal": 8388608,
+      "metadata_logs": 2097152,
+      "cache": 6291456,
+      "saved_audit": 2097152
+    },
+    "output_bytes": 33554432
+  },
+  "cost_gate": {
+    "factor": 2,
+    "fixed_full_reserve": 120,
+    "reference_CPU_scaling": "245/16 complete4096-row calls",
+    "scan_scaling": "31/2 complete32768-row slabs",
+    "band_scaling": "31/2+1 including repeated prefix band",
+    "source_work_forecast_groups": 17,
+    "analysis": "2*measured200_draw_seconds*50+30",
+    "includes": "Measured raw IO, CPU public calls, all complete GPU scan/band transfers/checks, cast witness, serialization/fsync/hash, current original-clock elapsed and later audit/transition reserves",
+    "no_cap_extension": true,
+    "gate_before_full": true
+  },
+  "source_work": {
+    "max_calls": 40000,
+    "max_pairs": 20000000,
+    "per_query_per_endpoint_pairs": 131072,
+    "max_seconds": 600,
+    "record_byte_cap": 96,
+    "two_records_per_call": true,
+    "journal_bytes": 8388608,
+    "scope": "Both qualification attempts and full pass; complete candidate set, no skipped fractional work"
+  },
+  "storage_proof": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-CPU-quality-proposal-v1/storage-proof.json",
+    "sha256": "2b1768edc4999be1fdb5d03e933e1bdc0003d3676755077f35ee97b2791faadf"
+  },
+  "source_recipe": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-screen-v1/freeze.json",
+    "sha256": "a16ea347ec25147a799e7f96ff1333dab8c950a244e8e837af1e0967373dcb36"
+  },
+  "saved_auditor_recipe": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-residual-cpu-quality-saved-audit-v3-prefix-membership/freeze.json",
+    "sha256": "3061f962d1f952b43c7a2c613957d084d25d1ff3f0c36cf2352be411ebd366b5"
+  },
+  "limitations": [
+    "Metric difference only; zero measured differences do not establish coordinate or general equivalence.",
+    "No fresh-panel CPU quality, ANN/index/E2E, different seeds or new populations.",
+    "No default promotion; no actual arrays/models/sources/GPU were accessed for this proposal."
+  ],
+  "preparation_estimate": "Narrow one-head API/routing/family successor; retain existing Engine, complete tie/source-work, fresh-process qualification and corrected sorted membership auditor. New exact control route, prefix gate and lifecycle fixtures still required; preparation follows fresh512 freeze.",
+  "root_freeze_epoch": 1791340418.2778912,
+  "root_preparation_authorized": true,
+  "proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/optional-affine192-CPU-quality-proposal-v1/protocol-proposal.json",
+    "sha256": "8191a1e62e511703ea91482f97cf88e6a12ad69966c80c76bfeec9164992172f"
+  },
+  "preparation_limits": {
+    "no_actual_scientific_payload_reads": true,
+    "no_GPU": true,
+    "no_background_jobs": true,
+    "synthetic_CPU_lane": "exclusive auxiliary8-11, at most2GiB RSS and60s per validation; root owns actual release",
+    "do_not_delay_fresh512": true
+  }
+}

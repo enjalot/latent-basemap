@@ -1,0 +1,41 @@
+{
+  "schema": "latent-basemap-accepted-results-export-contract-v1",
+  "status": "draft_for_manager_review",
+  "purpose": "Create a traceable JSON/CSV index of panels already accepted in one immutable ROOT/reviews.json snapshot; do not recompute scores or statistics.",
+  "inputs": {
+    "root_review_snapshot": "one captured immutable copy of campaign ROOT/reviews.json",
+    "registered_matrix": "/data2/latent-basemap-research/benchmark-20261019/registrations/evaluation-freeze-v1.json",
+    "acceptance_authority": "root review snapshot cell pointers plus referenced clean passed coordinate/arithmetic/execution or accepted report reviews"
+  },
+  "matrix": {
+    "registered_cells": 88,
+    "preserve_each_cell": ["dataset", "training_size", "method", "root_status", "root_note", "review_bindings"],
+    "missing_or_pending": "Retain every registered cell and its current reason; do not infer completion from job receipts alone."
+  },
+  "score_rows": {
+    "included_only_when": "A passed root execution closure or accepted root bundle review binds the panel and its summary; when the closure schema carries panel-level coordinate/arithmetic reviews they must pass; test summaries must bind the exact gated inference receipt and gate. Summary identity must match registered dataset/method/training size/query role/reference panel/count.",
+    "fields": ["dataset", "training_rows", "method", "dimension", "query_role", "reference_panel", "reference_count", "panel_kind", "budget_label", "budget_kind", "budget_value", "mean_recall", "mean_conditional_recall_query_mean", "mean_conditional_recall_mass_weighted", "mean_requested_budget_over_full_reference_count", "mean_actual_budget_over_eligible_reference_count", "overall_mean_coverage", "mean_excluded_mass", "queries", "accepted_interval_available"],
+    "budgets": ["B15", "B250", "B2000", "fraction_0.01pct", "fraction_0.1pct", "fraction_1pct"],
+    "512k_label": "pilot_only",
+    "comparative_claim_min_training_rows": 2000000
+  },
+  "intervals": {
+    "source": "Only copy intervals from separately accepted reports whose report output hash is bound by the passed root report review. Include absolute and paired intervals from development comparisons and absolute intervals from accepted test reports when present.",
+    "unavailable": "Represent as unavailable; do not bootstrap, interpolate, or synthesize intervals in this exporter."
+  },
+  "outputs": [
+    "accepted-results.json",
+    "accepted-scores.csv",
+    "accepted-report-intervals.csv",
+    "evidence-inventory.json",
+    "matrix-status.json",
+    "reviews-snapshot.json"
+  ],
+  "safety": {
+    "no_score_arrays_opened": true,
+    "no_vectors_opened": true,
+    "only_json_summaries_and_review_receipts_are_read": true,
+    "output_directory_must_be_new": true,
+    "source_snapshot_sha256_checked_before_and_after": true
+  }
+}

@@ -1,0 +1,13 @@
+--- frozen-v1/common.py
++++ recovery-v2/common.py
+@@ -11,8 +11,8 @@
+ 
+ ROOT = Path('/data/openalex-denseon/20261012T073823Z')
+ C = ROOT / 'research/fidelity-20261017'
+-STUDY = C / 'identity-depth-training-v1'
+-CODE = C / 'identity-depth-training-code-v1'
++STUDY = C / 'identity-depth-training-v2'
++CODE = C / 'identity-depth-training-code-v2'
+ PREFLIGHT = C / 'identity-depth-cuda-v1'
+ ORIGINAL = C / 'nce-kernel-noise-cuda-v1'
+ GRAPH = C / 'large-tsne-2m-v1/graph'

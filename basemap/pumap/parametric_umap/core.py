@@ -79,8 +79,10 @@ class ParametricUMAP:
         clip_grad_value=None,
         pos_ratio=0.5,
         architecture="mlp",
+        neck_fraction=0.75,   # ResidualBottleneckMLP neck = int(hidden_dim*neck_fraction); 0.75 == 3//4
         correlation_distance_transform="raw",
         lr_schedule="plateau",
+        lr_min=0.0,
         warmup_steps=0,
         total_steps_estimate=0,
         require_full_budget=True,
@@ -97,6 +99,35 @@ class ParametricUMAP:
         anchor_hold_fraction=0.05,
         anchor_ids_path="",
         anchor_holdout_fraction=0.0,
+        # ── Off-graph preservation replay (cards 006/007) — DEFAULT OFF ──
+        # An OPTIONAL external consistency term, fully isolated from the graph.
+        # replay_bank_path -> .npz with replay_X (fp16 [n, D], already at the
+        # substrate's L2-preprocessing) + replay_targets (fp32 [n, d_out], the
+        # FROZEN teacher/old-model coords for those exact rows) + replay_ids
+        # (provenance). When replay_weight>0 AND a bank is set, each step draws
+        # replay_fraction*batch rows (floor .05*16384 = 819) via an INDEPENDENT
+        # seeded RNG and adds replay_weight * mean(sum((f(x)-old_target)^2)).
+        # These inputs enter ONLY this loss — never the graph/negative sampler
+        # populations — so with replay off the training path is byte-identical.
+        replay_bank_path="",
+        replay_weight=0.0,
+        replay_fraction=0.05,
+        replay_seed=None,
+        # ── Derivative preservation (card009, Sobolev-style) — DEFAULT OFF ──
+        # An OPTIONAL directional-derivative-matching term on a small subbatch.
+        # deriv_bank_path -> .npz with deriv_X (fp16 [n,D], L2-preprocessed inputs),
+        # deriv_dir (fp32 [n,D] unit tangent directions toward real old-content
+        # neighbors), deriv_teacher_jv (fp32 [n,d_out], the FROZEN teacher's cached
+        # directional derivative J_old(x) v), deriv_scale (fp32 [n], local neighbor
+        # scale s_i), deriv_ids. When deriv_weight>0, each step draws deriv_subbatch
+        # rows via an INDEPENDENT RNG and adds deriv_weight * mean(sum((s*(Jv_new -
+        # Jv_teacher)/R0)^2)). Student Jv is a create_graph JVP (gradient to student
+        # params); teacher Jv is a constant. Default off -> path byte-identical.
+        deriv_bank_path="",
+        deriv_weight=0.0,
+        deriv_subbatch=128,
+        deriv_seed=None,
+        deriv_radius=1.0,
         midnear_enabled=False,
         mn_pairs_per_batch=0,
         mn_weight_scale=1.0,
@@ -121,6 +152,22 @@ class ParametricUMAP:
         fneg_weight=0.0,
         fneg_lo=0.1,
         fneg_hi=0.4,
+        # umap-0.6dev sandbox knobs (2026-08-21 sweep; all default-off, each
+        # guarded so 0/0.0 leaves existing configs byte-identical).
+        # rankneg_window: per-epoch random-projection rank-window hard
+        # negatives (upstream negative_selection_range); negatives' BCE is
+        # scaled by (2*window/N)^0.75 (upstream repulsion correction). Device
+        # fp16 residency only.
+        rankneg_window=0,
+        rankneg_exclude_neighbors=False,
+        # neg_tanh_gamma: soft cap on the NEGATIVE-pair BCE, gamma*tanh(l/gamma)
+        # (upstream caps the repulsive grad norm; loss-space analog here —
+        # monotone, bounds the per-pair gradient the same way in spirit).
+        neg_tanh_gamma=0.0,
+        # kernel_anneal_frac: for the first frac of the LR horizon the kernel
+        # exponents ramp a^e, b^e with e: 0.25 -> 1.0 (upstream recursive-init
+        # coarse levels train with weakened kernels a^1/4, b^1/4).
+        kernel_anneal_frac=0.0,
         weighted_edge_sampling=False,
         gpu_resident_data="auto",
         gpu_resident_vram_budget_gb=10.0,
@@ -132,6 +179,9 @@ class ParametricUMAP:
         # fp16/fp32 X will not fit VRAM can still train. Guarded so that
         # "auto"/unset leaves every existing fp32/fp16 path byte-identical.
         x_residency="auto",
+        # C1: opt-in high-throughput host-int8 transport (pinned slots, combined
+        # gather, cached labels, fused forward). "auto"/off => byte-identical.
+        host_int8_fast_input=False,
         graph_manifest_path=None,
         graph_manifest_sha256=None,
     ):
@@ -173,9 +223,14 @@ class ParametricUMAP:
         self.clip_grad_value = clip_grad_value
         self.pos_ratio = pos_ratio
         self.architecture = architecture
+        self.neck_fraction = float(neck_fraction)
         self.correlation_distance_transform = correlation_distance_transform
         self.lr_schedule = lr_schedule
         self.warmup_steps = warmup_steps
+        # Cosine LR floor (card008): when >0, the cosine schedule decays to this
+        # absolute LR instead of 0 (floor = lr_min/learning_rate). Default 0.0 ->
+        # identical to the historical cosine (anneal to 0).
+        self.lr_min = lr_min
         self.total_steps_estimate = total_steps_estimate
         self.require_full_budget = require_full_budget
         self.require_graph_manifest = require_graph_manifest
@@ -200,6 +255,24 @@ class ParametricUMAP:
         # Fraction of the loaded landmark set reserved as held-out: recorded (for
         # later old-point drift measurement) but NEVER drawn into the hold loss.
         self.anchor_holdout_fraction = anchor_holdout_fraction
+        # Off-graph preservation replay (default off; see __init__ signature).
+        self.replay_bank_path = replay_bank_path
+        self.replay_weight = replay_weight
+        self.replay_fraction = replay_fraction
+        self.replay_seed = replay_seed
+        self._replay_X_dev = None        # fp16 external replay inputs, resident
+        self._replay_targets_dev = None  # fp32 frozen teacher coords for those rows
+        # Derivative preservation (card009; default off).
+        self.deriv_bank_path = deriv_bank_path
+        self.deriv_weight = deriv_weight
+        self.deriv_subbatch = deriv_subbatch
+        self.deriv_seed = deriv_seed
+        self.deriv_radius = deriv_radius
+        self._deriv_X_dev = None
+        self._deriv_dir_dev = None
+        self._deriv_teacher_jv_dev = None
+        self._deriv_scale_dev = None
+        self._deriv_bank_sha = None
         self.midnear_enabled = midnear_enabled
         self.mn_pairs_per_batch = mn_pairs_per_batch
         self.mn_weight_scale = mn_weight_scale
@@ -210,6 +283,17 @@ class ParametricUMAP:
         self.fneg_lo = fneg_lo
         self.fneg_hi = fneg_hi
         self.fneg_telemetry = None   # P1: populated by fit() when fneg is on
+        self.rankneg_window = int(rankneg_window)
+        self.rankneg_exclude_neighbors = bool(rankneg_exclude_neighbors)
+        self.neg_tanh_gamma = float(neg_tanh_gamma)
+        self.kernel_anneal_frac = float(kernel_anneal_frac)
+        if not 0.0 <= self.kernel_anneal_frac < 1.0:
+            raise ValueError(f"kernel_anneal_frac must be in [0, 1), got {kernel_anneal_frac}")
+        # current kernel exponent (1.0 = no annealing); fit() ramps it when
+        # kernel_anneal_frac > 0. transform() always runs at 1.0.
+        self._kernel_exp = 1.0
+        # negative-loss scale once rank-window sampling is live (None = off)
+        self._rankneg_scale = None
         self.weighted_edge_sampling = weighted_edge_sampling
         self.graph_manifest_path = graph_manifest_path
         self.graph_manifest_sha256 = graph_manifest_sha256
@@ -218,10 +302,11 @@ class ParametricUMAP:
         # device (fp16 storage on CUDA, fp32 on CPU); False keeps the legacy path.
         self.gpu_resident_data = gpu_resident_data
         self.gpu_resident_vram_budget_gb = gpu_resident_vram_budget_gb
-        if str(x_residency).lower() not in ("auto", "host_int8"):
+        if str(x_residency).lower() not in ("auto", "host_int8", "device_int8"):
             raise ValueError(
-                f"x_residency must be 'auto' or 'host_int8', got {x_residency!r}")
+                f"x_residency must be 'auto', 'host_int8' or 'device_int8', got {x_residency!r}")
         self.x_residency = x_residency
+        self.host_int8_fast_input = bool(host_int8_fast_input)
         self._fast_device_path = False   # set True by _prepare_edge_list_training
         self._X_dev = None               # DeviceArrayDataset when fast path active
         # Benchmark hook: stop after N successful positive-LR updates. Attempted
@@ -294,12 +379,48 @@ class ParametricUMAP:
                 hidden_dim=self.hidden_dim,
                 output_dim=self.n_components,
                 num_layers=self.n_layers,
+                neck_fraction=self.neck_fraction,
             ).to(self.device)
         else:
             raise ValueError(f"Unknown architecture: {self.architecture}")
+        # 4th-review P0.1 (2026-08-29): hash the freshly-initialized weights -> lifetime
+        # seeded-ness audit. Runs AFTER core's own _init_model (no admission-guard conflict,
+        # unlike an external pre-call). A PRE-init hash isolates INIT variance unambiguously:
+        # a post-fit hash can't distinguish an unseeded init from a nondeterministic training
+        # path — the exact confound the 4th review caught. Surfaced to summaries + the save dict.
+        import hashlib as _hl
+        _h = _hl.sha256()
+        for _p in self.model.parameters():
+            _h.update(np.ascontiguousarray(_p.detach().cpu().numpy()).tobytes())
+        self.init_state_sha256 = _h.hexdigest()[:16]
 
-    def _low_dim_qs(self, src, dst):
+    def _apply_warm_start(self, warm_start_state):
+        """Load prior weights into the freshly-allocated model for a WARM-START fine-tune.
+
+        Invoked in fit() AFTER the edge-list admission guard (which requires self.model is None so the
+        graph/pipeline/weight fail-closed checks run before any GPU commit) and AFTER _init_model, so a
+        warm-start does not trip the guard the way a pre-loaded model would. Accepts a state_dict or a
+        path to a saved head/checkpoint (extracts model_state/state_dict). Records warm_start_sha256 for
+        the run manifest (the fine-tune's starting point, distinct from init_state_sha256)."""
+        import hashlib as _hl, torch as _t
+        sd = warm_start_state
+        if isinstance(sd, (str, bytes)):
+            obj = _t.load(sd, map_location=self.device, weights_only=False)
+            sd = obj.get("model_state", obj.get("state_dict", obj)) if isinstance(obj, dict) else obj
+        self.model.load_state_dict(sd)
+        _h = _hl.sha256()
+        for _p in self.model.parameters():
+            _h.update(np.ascontiguousarray(_p.detach().cpu().numpy()).tobytes())
+        self.warm_start_sha256 = _h.hexdigest()[:16]
+        logging.info("WARM-START applied: weights loaded, state sha256=%s", self.warm_start_sha256)
+
+    def _low_dim_qs(self, src, dst, pair_scale=None):
         """Low-D similarity q_ij for an edge batch, per ``self.low_dim_kernel``.
+
+        card013 local-scale kernel (opt-in): ``pair_scale`` is a DETACHED length-batch tensor = r_i·r_j
+        (per-row high-D RMS radii). When given, the umap kernel uses ``d²/(r_i·r_j)`` instead of ``d²``,
+        applied to BOTH positive and negative pairs. radii detached ⇒ autograd flows through the map delta
+        only; ``pair_scale`` all-ones reproduces the baseline loss+gradient BITWISE (default None = off).
 
         - ``legacy_lp`` (shipped historically): ``1 / (1 + a·‖Δ‖_{2b})`` where
           ``‖Δ‖_{2b}`` is the p=2b vector norm — an Lp/quasi-norm radial curve,
@@ -313,21 +434,60 @@ class ParametricUMAP:
         """
         # fp32 throughout: the singular derivative at r=0 must not run in fp16.
         delta = src.float() - dst.float()
+        # kernel annealing (0.6dev sandbox): fit() ramps _kernel_exp 0.25 -> 1.0
+        # over the first kernel_anneal_frac of the horizon; 1.0 = exact a/b.
+        e = self._kernel_exp
+        a_eff = self.a if e == 1.0 else self.a ** e
+        b_eff = self.b if e == 1.0 else self.b ** e
         if self.low_dim_kernel in ("umap", "gcauchy"):
             r2 = delta.square().sum(dim=1)
+            # card013: divide the squared map distance by the DETACHED per-pair scale r_i·r_j (local-scale
+            # kernel). pair_scale>0 ⇒ r2s==0 iff r2==0, so the r2==0 singular-derivative guard below stays
+            # correct; radii detached ⇒ gradient flows only through delta; all-ones ⇒ r2s==r2 (bitwise base).
+            r2s = r2 / pair_scale if pair_scale is not None else r2
             # P0-A: r2.pow(b) has a singular derivative b·r2^(b-1) at r2=0 for
             # b<1 → autograd yields 0·inf = NaN, silently corrupting the model on
             # self/duplicate edges (forward stays q=1, so the loss guard misses
             # it). Clamp the power's input away from 0 and select an exact 0
             # radial where r2==0, so both value (q=1) and gradient (0) are finite
             # while small nonzero radii keep the true r^(2b) curve.
-            tiny = torch.finfo(r2.dtype).tiny
-            radial_nz = r2.clamp_min(tiny).pow(self.b)
+            tiny = torch.finfo(r2s.dtype).tiny
+            radial_nz = r2s.clamp_min(tiny).pow(b_eff)
             radial = torch.where(r2 == 0, torch.zeros_like(radial_nz), radial_nz)
         else:  # legacy_lp — unchanged shipped behaviour
-            radial = torch.norm(delta, dim=1, p=2 * self.b)
+            radial = torch.norm(delta, dim=1, p=2 * b_eff)
         power = self.kernel_alpha if self.low_dim_kernel == "gcauchy" else 1.0
-        return torch.pow(1 + self.a * radial, -power), radial
+        return torch.pow(1 + a_eff * radial, -power), radial
+
+    def _refresh_rank_negatives(self, loader):
+        """Install a fresh 1D rank order of the current embedding on the sampler.
+
+        0.6dev sandbox (rank-window hard negatives): project every node's
+        CURRENT 2D position onto a random unit direction (drawn from the
+        sampler's own generator — seed-deterministic) and argsort. ~1 forward
+        pass over the training rows per epoch; 2M rows ≈ 2 s.
+        """
+        import torch
+        n = loader.n_nodes
+        direction = torch.randn(self.n_components, generator=loader.gen,
+                                device=self.device)
+        direction = direction / direction.norm().clamp_min(1e-12)
+        proj = torch.empty(n, dtype=torch.float32, device=self.device)
+        was_training = self.model.training
+        self.model.eval()
+        with torch.no_grad():
+            chunk = 262_144
+            for start in range(0, n, chunk):
+                idx = torch.arange(start, min(start + chunk, n),
+                                   device=self.device)
+                feats = loader.dataset.index_select(idx)
+                proj[start:start + len(idx)] = (
+                    self.model(feats).float() @ direction)
+        if was_training:
+            self.model.train()
+        loader.set_rank_order(torch.argsort(proj))
+        self._rankneg_scale = float(
+            (2.0 * self.rankneg_window / n) ** 0.75)
 
     def _decide_gpu_resident(self, n_train, n_features, n_pos_edges,
                              edge_set, low_memory):
@@ -685,6 +845,57 @@ class ParametricUMAP:
         # gathers + negative sampling on-device. See _decide_gpu_resident.
         n_features = int(X.shape[1])
 
+        # ── Device-int8 residency (opt-in; x_residency="device_int8") ───────
+        # Zero-transport int8: keep the full int8 X + fp16 scales RESIDENT on the
+        # GPU and gather+dequant per-batch ON DEVICE (no per-batch H2D copy).
+        # Guarded so x_residency=="auto" (the default) never enters this branch,
+        # leaving every existing fp32/fp16/host_int8 path byte-identical.
+        if str(self.x_residency).lower() == "device_int8":
+            if edge_set is not None:
+                raise RuntimeError("x_residency='device_int8' incompatible with reject_neighbors")
+            # Fail-closed VRAM pre-check (FIXED per review 2026-08-28): the resident set
+            # is int8 X + the edge arrays the sampler is about to upload + a real margin
+            # for model/opt/activations/rankneg. NEVER silently fall back to host_int8.
+            # (Earlier draft was fail-OPEN: `headroom = budget or (free-need)` — a nonzero
+            # env var made headroom always >0 so the check was DISABLED; unset, it only
+            # asked "does X alone fit", reserving nothing for what OOMs two lines later.)
+            free_b, total_b = torch.cuda.mem_get_info(self.device)
+            need_x = n_train * n_features * 1 + n_train * 2          # int8 codes + fp16 scales
+            edges_bytes = int(len(sources)) * (4 + 4 + 4)            # src+dst i32 + wt f32 on device
+            # margin covers model+optimizer+activations+rankneg rank-order arrays at champion
+            # shapes; the env var RAISES it (stricter), it can NOT bypass the check.
+            margin = max(3.5, float(os.environ.get("DEVICE_INT8_VRAM_MARGIN_GB", "3.5"))) * (1024**3)
+            need_total = need_x + edges_bytes + margin
+            if need_total > free_b:
+                raise RuntimeError(
+                    "device_int8: resident set exceeds free VRAM — X "
+                    f"{need_x/1e9:.1f} GB + edges {edges_bytes/1e9:.1f} GB + margin "
+                    f"{margin/1e9:.1f} GB = {need_total/1e9:.1f} GB > {free_b/1e9:.1f} GB free. "
+                    "Compact edges (CSR/streamed) or use host_int8. "
+                    "[breakdown printed so a 30M attempt shows which term to compact]")
+            per_batch_threshold = int(os.environ.get(
+                "PER_BATCH_EDGE_THRESHOLD", 400_000_000))
+            uwr = positive_source_rows is not None
+            device_uniform_replacement = bool(
+                uwr or (not self.weighted_edge_sampling
+                        and n_pos_edges > per_batch_threshold))
+            reason = "x_residency=device_int8 (zero-transport int8 X resident on device)"
+            logging.info("Edge-list mode: DEVICE-INT8 residency (zero-transport int8 X on device).")
+            _stamp_pipeline("device_int8", "DeviceEdgeSampler", weighted_ok=True,
+                            x_residency="device_int8",
+                            uniform_with_replacement=device_uniform_replacement)
+            di8 = HostInt8ArrayDataset(X, self.device, resident="device")   # int8 X ON device
+            self._X_dev = di8
+            self._fast_device_path = True
+            loader = DeviceEdgeSampler(
+                di8, sources, targets, weights, n_nodes=n_train,
+                pos_ratio=self.pos_ratio, batch_size=self.batch_size, shuffle=True,
+                random_state=random_state, positive_target_mode=self.positive_target_mode,
+                weighted_edge_sampling=self.weighted_edge_sampling,
+                uniform_with_replacement=uwr, positive_source_rows=positive_source_rows,
+                fixed_edges_per_source=fixed_edges_per_source, device=self.device)
+            return di8, loader, n_pos_edges
+
         # ── Host-int8 residency (opt-in; x_residency="host_int8") ───────────
         # Keep X in host RAM as int8 rows + fp16 scales (R0262 encoding) and
         # dequantise per-batch on device. Chosen for maps whose fp16/fp32 X will
@@ -716,9 +927,27 @@ class ParametricUMAP:
             # R0267: a caller may hand in an ALREADY-CONSTRUCTED host-int8 dataset
             # as X (a pre-sealed int8 substrate loaded file-backed off disk),
             # instead of an fp32 X to encode on the fly. Use it directly then —
-            # no re-encode. Every other X (fp32 array / memmap) is encoded as
-            # before, so the 2M encode-from-array path is byte-identical.
-            hi8 = X if isinstance(X, HostInt8ArrayDataset) else HostInt8ArrayDataset(X, self.device)
+            # no re-encode.
+            if isinstance(X, HostInt8ArrayDataset):
+                hi8 = X
+            elif getattr(X, "sealed_int8", False):
+                # No-double-norm guard (see §4): the sealed substrate is already
+                # _norm'd + quantized; assert it and consume its codes/scales
+                # directly (encoded=/scales=), bypassing HostInt8ArrayDataset's
+                # re-encode path entirely. No _norm, no quantize here.
+                assert getattr(X, "_prenormalized", False) is True, (
+                    "sealed_int8 substrate must be pre-normalized; refusing to "
+                    "feed a non-prenormalized sealed X to the host-int8 loader")
+                # Feed the memmaps DIRECTLY (no np.asarray): with fast_input=True
+                # the loader keeps them as plain numpy (page-cache-backed,
+                # zero-copy) and never pins the full matrix — the 30M path.
+                hi8 = HostInt8ArrayDataset(
+                    None, self.device,
+                    encoded=X.encoded, scales=X.scales,
+                    fast_input=self.host_int8_fast_input)
+            else:
+                hi8 = HostInt8ArrayDataset(
+                    X, self.device, fast_input=self.host_int8_fast_input)
             self._X_dev = hi8
             self._fast_device_path = True
             loader = DeviceEdgeSampler(
@@ -731,6 +960,7 @@ class ParametricUMAP:
                 positive_source_rows=positive_source_rows,
                 fixed_edges_per_source=fixed_edges_per_source,
                 device=self.device,
+                fast_host_int8_input=self.host_int8_fast_input,
             )
             return hi8, loader, n_pos_edges
 
@@ -1312,9 +1542,21 @@ class ParametricUMAP:
             cache_negatives_path=None,
             use_wandb=False,
             wandb_project=None,
-            wandb_run_name=None):
+            wandb_run_name=None,
+            checkpoint_every_epochs=0,
+            checkpoint_dir=None,
+            resume_from=None,
+            warm_start_state=None,
+            snapshot_steps=(),
+            snapshot_dir=None):
         """
         Fit the model using X as training data.
+
+        Resumable checkpointing (#11, opt-in default-off): checkpoint_every_epochs>0 writes an
+        epoch-boundary checkpoint (model+optimizer+scheduler+scaler+ALL RNG streams+loop counters) to
+        checkpoint_dir every N epochs. resume_from=<ckpt path> restores and continues. Acceptance bar:
+        resume is BITWISE-INVISIBLE (final trained_state_sha256 identical to the uninterrupted twin).
+        DEVICE path only (the production path); raises if enabled on other paths.
 
         Parameters
         ----------
@@ -1418,8 +1660,20 @@ class ParametricUMAP:
             dataset, loader, n_pos_edges = self._prepare_edge_list_training(
                 X, precomputed_edges_path, n_train, low_memory, random_state)
             self._poll_abort(self.ABORT_POLL_SITE_EDGE_LIST_PREPARED)
+            if self.rankneg_window > 0:
+                # 0.6dev sandbox: rank-window hard negatives need the device
+                # sampler; anything else fails closed rather than silently
+                # training uniform.
+                if not hasattr(loader, "configure_rank_negatives"):
+                    raise ValueError(
+                        f"rankneg_window requires DeviceEdgeSampler; the "
+                        f"selected pipeline uses {type(loader).__name__}")
+                loader.configure_rank_negatives(
+                    self.rankneg_window, self.rankneg_exclude_neighbors)
             if self.model is None:
                 self._init_model(n_features)
+            if warm_start_state is not None:   # warm-start AFTER admission+alloc (guard needs model=None
+                self._apply_warm_start(warm_start_state)   # at admission; weights injected here, pre-train)
             self._poll_abort(self.ABORT_POLL_SITE_MODEL_ALLOCATED)
             logging.info("Model parameters: %d", sum(p.numel() for p in self.model.parameters()))
             neg_desc = "on-the-fly"
@@ -1430,6 +1684,8 @@ class ParametricUMAP:
 
             if self.model is None:
                 self._init_model(X.shape[1])
+            if warm_start_state is not None:
+                self._apply_warm_start(warm_start_state)
 
             # Load or compute P_sym
             if precomputed_p_sym_path is not None:
@@ -1627,6 +1883,112 @@ class ParametricUMAP:
         if self._fast_device_path:
             hold_gen = torch.Generator(device=self.device)
             hold_gen.manual_seed(int(random_state) + 92821)
+
+        # ── Off-graph preservation replay setup (cards 006/007) — DEFAULT OFF ──
+        # Always reset (a reused instance must not leak a stale bank), then load
+        # only when explicitly enabled. Uses its OWN generator so the graph /
+        # negative / hold / midnear / density RNG streams are untouched.
+        self._replay_X_dev = None
+        self._replay_targets_dev = None
+        self._replay_bank_sha = None
+        replay_gen = None
+        _replay_enabled = bool(self.replay_weight is not None and self.replay_weight > 0)
+        if not _replay_enabled and self.replay_bank_path:
+            # An explicit disabled baseline (bank set, weight<=0). Logged, not loaded —
+            # never silently promote a set path into an active term.
+            logging.info("replay_bank_path set but replay_weight<=0 -> replay DISABLED (baseline).")
+        elif _replay_enabled:
+            # FAIL-CLOSED: an enabled replay MUST have a valid, finite, dimension- and
+            # count-matched bank at the normalized-input convention. A missing or
+            # malformed bank raises here, never becomes an unlabelled baseline.
+            import hashlib as _hl
+            assert np.isfinite(self.replay_weight) and self.replay_weight >= 0, \
+                f"replay_weight must be finite >=0, got {self.replay_weight}"
+            assert self.replay_bank_path and Path(self.replay_bank_path).exists(), \
+                f"replay_weight>0 requires an existing replay_bank_path (got {self.replay_bank_path!r})"
+            assert self.replay_fraction and self.replay_fraction > 0, \
+                f"replay_fraction must be >0 when replay enabled, got {self.replay_fraction}"
+            _r_m = int(self.batch_size * self.replay_fraction)
+            assert _r_m >= 1, f"replay_fraction*batch_size={_r_m} rounds to <1 replay example"
+
+            def _load_replay_bank(_path):
+                """Validate + load a replay bank into _replay_X_dev/_replay_targets_dev; return its content
+                sha (sorted ids + X + targets). Reused by the initial load, mid-run refresh (card012) and
+                resume. Keeps replay_gen untouched (continuity)."""
+                import hashlib as _hlb
+                _rb = np.load(_path)
+                for _k in ("replay_X", "replay_targets", "replay_ids"):
+                    assert _k in _rb, f"replay bank missing required array '{_k}'"
+                _rx = np.asarray(_rb["replay_X"]); _rt = np.asarray(_rb["replay_targets"], np.float32)
+                _rids = np.asarray(_rb["replay_ids"])
+                assert _rx.ndim == 2 and _rt.ndim == 2, "replay bank X/targets must be 2-D"
+                assert _rx.shape[0] == _rt.shape[0] == _rids.shape[0] and _rx.shape[0] > 0, \
+                    f"replay X/target/id row mismatch: {_rx.shape[0]}/{_rt.shape[0]}/{_rids.shape[0]}"
+                assert _rt.shape[1] == self.n_components, \
+                    f"replay_targets width {_rt.shape[1]} != n_components {self.n_components}"
+                _in_feat = next((m.in_features for m in self.model.modules()
+                                 if isinstance(m, torch.nn.Linear)), None)
+                assert _in_feat is None or _rx.shape[1] == _in_feat, \
+                    f"replay_X width {_rx.shape[1]} != model input_dim {_in_feat}"
+                assert np.isfinite(_rx).all() and np.isfinite(_rt).all(), "replay bank has non-finite values"
+                _nm = float(np.linalg.norm(_rx.astype(np.float32), axis=1).mean())
+                assert 0.9 <= _nm <= 1.1, \
+                    f"replay_X mean row-norm {_nm:.4f} not ~1 — bank not at the L2 normalized-input convention"
+                self._replay_mean_norm = _nm
+                self._replay_X_dev = torch.as_tensor(_rx, device=self.device).half()
+                self._replay_targets_dev = torch.as_tensor(_rt, device=self.device).float()
+                return _hlb.sha256(
+                    np.ascontiguousarray(np.sort(_rids.astype(np.int64))).tobytes()
+                    + np.ascontiguousarray(_rx).tobytes()
+                    + np.ascontiguousarray(_rt.astype(np.float32)).tobytes()).hexdigest()[:16]
+
+            self._replay_bank_sha = _load_replay_bank(self.replay_bank_path)
+            self._current_replay_bank_path = self.replay_bank_path
+            _rx = self._replay_X_dev  # for the log line below
+            _nm = float(getattr(self, "_replay_mean_norm", float("nan")))   # set inside _load_replay_bank
+            _rseed = (int(self.replay_seed) if self.replay_seed is not None
+                      else int(random_state) + 51549)
+            replay_gen = torch.Generator(device=self.device)
+            replay_gen.manual_seed(_rseed)
+            logging.info("off-graph replay ENABLED: %d rows (sha %s), weight=%.4g, fraction=%.4g (%d/step), "
+                         "seed=%d, mean_norm=%.4f", _rx.shape[0], self._replay_bank_sha, self.replay_weight,
+                         self.replay_fraction, _r_m, _rseed, _nm)
+
+        # ── Derivative-preservation setup (card009) — DEFAULT OFF, fail-closed ──
+        self._deriv_X_dev = None; self._deriv_dir_dev = None
+        self._deriv_teacher_jv_dev = None; self._deriv_scale_dev = None; self._deriv_bank_sha = None
+        deriv_gen = None
+        if self.deriv_weight is not None and self.deriv_weight > 0:
+            import hashlib as _hl2
+            assert np.isfinite(self.deriv_weight) and self.deriv_weight >= 0, "deriv_weight must be finite >=0"
+            assert self.deriv_bank_path and Path(self.deriv_bank_path).exists(), \
+                f"deriv_weight>0 requires an existing deriv_bank_path (got {self.deriv_bank_path!r})"
+            assert self.deriv_subbatch and int(self.deriv_subbatch) >= 1, "deriv_subbatch must be >=1"
+            assert np.isfinite(self.deriv_radius) and self.deriv_radius > 0, "deriv_radius (R0) must be finite >0"
+            _db = np.load(self.deriv_bank_path)
+            for _k in ("deriv_X", "deriv_dir", "deriv_teacher_jv", "deriv_scale", "deriv_ids"):
+                assert _k in _db, f"deriv bank missing required array '{_k}'"
+            _dx = np.asarray(_db["deriv_X"]); _dv = np.asarray(_db["deriv_dir"], np.float32)
+            _djv = np.asarray(_db["deriv_teacher_jv"], np.float32); _ds = np.asarray(_db["deriv_scale"], np.float32)
+            _dids = np.asarray(_db["deriv_ids"])
+            _in_feat2 = next((m.in_features for m in self.model.modules() if isinstance(m, torch.nn.Linear)), None)
+            assert _dx.ndim == 2 and _dv.shape == _dx.shape, "deriv_X/deriv_dir shape mismatch"
+            assert _in_feat2 is None or _dx.shape[1] == _in_feat2, f"deriv_X width != model input {_in_feat2}"
+            assert _djv.ndim == 2 and _djv.shape[1] == self.n_components and _djv.shape[0] == _dx.shape[0], \
+                "deriv_teacher_jv must be [n, n_components] matching deriv_X"
+            assert _ds.shape[0] == _dx.shape[0] and _dids.shape[0] == _dx.shape[0], "deriv row-count mismatch"
+            assert np.isfinite(_dx).all() and np.isfinite(_dv).all() and np.isfinite(_djv).all() and np.isfinite(_ds).all(), \
+                "deriv bank has non-finite values"
+            self._deriv_X_dev = torch.as_tensor(_dx, device=self.device).float()
+            self._deriv_dir_dev = torch.as_tensor(_dv, device=self.device).float()
+            self._deriv_teacher_jv_dev = torch.as_tensor(_djv, device=self.device).float()
+            self._deriv_scale_dev = torch.as_tensor(_ds, device=self.device).float()
+            self._deriv_bank_sha = _hl2.sha256(np.ascontiguousarray(np.sort(_dids.astype(np.int64))).tobytes()
+                                               + np.ascontiguousarray(_djv).tobytes()).hexdigest()[:16]
+            _dseed = int(self.deriv_seed) if self.deriv_seed is not None else int(random_state) + 74093
+            deriv_gen = torch.Generator(device=self.device); deriv_gen.manual_seed(_dseed)
+            logging.info("derivative preservation ENABLED: %d rows (sha %s), weight=%.4g, subbatch=%d, R0=%.4f, seed=%d",
+                         _dx.shape[0], self._deriv_bank_sha, self.deriv_weight, int(self.deriv_subbatch), self.deriv_radius, _dseed)
         mn_total_steps = (
             self.total_steps_estimate if self.total_steps_estimate > 0
             else max(len(loader) * self.n_epochs, 1)
@@ -1664,6 +2026,11 @@ class ParametricUMAP:
             if hasattr(loader, "close"):
                 loader.close()
             raise ValueError("training loader plan must contain at least one batch")
+        # card008: LR-peak / floor sanity (default lr_min=0 preserves the historical sequence).
+        if not (np.isfinite(self.learning_rate) and self.learning_rate > 0):
+            raise ValueError(f"learning_rate (LR peak) must be finite >0, got {self.learning_rate}")
+        if not (0.0 <= float(self.lr_min) <= self.learning_rate):
+            raise ValueError(f"lr_min {self.lr_min} must satisfy 0 <= lr_min <= lr_peak {self.learning_rate}")
         if self.lr_schedule == "cosine":
             if int(self.total_steps_estimate) <= 0:
                 lr_horizon = planned_loop
@@ -1676,6 +2043,9 @@ class ParametricUMAP:
                 raise ValueError(f"warmup_steps ({W}) >= LR horizon ({H}); the schedule "
                                  f"would never reach full LR (P0-3).")
 
+            # Optional cosine FLOOR (card008): decay to lr_min instead of 0.
+            _floor = (float(self.lr_min) / self.learning_rate) if (self.lr_min and self.learning_rate > 0) else 0.0
+
             def lr_lambda(u):
                 # u = successful positive-LR updates already taken (0-based).
                 if W > 0 and u < W:
@@ -1683,9 +2053,14 @@ class ParametricUMAP:
                 if u >= H:
                     return 0.0                  # never applied — we stop at H
                 progress = (u - W) / max(1, H - W)
-                return 0.5 * (1.0 + np.cos(np.pi * min(progress, 1.0)))
+                return _floor + (1.0 - _floor) * 0.5 * (1.0 + np.cos(np.pi * min(progress, 1.0)))
 
             scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+        elif self.lr_schedule == "constant":
+            # card008: TRULY constant LR (lambda ≡ 1.0) — distinct from "plateau"
+            # (ReduceLROnPlateau), which can halve the rate on a loss plateau.
+            scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda u: 1.0)
+            lr_horizon = planned_loop
         elif self.lr_schedule == "plateau":
             scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
                 optimizer, mode='min', factor=0.5, patience=5)
@@ -1724,6 +2099,7 @@ class ParametricUMAP:
             "executed_iters": 0, "n_pos_edges": int(n_pos_edges),
             # P0-3: budget accounting — H successful positive-LR updates.
             "lr_used_first": None, "lr_used_last": None, "next_lr": None,
+            "lr_used_min": None, "lr_used_max": None, "lr_used_sum": 0.0, "lr_used_count": 0,
             "budget_satisfied": None, "use_amp": bool(use_amp),
             "amp_dtype": ("bfloat16" if amp_bf16 else
                           ("float16" if use_amp else None)),
@@ -1807,7 +2183,248 @@ class ParametricUMAP:
         consecutive_nonfinite_losses = 0
         consecutive_nonfinite_gradients = 0   # P0-3: separate from the loss counter
         fneg_epoch_telemetry = []   # P1: per-epoch fneg diagnostics (opt-in)
-        for epoch in range(self.n_epochs):
+        # 0.6dev sandbox: annealed runs start at the weakened kernel; every
+        # other run keeps the exact kernel from step 0.
+        self._kernel_exp = 0.25 if self.kernel_anneal_frac > 0 else 1.0
+        # ── #11 resumable checkpointing (opt-in, default-off, DEVICE path only) ──
+        # Epoch-boundary state: every RNG stream the loop reads (torch global cpu+cuda, the sampler
+        # gen, the 3 aux gens np+torch) + model/optimizer/scheduler/scaler + loop counters. Acceptance
+        # bar: resume is bitwise-invisible to trained_state_sha256. See CHECKPOINTING_DESIGN.md.
+        _ckpt_on = (int(checkpoint_every_epochs or 0) > 0 or bool(resume_from)
+                    or bool(getattr(self, "_checkpoint_step_targets", None)))   # card012 step ckpts too
+        if _ckpt_on and not self._fast_device_path:
+            raise NotImplementedError(
+                "checkpointing is implemented for the DEVICE path only (the production >6h path); "
+                "the current run is on a non-device path.")
+
+        def _ckpt_state(cur_epoch, cur_global_step):
+            import numpy as _np
+            def _npst(rng): return None if rng is None else rng.get_state()
+            def _tgst(g): return None if g is None else g.get_state().cpu()
+            return {
+                "schema": "pumap-ckpt-2026-08-30", "epoch": int(cur_epoch),
+                "global_step": int(cur_global_step),
+                "init_state_sha256": getattr(self, "init_state_sha256", None),
+                "config": {"n_epochs": self.n_epochs, "lr_horizon": lr_horizon,
+                           "batch_size": self.batch_size, "architecture": self.architecture,
+                           "random_state": int(random_state),
+                           # LR schedule identity (card008): LambdaLR closure semantics are not
+                           # serialized, so resume must re-validate schedule/peak/floor/horizon.
+                           "lr_schedule": self.lr_schedule, "learning_rate": float(self.learning_rate),
+                           "lr_min": float(self.lr_min),
+                           # Replay identity is part of the resumable config: a resume
+                           # must reuse the exact bank/weight/fraction/seed or fail closed.
+                           "replay_enabled": bool(_replay_enabled),
+                           "replay_weight": float(self.replay_weight) if _replay_enabled else 0.0,
+                           "replay_fraction": float(self.replay_fraction) if _replay_enabled else 0.0,
+                           "replay_seed": (int(self.replay_seed) if self.replay_seed is not None else None),
+                           "replay_bank_sha": self._replay_bank_sha,
+                           # Derivative-preservation identity (card009) — resume must reuse the exact
+                           # bank/weight/subbatch/radius/seed or fail closed.
+                           "deriv_enabled": bool(self._deriv_teacher_jv_dev is not None),
+                           "deriv_weight": float(self.deriv_weight) if self._deriv_teacher_jv_dev is not None else 0.0,
+                           "deriv_subbatch": int(self.deriv_subbatch) if self._deriv_teacher_jv_dev is not None else 0,
+                           "deriv_radius": float(self.deriv_radius) if self._deriv_teacher_jv_dev is not None else 0.0,
+                           "deriv_seed": (int(self.deriv_seed) if self.deriv_seed is not None else None),
+                           "deriv_bank_sha": self._deriv_bank_sha},
+                "model": self.model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(),
+                "scaler": (scaler.state_dict() if scaler is not None else None),
+                "torch_rng": torch.get_rng_state(),
+                "cuda_rng": (torch.cuda.get_rng_state_all() if 'cuda' in str(self.device) else None),
+                "loader_gen": _tgst(getattr(loader, "gen", None)),
+                "mn_gen": _tgst(mn_gen), "mn_rng": _npst(mn_rng),
+                "dens_gen": _tgst(dens_gen), "dens_rng": _npst(dens_rng),
+                "hold_gen": _tgst(hold_gen), "hold_rng": _npst(hold_rng),
+                "replay_gen": _tgst(replay_gen),
+                "deriv_gen": _tgst(deriv_gen),
+                "train_stats": dict(self._train_stats),
+                # card012 mid-epoch (step) resume: within-epoch loader position + rank order + active bank.
+                # Off-card runs never read these; present only for step checkpoints.
+                "loader_perm": (loader.perm.detach().cpu() if getattr(loader, "perm", None) is not None else None),
+                "loader_pos_idx": int(getattr(loader, "pos_idx", 0)),
+                "loader_batch_no": int(getattr(loader, "batch_no", 0)),
+                "loader_rank_of_node": (loader._rank_of_node.detach().cpu() if getattr(loader, "_rank_of_node", None) is not None else None),
+                "loader_node_at_rank": (loader._node_at_rank.detach().cpu() if getattr(loader, "_node_at_rank", None) is not None else None),
+                "rankneg_scale": (float(self._rankneg_scale) if getattr(self, "_rankneg_scale", None) is not None else None),
+                "current_replay_bank_path": getattr(self, "_current_replay_bank_path", None) or self.replay_bank_path,
+                # card012 admission identity: arm / refresh on-off / cadence / pool+teacher+selection-seed /
+                # INITIAL bank sha (separate from the active bank). A resume with a different experiment
+                # config fails closed BEFORE any step (validated ahead of the bank auto-restore).
+                "card012_identity": getattr(self, "_card012_identity", None),
+            }
+
+        def _write_ckpt(cur_epoch, cur_global_step, name=None):
+            import os as _os, re as _re
+            _os.makedirs(checkpoint_dir, exist_ok=True)
+            _path = _os.path.join(checkpoint_dir, f"ckpt-{name or ('epoch' + str(cur_epoch))}.pt")
+            _tmp = f"{_path}.tmp.{_os.getpid()}"
+            _st = _ckpt_state(cur_epoch, cur_global_step)
+            # STEP checkpoints (card012 mid-epoch) carry the within-epoch continue contract; EPOCH
+            # checkpoints (legacy cards 006-009) do NOT — resume must rebuild perm + refresh rank.
+            _st["step_checkpoint"] = bool(name and str(name).startswith("step"))
+            torch.save(_st, _tmp)
+            _os.replace(_tmp, _path)   # atomic
+            # keep last 2 — sort by the INTEGER epoch, NOT the string (else "epoch8" sorts after
+            # "epoch10" and the newest checkpoints get pruned while stale single-digit ones survive).
+            def _epnum(_p):
+                _m = _re.search(r"ckpt-epoch(\d+)\.pt$", _p)
+                return int(_m.group(1)) if _m else -1
+            _cks = sorted((_os.path.join(checkpoint_dir, f) for f in _os.listdir(checkpoint_dir)
+                           if f.startswith("ckpt-epoch") and f.endswith(".pt")), key=_epnum)
+            for _old in _cks[:-2]:
+                try: _os.remove(_old)
+                except OSError: pass
+            logging.info("checkpoint written: %s (global_step=%d)", _path, cur_global_step)
+
+        start_epoch = 0
+        if resume_from and float(getattr(self, "_inject_frac_cfg", 0.0) or 0.0) > 0.0:
+            raise RuntimeError("card011 injection prohibits resume (injection-generator + pool-stage resume "
+                               "state is not implemented) — clean per-arm restart only; fail closed.")
+        if resume_from:
+            _ck = torch.load(resume_from, map_location=self.device, weights_only=False)
+            _cfg = _ck.get("config", {})
+            # card012: validate the full experiment/admission identity (arm / refresh on-off / cadence /
+            # candidate-pool + teacher + selection-seed / INITIAL bank sha) BEFORE any bank restore, so a
+            # wrong caller config fails closed pre-step (not a generic downstream error).
+            _saved_id = _ck.get("card012_identity"); _cur_id = getattr(self, "_card012_identity", None)
+            if (_saved_id is not None or _cur_id is not None) and _saved_id != _cur_id:
+                raise ValueError(f"card012 resume admission-identity mismatch (arm/refresh/cadence/pool/"
+                                 f"teacher/selection_seed/initial_bank): ckpt {_saved_id} vs current {_cur_id}")
+            # a checkpoint taken AFTER a mid-run bank refresh records the REFRESHED bank sha; reload that
+            # bank BEFORE the replay-sha match below so a post-refresh resume passes (not a mismatch).
+            _bankpath = _ck.get("current_replay_bank_path")
+            if _replay_enabled and _bankpath and _bankpath != self.replay_bank_path:
+                self.replay_bank_path = _bankpath
+                self._replay_bank_sha = _load_replay_bank(_bankpath)
+                self._current_replay_bank_path = _bankpath
+            if _cfg.get("random_state") != int(random_state) or _cfg.get("lr_horizon") != lr_horizon:
+                raise ValueError(f"resume config mismatch: ckpt {_cfg} vs current "
+                                 f"seed={random_state} lr_horizon={lr_horizon}")
+            # LR schedule identity must match (LambdaLR closure is not serialized) — fail closed.
+            _lr_cur = {"lr_schedule": self.lr_schedule, "learning_rate": float(self.learning_rate), "lr_min": float(self.lr_min)}
+            _lr_saved = {k: _cfg.get(k) for k in _lr_cur}
+            if any(k in _cfg for k in _lr_cur) and _lr_saved != _lr_cur:
+                raise ValueError(f"resume LR-schedule mismatch: ckpt {_lr_saved} vs current {_lr_cur}")
+            # Replay identity must match exactly, or fail closed before any step.
+            if bool(_cfg.get("replay_enabled", False)) != _replay_enabled:
+                raise ValueError(f"resume replay_enabled mismatch: ckpt {_cfg.get('replay_enabled')} "
+                                 f"vs current {_replay_enabled}")
+            if _replay_enabled:
+                _cur = {"replay_weight": float(self.replay_weight), "replay_fraction": float(self.replay_fraction),
+                        "replay_seed": (int(self.replay_seed) if self.replay_seed is not None else None),
+                        "replay_bank_sha": self._replay_bank_sha}
+                _saved = {k: _cfg.get(k) for k in _cur}
+                if _saved != _cur:
+                    raise ValueError(f"resume replay config/content mismatch: ckpt {_saved} vs current {_cur}")
+                if _ck.get("replay_gen") is None:
+                    raise ValueError("resume with replay enabled but checkpoint has no replay_gen RNG state")
+            # Derivative-preservation identity must match exactly, or fail closed.
+            _deriv_enabled = self._deriv_teacher_jv_dev is not None
+            if bool(_cfg.get("deriv_enabled", False)) != _deriv_enabled:
+                raise ValueError(f"resume deriv_enabled mismatch: ckpt {_cfg.get('deriv_enabled')} vs current {_deriv_enabled}")
+            if _deriv_enabled:
+                _dcur = {"deriv_weight": float(self.deriv_weight), "deriv_subbatch": int(self.deriv_subbatch),
+                         "deriv_radius": float(self.deriv_radius),
+                         "deriv_seed": (int(self.deriv_seed) if self.deriv_seed is not None else None),
+                         "deriv_bank_sha": self._deriv_bank_sha}
+                _dsaved = {k: _cfg.get(k) for k in _dcur}
+                if _dsaved != _dcur:
+                    raise ValueError(f"resume deriv config/content mismatch: ckpt {_dsaved} vs current {_dcur}")
+                if _ck.get("deriv_gen") is None:
+                    raise ValueError("resume with deriv enabled but checkpoint has no deriv_gen RNG state")
+            self.model.load_state_dict(_ck["model"])
+            optimizer.load_state_dict(_ck["optimizer"])
+            scheduler.load_state_dict(_ck["scheduler"])
+            if scaler is not None and _ck.get("scaler") is not None:
+                scaler.load_state_dict(_ck["scaler"])
+            torch.set_rng_state(_ck["torch_rng"].to("cpu", torch.uint8))
+            if _ck.get("cuda_rng") is not None and 'cuda' in str(self.device):
+                torch.cuda.set_rng_state_all([s.to("cpu", torch.uint8) for s in _ck["cuda_rng"]])
+            def _setg(g, st):
+                if g is not None and st is not None:
+                    g.set_state(st.to("cpu", torch.uint8))
+            _setg(getattr(loader, "gen", None), _ck.get("loader_gen"))
+            _setg(mn_gen, _ck.get("mn_gen"));  _setg(dens_gen, _ck.get("dens_gen"))
+            _setg(hold_gen, _ck.get("hold_gen"))
+            _setg(replay_gen, _ck.get("replay_gen"))
+            _setg(deriv_gen, _ck.get("deriv_gen"))
+            if _ck.get("mn_rng") is not None: mn_rng.set_state(_ck["mn_rng"])
+            if _ck.get("dens_rng") is not None: dens_rng.set_state(_ck["dens_rng"])
+            if _ck.get("hold_rng") is not None: hold_rng.set_state(_ck["hold_rng"])
+            # card012 mid-epoch (STEP) resume ONLY: restore within-epoch loader position + rank order + scale
+            # so the first resumed epoch CONTINUES bitwise. EPOCH checkpoints (legacy) do NOT continue — the
+            # first resumed epoch rebuilds perm + refreshes rank as normal (regression fix).
+            if bool(_ck.get("step_checkpoint", False)):
+                if _ck.get("loader_perm") is not None:
+                    loader.perm = _ck["loader_perm"].to(self.device)
+                if hasattr(loader, "pos_idx"): loader.pos_idx = int(_ck.get("loader_pos_idx", 0))
+                if hasattr(loader, "batch_no"): loader.batch_no = int(_ck.get("loader_batch_no", 0))
+                if _ck.get("loader_rank_of_node") is not None:
+                    loader._rank_of_node = _ck["loader_rank_of_node"].to(self.device)
+                if _ck.get("loader_node_at_rank") is not None:
+                    loader._node_at_rank = _ck["loader_node_at_rank"].to(self.device)
+                if _ck.get("rankneg_scale") is not None:
+                    self._rankneg_scale = float(_ck["rankneg_scale"])
+                self._resume_continue = True   # first resumed epoch continues (cleared after it)
+            else:
+                self._resume_continue = False  # legacy epoch-boundary resume: rebuild perm + refresh rank
+            global_step = int(_ck["global_step"])
+            self._train_stats.update(_ck["train_stats"])
+            start_epoch = int(_ck["epoch"])
+            logging.info("RESUMED from %s at epoch %d (global_step=%d)",
+                         resume_from, start_epoch, global_step)
+
+        # Inference-only step snapshots (cards 006/007 diagnostics: 35K/70K/140K).
+        # These are model-only exports written OUTSIDE the epoch-boundary checkpoint
+        # pruner; they are NOT resumable and must never be resumed from. Only steps
+        # still ahead of the current position are retained on resume.
+        _snap_remaining = set(int(s) for s in (snapshot_steps or ()) if int(s) > global_step)
+        if _snap_remaining and not snapshot_dir:
+            raise ValueError("snapshot_steps set but snapshot_dir is None")
+
+        # Card011 verified/collision negative injection (opt-in via instance attrs;
+        # default-off). _inject_frac_cfg>0 turns on the sampler's front-slot overwrite;
+        # _inject_pool = (src_np, dst_np) is the INITIAL (step-0) pool; _inject_refresh_fn
+        # (self, step)->(src_np, dst_np) re-mines from the CURRENT map at _inject_refresh_steps
+        # (e.g. 20K/40K). No effect on any run that does not set these.
+        _inject_frac_cfg = float(getattr(self, "_inject_frac_cfg", 0.0) or 0.0)
+        _inject_refresh_steps = set(int(s) for s in (getattr(self, "_inject_refresh_steps", ()) or ()))
+        if _inject_frac_cfg > 0.0 and hasattr(loader, "_inject_frac"):
+            import torch as _t
+            loader._inject_frac = _inject_frac_cfg
+            _pool = getattr(self, "_inject_pool", None)
+            if _pool is not None:
+                _ps, _pd = _pool
+                loader._inject_src = _t.as_tensor(_ps, dtype=_t.long, device=self.device)
+                loader._inject_dst = _t.as_tensor(_pd, dtype=_t.long, device=self.device)
+            self._train_stats.setdefault("inject_refreshes", [])
+
+        # card013 local-scale kernel (opt-in): upload the per-row radii to device + enable the sampler's
+        # pair-id stash so the loop can gather r_i·r_j. Off (attr unset) ⇒ every existing run is unchanged.
+        _c13_radii = getattr(self, "_card013_radii", None)
+        if _c13_radii is not None:
+            import torch as _t
+            _rr = _t.as_tensor(np.asarray(_c13_radii, np.float32), device=self.device)
+            assert bool(_t.isfinite(_rr).all()) and bool((_rr > 0).all()), "card013 radii must be finite+positive"
+            self._card013_radii_dev = _rr
+            loader._stash_ids = True
+
+        for epoch in range(start_epoch, self.n_epochs):
+            if (checkpoint_every_epochs and checkpoint_dir and epoch > start_epoch
+                    and epoch % int(checkpoint_every_epochs) == 0):
+                _write_ckpt(epoch, global_step)
+            if self.rankneg_window > 0 and hasattr(loader, "set_rank_order") \
+                    and not (getattr(self, "_resume_continue", False) and epoch == start_epoch):
+                # 0.6dev sandbox: re-project the CURRENT embedding on a fresh
+                # random direction and re-rank, EVERY epoch including the first
+                # (upstream semantics — the random-init projection is an
+                # arbitrary but valid order, and the 2M harness only runs 2
+                # epochs, so skipping epoch 0 would halve the treatment dose).
+                # card012: on the FIRST resumed epoch the rank order was restored from the
+                # checkpoint, so skip the re-refresh (which would advance loader.gen + re-rank).
+                self._refresh_rank_negatives(loader)
             epoch_loss_t = torch.zeros((), device=self.device)
             epoch_umap_t = torch.zeros((), device=self.device)
             epoch_corr_t = torch.zeros((), device=self.device)
@@ -1832,7 +2449,13 @@ class ParametricUMAP:
 
             if self._fast_device_path:
                 # DeviceEdgeSampler yields (src, dst, targets) already on-device.
-                _batch_iter = iter(loader)
+                # card012: on the FIRST resumed epoch, use the loader AS-IS (do NOT iter()->rebuild perm/
+                # reset pos_idx) so __next__ continues from the restored perm+pos_idx; clear the flag after.
+                if getattr(self, "_resume_continue", False) and epoch == start_epoch:
+                    _batch_iter = loader
+                    self._resume_continue = False
+                else:
+                    _batch_iter = iter(loader)
 
                 def _get_next(_it=_batch_iter):
                     try:
@@ -1848,13 +2471,28 @@ class ParametricUMAP:
                 self._poll_abort(self.ABORT_POLL_SITE_TRAIN_BATCH)
                 self._train_stats["attempted_batches"] += 1
                 optimizer.zero_grad(set_to_none=True)
-                src_values, dst_values, targets = batch
+                _reuse = getattr(loader, "endpoint_reuse", False)
+                if _reuse:                          # C1: (unique_feats, inverse, n_pairs, targets)
+                    _ufeats, _inv, _n_pairs, targets = batch
+                else:
+                    src_values, dst_values, targets = batch
 
                 _fwd_ph = _ph("forward")   # S2: forward + kernel + BCE loss
                 _fwd_ph.__enter__()
                 with torch.autocast(device_type='cuda' if use_amp else 'cpu', enabled=bool(use_amp), dtype=amp_dtype):
                     # Forward pass
-                    if getattr(loader, "fused_endpoint_forward", False):
+                    if _reuse:
+                        if self.use_batchnorm or self.use_dropout:
+                            raise RuntimeError(
+                                "endpoint reuse requires batchnorm/dropout disabled")
+                        if self.correlation_weight != 0.0:
+                            raise RuntimeError(
+                                "endpoint reuse is incompatible with correlation_weight!=0 "
+                                "(the correlation term needs the per-pair feature vectors)")
+                        _z = self.model(_ufeats)   # forward each unique endpoint ONCE
+                        src_embeddings = _z[_inv[:_n_pairs]]   # gather back to pair order (preserves multiplicity)
+                        dst_embeddings = _z[_inv[_n_pairs:]]
+                    elif getattr(loader, "fused_endpoint_forward", False):
                         if self.use_batchnorm or self.use_dropout:
                             raise RuntimeError(
                                 "fused endpoint forward requires batchnorm/dropout disabled")
@@ -1871,7 +2509,14 @@ class ParametricUMAP:
                     # Low-D similarity kernel (P0.1 switch). `dists` is the
                     # kernel's radial term (‖Δ‖_{2b} legacy / ‖Δ‖²^b umap), used
                     # only for optional per-batch stats below.
-                    qs, dists = self._low_dim_qs(src_embeddings, dst_embeddings)
+                    # card013 (opt-in): gather DETACHED per-pair local-scale r_i·r_j from the stashed
+                    # pair-order node ids; None ⇒ baseline. Guarded ⇒ no effect on any run without radii.
+                    _pair_scale = None
+                    _radii = getattr(self, "_card013_radii_dev", None)
+                    if _radii is not None:
+                        _as = loader._last_all_src; _ad = loader._last_all_dst
+                        _pair_scale = (_radii.index_select(0, _as) * _radii.index_select(0, _ad)).detach()
+                    qs, dists = self._low_dim_qs(src_embeddings, dst_embeddings, pair_scale=_pair_scale)
 
                     # Keep BCE inputs in its valid probability domain. Larger
                     # scale pilots can occasionally produce non-finite low-dim
@@ -1883,38 +2528,57 @@ class ParametricUMAP:
                 # precision, then compute BCE in fp32.
                 targets_for_loss = torch.nan_to_num(targets.float(), nan=0.0, posinf=1.0, neginf=0.0)
                 targets_for_loss = torch.clamp(targets_for_loss, min=0.0, max=1.0)
-                if self.fneg_weight > 0:
-                    # Track 4C: up-weight the BCE of mid-range negatives (extra
-                    # repulsion where fog lives). "Mid-range" = 2D pair distance
-                    # in [fneg_lo, fneg_hi] x p90 map radius, both measured this
-                    # batch. Reweighting is gradient-equivalent to oversampling
-                    # those negatives; no sampler change, legacy path untouched.
+                _per_elem_loss = (self.fneg_weight > 0
+                                  or self.neg_tanh_gamma > 0
+                                  or self.rankneg_window > 0)
+                if _per_elem_loss:
                     per_elem = torch.nn.functional.binary_cross_entropy(
                         qs.float(), targets_for_loss, reduction="none")
+                    neg_mask = targets_for_loss < 0.5
+                    if self.neg_tanh_gamma > 0:
+                        # 0.6dev sandbox: soft cap on the NEGATIVE-pair loss,
+                        # gamma*tanh(l/gamma) (upstream caps the repulsive grad
+                        # norm; this loss-space analog bounds it monotonically).
+                        g = self.neg_tanh_gamma
+                        per_elem = torch.where(
+                            neg_mask, g * torch.tanh(per_elem / g), per_elem)
                     w = torch.ones_like(per_elem)
-                    with torch.no_grad():
-                        endpts = torch.cat([src_embeddings, dst_embeddings], dim=0).float()
-                        center = endpts.mean(dim=0)
-                        pr = torch.linalg.vector_norm(endpts - center, dim=1)
-                        R = torch.quantile(pr, 0.9)
-                        r2d = torch.linalg.vector_norm(
-                            (src_embeddings - dst_embeddings).float(), dim=1)
-                        band = ((targets_for_loss < 0.5)
-                                & (r2d >= self.fneg_lo * R)
-                                & (r2d <= self.fneg_hi * R))
-                    w = w + band.float() * self.fneg_weight
+                    if self.rankneg_window > 0 and self._rankneg_scale is not None:
+                        # rank-window hard negatives are ~(2W/N) as numerous a
+                        # pool as uniform; scale their repulsion by (2W/N)^0.75
+                        # (upstream's correction) once rank sampling is live.
+                        w = torch.where(
+                            neg_mask, w * self._rankneg_scale, w)
+                    if self.fneg_weight > 0:
+                        # Track 4C: up-weight the BCE of mid-range negatives
+                        # (extra repulsion where fog lives). "Mid-range" = 2D
+                        # pair distance in [fneg_lo, fneg_hi] x p90 map radius,
+                        # both measured this batch. Reweighting is gradient-
+                        # equivalent to oversampling those negatives.
+                        with torch.no_grad():
+                            endpts = torch.cat([src_embeddings, dst_embeddings], dim=0).float()
+                            center = endpts.mean(dim=0)
+                            pr = torch.linalg.vector_norm(endpts - center, dim=1)
+                            R = torch.quantile(pr, 0.9)
+                            r2d = torch.linalg.vector_norm(
+                                (src_embeddings - dst_embeddings).float(), dim=1)
+                            band = (neg_mask
+                                    & (r2d >= self.fneg_lo * R)
+                                    & (r2d <= self.fneg_hi * R))
+                        w = w + band.float() * self.fneg_weight
                     umap_loss = (per_elem * w).sum() / w.sum()
-                    with torch.no_grad():
-                        _pe = per_elem.detach()
-                        fneg_band_t += band.sum()
-                        fneg_neg_t += (targets_for_loss < 0.5).sum()
-                        fneg_extra_t += (_pe * band.float() * self.fneg_weight).sum()
-                        fneg_wsum_t += (_pe * w).sum()
-                        fneg_R_sum += R
-                        fneg_R_sqsum += R * R
-                        fneg_R_min = torch.minimum(fneg_R_min, R)
-                        fneg_R_max = torch.maximum(fneg_R_max, R)
-                        fneg_batches += 1
+                    if self.fneg_weight > 0:
+                        with torch.no_grad():
+                            _pe = per_elem.detach()
+                            fneg_band_t += band.sum()
+                            fneg_neg_t += neg_mask.sum()
+                            fneg_extra_t += (_pe * band.float() * self.fneg_weight).sum()
+                            fneg_wsum_t += (_pe * w).sum()
+                            fneg_R_sum += R
+                            fneg_R_sqsum += R * R
+                            fneg_R_min = torch.minimum(fneg_R_min, R)
+                            fneg_R_max = torch.maximum(fneg_R_max, R)
+                            fneg_batches += 1
                 else:
                     umap_loss = self.loss_fn(qs.float(), targets_for_loss)
                 # P0.3: skip the correlation branch entirely when its weight is 0
@@ -2040,6 +2704,53 @@ class ParametricUMAP:
                     hold_loss = (z_h.float() - h_tgt.float()).pow(2).sum(dim=1).mean()
                     loss = loss + self.anchor_hold_weight * hold_loss
                     hold_loss_val = hold_loss.item() if use_wandb else 0.0
+
+                # ── Off-graph preservation replay term (cards 006/007) ──
+                # Independent seeded RNG draws replay_fraction*batch rows (819 at
+                # bs16384) from the FIXED external bank; the frozen teacher coords
+                # are constant tensors so the gradient reaches the student only.
+                # These rows never touch the graph/negative sampler — with replay
+                # off (bank None) this whole block is skipped and the stream above
+                # is byte-identical to the historical path.
+                replay_loss_val = 0.0
+                if self._replay_targets_dev is not None:
+                    r_m = max(1, int(self.batch_size * self.replay_fraction))
+                    r_idx = torch.randint(0, self._replay_X_dev.shape[0], (r_m,),
+                                          generator=replay_gen, device=self.device)
+                    # Bank stays fp16-resident; cast only the tiny gathered slice to the
+                    # model's parameter dtype so it matches on CPU (no autocast) and GPU
+                    # (fp32 params + cuda autocast recasts per-op) alike.
+                    r_feats = self._replay_X_dev.index_select(0, r_idx).to(
+                        dtype=next(self.model.parameters()).dtype)
+                    r_tgt = self._replay_targets_dev.index_select(0, r_idx)
+                    with torch.autocast(device_type='cuda' if use_amp else 'cpu',
+                                        enabled=bool(use_amp), dtype=amp_dtype):
+                        z_r = self.model(r_feats)
+                    replay_loss = (z_r.float() - r_tgt.float()).pow(2).sum(dim=1).mean()
+                    loss = loss + self.replay_weight * replay_loss
+                    replay_loss_val = replay_loss.item() if use_wandb else 0.0
+
+                # ── Derivative-preservation term (card009, Sobolev-style) ──
+                # On a small subbatch, match the student's directional derivative to the
+                # frozen teacher's cached one: deriv_weight * mean(sum((s*(Jv_new - Jv_teacher)/R0)^2)).
+                # Jv_new is a create_graph JVP (gradient reaches student params); Jv_teacher is a
+                # constant tensor (no gradient to teacher). Computed in fp32 (autocast off) for
+                # stable double-backward. Independent RNG; inputs enter ONLY this loss.
+                deriv_loss_val = 0.0
+                if self._deriv_teacher_jv_dev is not None:
+                    d_n = self._deriv_X_dev.shape[0]; d_m = min(int(self.deriv_subbatch), d_n)
+                    d_idx = torch.randint(0, d_n, (d_m,), generator=deriv_gen, device=self.device)
+                    xd = self._deriv_X_dev.index_select(0, d_idx)
+                    vd = self._deriv_dir_dev.index_select(0, d_idx)
+                    sd = self._deriv_scale_dev.index_select(0, d_idx)
+                    jv_teacher = self._deriv_teacher_jv_dev.index_select(0, d_idx)
+                    with torch.autocast(device_type='cuda' if use_amp else 'cpu', enabled=False):
+                        _, jv_student = torch.autograd.functional.jvp(
+                            lambda inp: self.model(inp), xd, vd, create_graph=True)
+                    deriv_term = ((sd.unsqueeze(1) * (jv_student.float() - jv_teacher) / self.deriv_radius)
+                                  ).pow(2).sum(dim=1).mean()
+                    loss = loss + self.deriv_weight * deriv_term
+                    deriv_loss_val = deriv_term.item() if use_wandb else 0.0
 
                 _fwd_ph.__exit__(None, None, None)   # S2: close forward+loss phase
 
@@ -2171,12 +2882,25 @@ class ParametricUMAP:
                 )
                 if successful_positive_update:
                     consecutive_nonfinite_gradients = 0   # P0-3: reset on real progress
+                    # card008: exact used-LR sequence summary (min/max/sum/count) so a
+                    # constant control can be PROVEN constant (min==max==base) without
+                    # storing the full 70K sequence.
+                    st["lr_used_min"] = lr_used if st["lr_used_min"] is None else min(st["lr_used_min"], lr_used)
+                    st["lr_used_max"] = lr_used if st["lr_used_max"] is None else max(st["lr_used_max"], lr_used)
+                    st["lr_used_sum"] += lr_used
+                    st["lr_used_count"] += 1
                     # Advance the schedule ONLY on a successful update, so an
                     # AMP-overflow skip does not consume the LR horizon.
                     if self.lr_schedule == "cosine":
                         scheduler.step()
                         st["scheduler_steps"] += 1
                         st["next_lr"] = optimizer.param_groups[0]['lr']
+                    if self.kernel_anneal_frac > 0:
+                        # 0.6dev sandbox: exponent ramps 0.25 -> 1.0 over the
+                        # first kernel_anneal_frac of the horizon, measured in
+                        # the same successful updates the LR schedule consumes.
+                        p = st["scheduler_steps"] / max(1.0, lr_horizon * self.kernel_anneal_frac)
+                        self._kernel_exp = 0.25 + 0.75 * min(p, 1.0)
                 # If scaler.step skipped (scale decreased), the helper records
                 # the overflow but neither this schedule nor H advances.
 
@@ -2204,6 +2928,46 @@ class ParametricUMAP:
                 # benchmark caps, or the global successful-update coordinate.
                 st["executed_iters"] += 1
                 global_step = st["positive_lr_optimizer_steps"]
+
+                # Inference-only diagnostic snapshot at exact attempted-step targets.
+                # Written outside the epoch pruner; not a resume point.
+                if _snap_remaining and global_step in _snap_remaining:
+                    _snap_remaining.discard(global_step)
+                    import os as _os
+                    _os.makedirs(snapshot_dir, exist_ok=True)
+                    self.is_fitted = True
+                    self.save(_os.path.join(snapshot_dir, f"model-step{global_step}.pt"))
+                    logging.info("inference-only step snapshot written: model-step%d.pt", global_step)
+
+                # Card011 injection-pool REFRESH at exact step targets (e.g. 20K/40K):
+                # re-mine from the CURRENT map via the caller's refresh fn and swap the
+                # sampler's live pool tensors. Guarded -> no effect unless configured.
+                if (_inject_frac_cfg > 0.0 and global_step in _inject_refresh_steps
+                        and getattr(self, "_inject_refresh_fn", None) is not None):
+                    import torch as _t
+                    _rs, _rd = self._inject_refresh_fn(self, global_step)
+                    loader._inject_src = _t.as_tensor(_rs, dtype=_t.long, device=self.device)
+                    loader._inject_dst = _t.as_tensor(_rd, dtype=_t.long, device=self.device)
+                    self._train_stats["inject_refreshes"].append(
+                        {"step": int(global_step), "n_pairs": int(len(_rs))})
+                    logging.info("card011 inject-pool refreshed at step %d: %d pairs", global_step, len(_rs))
+
+                # card012 replay-bank REFRESH at exact steps (opt-in). refresh_fn selects+writes a bank npz
+                # and returns its path; reload into _replay_X_dev/_targets_dev, rebind sha, keep replay_gen.
+                if (getattr(self, "_replay_refresh_fn", None) is not None
+                        and global_step in getattr(self, "_replay_refresh_steps", set())):
+                    _old_sha = self._replay_bank_sha
+                    _newpath = self._replay_refresh_fn(self, global_step)
+                    self.replay_bank_path = _newpath
+                    self._replay_bank_sha = _load_replay_bank(_newpath)
+                    self._current_replay_bank_path = _newpath
+                    self._train_stats.setdefault("replay_refreshes", []).append(
+                        {"step": int(global_step), "old_sha": _old_sha, "new_sha": self._replay_bank_sha, "path": str(_newpath)})
+                    logging.info("card012 replay bank refreshed @%d: %s -> %s", global_step, _old_sha, self._replay_bank_sha)
+                # card012 step-boundary checkpoint (opt-in genuine resumable state)
+                if (getattr(self, "_checkpoint_step_targets", None) and checkpoint_dir
+                        and global_step in self._checkpoint_step_targets):
+                    _write_ckpt(epoch, global_step, name=f"step{global_step}")
 
                 # Close performance windows on the update that reaches their
                 # boundary.  This must precede the LR-horizon break: otherwise
@@ -2391,6 +3155,9 @@ class ParametricUMAP:
                     logging.info("Peak GPU Memory: %.2f GB", peak_memory)
                 wandb.log(log_dict)
 
+        # annealing is a TRAINING schedule only — transform/save always run the
+        # exact registered kernel.
+        self._kernel_exp = 1.0
         # P0-B: honest step accounting. Also compute throughput in meaningful
         # units (positive-LR updates/s and edge-pairs/s), not n*epochs/time.
         s = self._train_stats
@@ -2414,6 +3181,10 @@ class ParametricUMAP:
                 f"set require_full_budget=False for an exploratory run; refuse to silently report "
                 f"this as a satisfied {s['lr_horizon']}-update budget.")
         self.is_fitted = True
+        # Card011: record ACTUAL injected exposure (zero => the configured intervention never applied;
+        # the arm validator fails closed on this).
+        self._train_stats["inject_slots_applied"] = int(getattr(loader, "_inject_slot_count", 0))
+        self._train_stats["inject_batches_applied"] = int(getattr(loader, "_inject_batch_count", 0))
         # P1: expose fneg telemetry for the summary (opt-in; None when off).
         if self.fneg_weight > 0 and fneg_epoch_telemetry:
             last = fneg_epoch_telemetry[-1]
@@ -2504,6 +3275,8 @@ class ParametricUMAP:
         save_dict = {
             'model_state_dict': self.model.state_dict(),
             'architecture': self.architecture,
+            'neck_fraction': self.neck_fraction,
+            'init_state_sha256': getattr(self, 'init_state_sha256', None),  # P0.1 seeded-init audit
             'input_dim': self.input_dim,
             'n_components': self.n_components,
             'hidden_dim': self.hidden_dim,
@@ -2515,6 +3288,8 @@ class ParametricUMAP:
             'kernel_alpha': self.kernel_alpha,
             'correlation_weight': self.correlation_weight,
             'learning_rate': self.learning_rate,
+            'lr_schedule': self.lr_schedule,
+            'lr_min': self.lr_min,
             'use_batchnorm': self.use_batchnorm,
             'use_dropout': self.use_dropout,
             'clip_grad_norm': self.clip_grad_norm,
@@ -2527,8 +3302,27 @@ class ParametricUMAP:
             'fneg_weight': self.fneg_weight,
             'fneg_lo': self.fneg_lo,
             'fneg_hi': self.fneg_hi,
+            'rankneg_window': self.rankneg_window,
+            'rankneg_exclude_neighbors': self.rankneg_exclude_neighbors,
+            'neg_tanh_gamma': self.neg_tanh_gamma,
+            'kernel_anneal_frac': self.kernel_anneal_frac,
             'x_residency': self.x_residency,
             'pipeline_info': dict(getattr(self, '_pipeline_info', {}) or {}),
+            # Off-graph replay provenance (backward-compatible; loaded via .get).
+            # This is inference/provenance metadata only — the fully-validated
+            # training manifest for resume lives in the epoch checkpoint config.
+            'replay_bank_path': self.replay_bank_path,
+            'replay_weight': self.replay_weight,
+            'replay_fraction': self.replay_fraction,
+            'replay_seed': self.replay_seed,
+            'replay_bank_sha': getattr(self, '_replay_bank_sha', None),
+            # Derivative-preservation provenance (card009; backward-compatible).
+            'deriv_bank_path': self.deriv_bank_path,
+            'deriv_weight': self.deriv_weight,
+            'deriv_subbatch': self.deriv_subbatch,
+            'deriv_seed': self.deriv_seed,
+            'deriv_radius': self.deriv_radius,
+            'deriv_bank_sha': getattr(self, '_deriv_bank_sha', None),
         }
         torch.save(save_dict, path)
 
@@ -2548,6 +3342,7 @@ class ParametricUMAP:
             n_components=save_dict['n_components'],
             hidden_dim=save_dict['hidden_dim'],
             n_layers=save_dict['n_layers'],
+            neck_fraction=save_dict.get('neck_fraction', 0.75),
             n_neighbors=save_dict.get('n_neighbors', 15),
             a=save_dict['a'],
             b=save_dict['b'],
@@ -2574,6 +3369,27 @@ class ParametricUMAP:
             fneg_weight=save_dict.get('fneg_weight', 0.0),
             fneg_lo=save_dict.get('fneg_lo', 0.1),
             fneg_hi=save_dict.get('fneg_hi', 0.4),
+            # 0.6dev sandbox knobs (2026-08-21): same save-but-forgot-to-load
+            # hazard as the fneg params above — restore with defaults for
+            # checkpoints predating them.
+            rankneg_window=save_dict.get('rankneg_window', 0),
+            rankneg_exclude_neighbors=save_dict.get('rankneg_exclude_neighbors', False),
+            neg_tanh_gamma=save_dict.get('neg_tanh_gamma', 0.0),
+            kernel_anneal_frac=save_dict.get('kernel_anneal_frac', 0.0),
+            # Off-graph replay provenance (backward-compatible defaults for
+            # checkpoints predating cards 006/007).
+            learning_rate=save_dict.get('learning_rate', 1e-4),
+            lr_schedule=save_dict.get('lr_schedule', 'plateau'),
+            lr_min=save_dict.get('lr_min', 0.0),
+            deriv_bank_path=save_dict.get('deriv_bank_path', ''),
+            deriv_weight=save_dict.get('deriv_weight', 0.0),
+            deriv_subbatch=save_dict.get('deriv_subbatch', 128),
+            deriv_seed=save_dict.get('deriv_seed', None),
+            deriv_radius=save_dict.get('deriv_radius', 1.0),
+            replay_bank_path=save_dict.get('replay_bank_path', ''),
+            replay_weight=save_dict.get('replay_weight', 0.0),
+            replay_fraction=save_dict.get('replay_fraction', 0.05),
+            replay_seed=save_dict.get('replay_seed', None),
         )
 
         state_dict = save_dict['model_state_dict']

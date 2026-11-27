@@ -1,0 +1,40 @@
+{
+  "PASS": true,
+  "status": "INDEPENDENT_ACTUAL_JSON_CLOSURE",
+  "root_acceptance": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-acceptance-v1.json",
+    "sha256": "08e3eab2211d65deb098d43cb5cda5ba673985facce1bad9afdd4cdb89f4bd81"
+  },
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-root-observation-v1.json",
+    "sha256": "5ae7016c0f21f6567bea4944adf2d5ee5a0d6a929e967646d4c955049ddcf604"
+  },
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/terminal.json",
+    "sha256": "16e37015a97d4fc778371e8f9ddcf0097e1a85e0a4b5962d5a683c43d5e00242"
+  },
+  "result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/result.json",
+    "sha256": "6cd5e52f51d8ab8a9a67bae69ec4614b640ee3167df19bcd7281e4615384f958"
+  },
+  "clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/optional-affine192-projector-qualification-v1/clock.json",
+    "sha256": "387cafeab98f1666ab47b549707f9fd37b9ba0028744a5513835fcb58d575a1c"
+  },
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/optional-affine192-CPU-qualification-release-v1/grant.json",
+    "sha256": "c59571980e3678fb56c7f12b8d43d4cbb5f9e8265efe0373a5eb3efff58bb528"
+  },
+  "PIDs_absent": [
+    1590994,
+    1590995,
+    1591063
+  ],
+  "logical_bytes": 2612989,
+  "new_unique_bytes": 245743,
+  "wall_seconds": 18.569171667099,
+  "quality_claim": false,
+  "GPU_coordinate_equivalence_claim": false,
+  "scope": "JSON hash chains and file-stat accounting only. Saved inference certificates bound, not numerically rerun; no raw/model/NPZ bytes read.",
+  "epoch": 1791339530.9140506
+}

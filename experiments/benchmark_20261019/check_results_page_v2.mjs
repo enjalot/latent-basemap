@@ -1,0 +1,65 @@
+import { chromium } from '/home/enjalot/code/latent-basemap/web/node_modules/playwright-core/index.mjs'
+import fs from 'node:fs'
+import crypto from 'node:crypto'
+
+const root = '/data2/latent-basemap-research/benchmark-20261019'
+const out = `${root}/reports/accepted-results/browser-review-v2`
+fs.mkdirSync(out, { recursive: false })
+const browser = await chromium.launch({
+  executablePath: '/home/enjalot/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome',
+  headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+})
+const page = await browser.newPage({ viewport: { width: 1280, height: 1100 } })
+const errors = []
+page.on('pageerror', error => errors.push(String(error)))
+const assert = (ok, message) => { if (!ok) throw new Error(message) }
+try {
+  await page.goto('http://gsv.local:5194/explorations-benchmark', { waitUntil: 'domcontentloaded' })
+  await page.getByText('Accepted scores and uncertainty', { exact: true }).scrollIntoViewIfNeeded()
+  const figure = page.locator('.bench-results')
+  await figure.waitFor({ state: 'visible', timeout: 20000 })
+  const table = figure.getByRole('table', { name: 'Accepted benchmark estimates' })
+  await table.waitFor({ state: 'visible' })
+  assert(await figure.locator('select').count() === 5, 'Five filters must exist')
+  const base = 'http://gsv.local:5194'
+  const pointer = await (await page.request.get(`${base}/benchmark-20261019/accepted/latest.json`)).json()
+  const response = await page.request.get(base + pointer.viewer)
+  const viewerBytes = await response.body()
+  assert(crypto.createHash('sha256').update(viewerBytes).digest('hex') === pointer.viewer_sha256, 'Viewer hash')
+  const data = JSON.parse(viewerBytes.toString())
+  const values = { dataset: 'openalex-denseon', training_rows: 2000000,
+    query_role: 'dev_queries', reference_panel: 'ref_train_2m', budget_label: 'B250' }
+  const defaultScores = data.score_rows.filter(row => Object.entries(values).every(([k,v]) => row[k] === v))
+  const defaultText = await table.innerText()
+  for (const row of defaultScores) assert(defaultText.includes(`${(100 * row.mean_recall).toFixed(3)}%`), 'Default exact score formatting')
+  assert(defaultScores.length === 4, 'Initial accepted snapshot has four OpenAlex methods')
+  await figure.screenshot({ path: `${out}/default-openalex2m.png` })
+  await figure.getByLabel('Retrieval budget').selectOption('fraction_0.1pct')
+  await figure.getByLabel('Query set').selectOption('test_queries')
+  assert((await table.innerText()).includes('No accepted score'), 'Incomplete held-out methods must remain visible')
+  await figure.getByLabel('Embedding space').selectOption('jina-multilingual')
+  await figure.getByLabel('Training rows').selectOption('524288')
+  assert(await figure.getByText('Pilot scope.', { exact: true }).isVisible(), 'Pilot disclaimer')
+  assert(await table.locator('tbody tr').count() === 3, 'Three registered pilot methods')
+  await figure.getByLabel('Embedding space').selectOption('minilm-wikipedia-en')
+  await figure.getByLabel('Training rows').selectOption('4000000')
+  assert((await table.innerText()).match(/No accepted score/g)?.length === 3, 'All blocked 4M methods stay visible')
+  assert((await table.innerText()).match(/blocked/g)?.length === 3, 'Structural blocks stay explicit')
+  for (const name of ['accepted-scores.csv','accepted-report-intervals.csv','matrix-status.json']) {
+    const res = await page.request.get(base + data.downloads[name])
+    assert(res.ok(), `Download status: ${name}`)
+    const actual = await res.body()
+    const local = fs.readFileSync('/home/enjalot/.agent/moonshine/basemap-research-arcs/public' + data.downloads[name])
+    assert(actual.equals(local), `Download exact bytes: ${name}`)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await figure.getByLabel('Embedding space').selectOption('openalex-denseon')
+  await figure.getByLabel('Training rows').selectOption('2000000')
+  await figure.screenshot({ path: `${out}/mobile-openalex2m.png` })
+  assert(errors.length === 0, `Browser errors: ${errors.join('; ')}`)
+  const result = { status: 'passed', failures: [], viewer: pointer,
+    checked: ['five filters', 'exact default values', 'fractional budget and held-out role', 'pilot scope',
+      'blocked cells', 'exact download bytes', 'mobile rendering'], page_errors: errors }
+  fs.writeFileSync(`${out}/review.json`, JSON.stringify(result, null, 2), { flag: 'wx' })
+  console.log(JSON.stringify(result))
+} finally { await browser.close() }

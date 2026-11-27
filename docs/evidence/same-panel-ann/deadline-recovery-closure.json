@@ -1,0 +1,106 @@
+{
+  "PASS": true,
+  "PIDs_absent": [
+    1932347,
+    1932396,
+    1951628
+  ],
+  "all_observed_PIDs_absent": true,
+  "all_writes_closed": true,
+  "classification": "INCOMPLETE_NATIVE_COMPLETION_PROC_FD_GUARD_FAILURE",
+  "engineering_recovery": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-deadline-recovery-amendment-v1.json",
+    "sha256": "2076b8d0856d9ca2e552e77e1a38bad8c16daa2c82589cc1f051ca50b5537c54"
+  },
+  "epoch": 1791356304.7586663,
+  "failed_stage_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/metadata/full-source/clock.json",
+    "sha256": "7c5f465b328d2835ab29c19738512bc65ec2d1604636880332164ff68abcc592"
+  },
+  "failed_stage_grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-deadline-recovery-full-source-grant-v1.json",
+    "sha256": "1e55366be60d2057d8547ad954aea074a20604f6f1059e41eedeb1080184d36e"
+  },
+  "failed_wall_seconds": 943.0275382995605,
+  "independent_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/six-context-ANN-recovery-failure-independent-review-v1/review.json",
+    "sha256": "84f99a9fa1286b9b2e666a2a44c2da36d458e8286895c99bf25a5a593ca0b596"
+  },
+  "inventory": [
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188326,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/.writer.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 75,
+      "device": 66309,
+      "inode": 168188338,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/logs/source/build-indexer-full-source.log",
+      "sha256": "4debd1a2e5190a415d188a0af9afa5178ab96c81ec8cbfb2880ba5e854729f2d"
+    },
+    {
+      "bytes": 7309,
+      "device": 66309,
+      "inode": 168188339,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/logs/source/membership-full-source.log",
+      "sha256": "7f6a0f27c4eef375f7e2d97825562efa3fd55c0a021d3a26d7e4ba55752eae92"
+    },
+    {
+      "bytes": 579,
+      "device": 66309,
+      "inode": 168188327,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/metadata/full-source/clock.json",
+      "sha256": "7c5f465b328d2835ab29c19738512bc65ec2d1604636880332164ff68abcc592"
+    },
+    {
+      "bytes": 11266,
+      "device": 66309,
+      "inode": 168188340,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/metadata/full-source/terminal.json",
+      "sha256": "65f158fb7e0918fd8ee75042a506a1bf272ca115ffcc0346ef40ca408b5d4625"
+    }
+  ],
+  "no_automatic_retry": true,
+  "no_further_execution_from_closed_root": true,
+  "original_source_deadline_epoch": 1791359245.0148811,
+  "original_whole_deadline_epoch": 1791375185.7796829,
+  "prior_failed_root_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-failure-root-acceptance-v1.json",
+    "sha256": "c47a87bde1abd8b93458176f3f051c5d2d59482b30f0cfb2a25d1cef45c88826"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/freeze.json",
+    "sha256": "264146d0152b24633e1407b0fa64390babb157ba85eb1d87570cbc828e6fcef7"
+  },
+  "producer_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-deadline-recovery-v1/plan.json",
+    "sha256": "4c1177da91db7e63f919e5517f1bdbb374eeb852f3c54c34ef1322e29bbbab34"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/program-clock.json",
+    "sha256": "144f5f99d26f7ac02f60befb54faec6ab8a3dc62615cab1896612fa4cbdcda9d"
+  },
+  "quality_or_ANN_latency_result_accepted": false,
+  "retained_categories": {
+    "audit": 0,
+    "cache": 0,
+    "journals": 0,
+    "logs": 7384,
+    "metadata": 11845,
+    "numeric": 0
+  },
+  "retained_files": 5,
+  "retained_unique_bytes": 19229,
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-deadline-recovery-full-source-failure-root-observation-v1.json",
+    "sha256": "6778c52ed5baa10c435897092cdc4ecd3e5a288748487064b412b0f46aa6d9db"
+  },
+  "scientific_result_accepted": false,
+  "status": "ROOT_ACCEPTED_SIX_CONTEXT_NATIVE_DEADLINE_RECOVERY_FAILURE_CLOSURE",
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-deadline-recovery-v1"
+  ]
+}

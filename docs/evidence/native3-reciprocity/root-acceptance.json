@@ -1,0 +1,486 @@
+{
+  "PASS": true,
+  "PIDs_absent": [
+    1778446,
+    1778447,
+    1780938,
+    1780940,
+    1781194,
+    1800136,
+    1800137,
+    1802053,
+    1802082
+  ],
+  "all_observed_PIDs_absent": true,
+  "all_writes_closed": true,
+  "audit_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/native3-soft-reciprocity-saved-audit-v1/freeze.json",
+    "sha256": "311f00ef0a5a55807fa807d388a1fb1fb3fad823848af43d3c89cd64b4a15684"
+  },
+  "audit_preparation_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/native3-auditor-root-review-v1/review.json",
+    "sha256": "7e5a2f41cbbd8a9ef7a92fa1f47745ff6b7a77ecce1916c5f375b761c19cf858"
+  },
+  "classification": "FRESH_REGISTERED_ROLE_AND_FAMILY_DISJOINT_COHORT_GEOMETRY",
+  "epoch": 1791349157.618384,
+  "execution": {
+    "audit": {
+      "host_accounting_basis": "process_tree_RSS",
+      "peak_GPU_bytes": 0,
+      "peak_tree_RSS_bytes": 170180608,
+      "seconds": 1.2205357551574707
+    },
+    "evaluation": {
+      "host_accounting_basis": "process_tree_RSS_plus_registered_memfd_charge",
+      "peak_GPU_bytes": 0,
+      "peak_tree_RSS_plus_registered_FD_bytes": 913211392,
+      "seconds": 2.438436508178711
+    },
+    "selection": {
+      "host_accounting_basis": "process_tree_RSS_plus_registered_memfd_charge",
+      "peak_GPU_bytes": 0,
+      "peak_tree_RSS_plus_registered_FD_bytes": 5015605248,
+      "seconds": 90.83163928985596
+    },
+    "training": {
+      "host_accounting_basis": "process_tree_RSS_plus_registered_memfd_charge",
+      "peak_GPU_bytes": 5855182848,
+      "peak_tree_RSS_plus_registered_FD_bytes": 4079955968,
+      "seconds": 872.7431838512421
+    }
+  },
+  "family": {
+    "contrast": "treatment_minus_ordinary60K_RNX_allrank_AUC",
+    "draw_schedule_sha256": "cf3ffd3659f7895d0ac2ebe5283464fcad537ce143efaf3b3625bafdede14458",
+    "estimate": 0.0035465924220388803,
+    "family_size": 1,
+    "interval": [
+      -0.0025856153343126673,
+      0.009646123108534273
+    ],
+    "repeats": 10000,
+    "scope": "Fresh relative to registered ID/family roles; conditional on one seed, selected512 cohort and fitted endpoints, not seed-population or whole-corpus inference",
+    "seed": 2026102663
+  },
+  "limitations": [
+    "One seed and one512-row cohort; bootstrap conditions on fixed cohort neighborhoods and fitted endpoints, not seed-population or full-corpus inference.",
+    "Primary harmonic RNX AUC spans ranks1 through510; fixed-rank overlap/RNX, source breakdowns and tie counts are descriptive.",
+    "Changes only mean-normalized confidence on first1638 positive edges: reciprocal1, nonreciprocal.25, original loss denominator and all negative terms retained.",
+    "Saved audit independently recomputes geometry, bootstrap, role order, weight identity and cost equations. Training, original inference and sealed-state replay remain execution certificates.",
+    "No2D arm, retrieval/ANN/clustering benefit, human navigation utility, universal manifold, or default promotion follows from this experiment."
+  ],
+  "no_automatic_retry": true,
+  "observations": {
+    "audit": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-audit-root-observation-v1.json",
+      "sha256": "fe50e277e944ff5640b978b1c999df1b2100cdcda2a23ba20ba3c630eb7a104f"
+    },
+    "evaluation": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-evaluation-root-observation-v1.json",
+      "sha256": "2c60bba21d60d4813f5c1308acd9979465720a256ec7e8aa4c29d65d5d773248"
+    },
+    "selection": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-selection-root-observation-v1.json",
+      "sha256": "f0cd284c7b7fe58416c2a3080d8e641e8f5e3383e684bb19cfe94af83d687800"
+    },
+    "training": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-training-root-observation-v1.json",
+      "sha256": "842a3126a3789e1ea48f0dd9dc699bdf41431b5848bd91df01007e102c261479"
+    }
+  },
+  "positive_confidence_summary": {
+    "maximum_abs_mean_error": 2.384185791015625e-07,
+    "maximum_weight": 2.2821316719055176,
+    "minimum_weight": 0.49322494864463806,
+    "positive_pairs": 73710000,
+    "reciprocal_pairs": 21781492,
+    "reciprocal_rate": 0.29550253696920364,
+    "updates": 45000
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/native3-soft-reciprocity-v1/freeze.json",
+    "sha256": "328f2eed9165668027b7c64b80d0a237544159b9f448ba38bf803c7e2208d7ba"
+  },
+  "producer_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/native3-soft-reciprocity-independent-review-v1/review.json",
+    "sha256": "f2b8d3b0e44a561ed6ea6935ca12baf227624aadb28825e6346d026dac6456a4"
+  },
+  "program_clock": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-releases-v1/program-clock.json",
+    "sha256": "5e18b1d9cf8aef45612c82ef11625122ad88b6571c637d390767bd3493cfe423"
+  },
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-prospective-protocol-v1.json",
+    "sha256": "aaafa502d450643b3992c71dbf80c96b974002c8e492a610f1a717de37442302"
+  },
+  "result": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/evaluation/result.json",
+    "sha256": "2c0e02e16f3dc3d63992b1d7a923a12299e9efaf0c6a5e278e25dd21b407efdd"
+  },
+  "retained_files": 30,
+  "retained_unique_bytes": 60570897,
+  "review": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/audit/review.json",
+    "sha256": "0cfba151232bd3864040e36e2fb8cd5b353be2666f892bd0cf8cc2688194ad40"
+  },
+  "root_preparation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/native3-soft-reciprocity-root-preparation-v1.json",
+    "sha256": "47b9a98afcda342be9abd799cc1277dc262a6b52b44fc7367b1cd0eb971cca08"
+  },
+  "selection": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/selection/result.json",
+    "sha256": "d0db71f6ee06da1bb363eb970d89af3b0a9b2cd484ccc5a9b0b0dbfa5f4088a4"
+  },
+  "status": "ROOT_ACCEPTED_NATIVE3_SOFT_RECIPROCITY",
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1"
+  ],
+  "summary": {
+    "ordinary": {
+      "RNX15": {
+        "by_source": {
+          "cc12m": 0.2884891633064516,
+          "commoncatalog-cc-by": 0.28634282594086025,
+          "coyo": 0.34107442876344085,
+          "laion": 0.30673303091397847,
+          "megalith10m": 0.2841964885752688,
+          "synthetic-flux-klein": 0.3099525369623656,
+          "synthetic-flux-schnell": 0.2670257896505376,
+          "synthetic-z-image": 0.29170866935483863
+        },
+        "source_macro": 0.29694036668346774
+      },
+      "RNX150": {
+        "by_source": {
+          "cc12m": 0.14494200138504154,
+          "commoncatalog-cc-by": 0.15437875115420127,
+          "coyo": 0.16705938365650969,
+          "laion": 0.18342624653739611,
+          "megalith10m": 0.20849261311172668,
+          "synthetic-flux-klein": 0.18165685595567868,
+          "synthetic-flux-schnell": 0.19758137119113572,
+          "synthetic-z-image": 0.17133541089566023
+        },
+        "source_macro": 0.17610907923591873
+      },
+      "RNX30": {
+        "by_source": {
+          "cc12m": 0.2585542273042273,
+          "commoncatalog-cc-by": 0.2513610966735967,
+          "coyo": 0.3094594594594594,
+          "laion": 0.2862201143451143,
+          "megalith10m": 0.276260395010395,
+          "synthetic-flux-klein": 0.29839310464310465,
+          "synthetic-flux-schnell": 0.2668539934164934,
+          "synthetic-z-image": 0.2712805353430353
+        },
+        "source_macro": 0.2772978657744283
+      },
+      "RNX5": {
+        "by_source": {
+          "cc12m": 0.36251235177865615,
+          "commoncatalog-cc-by": 0.35935647233201573,
+          "coyo": 0.4066946640316206,
+          "laion": 0.35304471343873517,
+          "megalith10m": 0.29308300395256914,
+          "synthetic-flux-klein": 0.37513586956521733,
+          "synthetic-flux-schnell": 0.32464179841897234,
+          "synthetic-z-image": 0.3120182806324111
+        },
+        "source_macro": 0.3483108942687747
+      },
+      "RNX50": {
+        "by_source": {
+          "cc12m": 0.2362018709327549,
+          "commoncatalog-cc-by": 0.21403267353579175,
+          "coyo": 0.2711876355748373,
+          "laion": 0.26564533622559655,
+          "megalith10m": 0.26841648590021694,
+          "synthetic-flux-klein": 0.2746515726681128,
+          "synthetic-flux-schnell": 0.25178958785249456,
+          "synthetic-z-image": 0.26460615509761387
+        },
+        "source_macro": 0.25581641472342737
+      },
+      "RNX500": {
+        "by_source": {
+          "cc12m": -0.011838068181819964,
+          "commoncatalog-cc-by": -0.01038636363636543,
+          "coyo": -0.011838068181819964,
+          "laion": -0.008934659090910894,
+          "megalith10m": -0.0031278409090927657,
+          "synthetic-flux-klein": -0.008934659090910896,
+          "synthetic-flux-schnell": -0.003127840909092764,
+          "synthetic-z-image": -0.01474147727272903
+        },
+        "source_macro": -0.009116122159092714
+      },
+      "RNX_allrank_AUC": {
+        "by_source": {
+          "cc12m": 0.26043437461997065,
+          "commoncatalog-cc-by": 0.275308006217117,
+          "coyo": 0.28062964991545836,
+          "laion": 0.2680113800621193,
+          "megalith10m": 0.2701046864336386,
+          "synthetic-flux-klein": 0.26145843941606545,
+          "synthetic-flux-schnell": 0.26430444059464614,
+          "synthetic-z-image": 0.2595235200576467
+        },
+        "source_macro": 0.26747181216458277
+      },
+      "overlap15": {
+        "by_source": {
+          "cc12m": 0.309375,
+          "commoncatalog-cc-by": 0.30729166666666663,
+          "coyo": 0.3604166666666667,
+          "laion": 0.32708333333333334,
+          "megalith10m": 0.3052083333333333,
+          "synthetic-flux-klein": 0.3302083333333333,
+          "synthetic-flux-schnell": 0.28854166666666664,
+          "synthetic-z-image": 0.3125
+        },
+        "source_macro": 0.317578125
+      },
+      "overlap150": {
+        "by_source": {
+          "cc12m": 0.3959375,
+          "commoncatalog-cc-by": 0.40260416666666665,
+          "coyo": 0.41156250000000005,
+          "laion": 0.42312500000000003,
+          "megalith10m": 0.4408333333333333,
+          "synthetic-flux-klein": 0.421875,
+          "synthetic-flux-schnell": 0.433125,
+          "synthetic-z-image": 0.4145833333333333
+        },
+        "source_macro": 0.4179557291666667
+      },
+      "overlap30": {
+        "by_source": {
+          "cc12m": 0.30208333333333337,
+          "commoncatalog-cc-by": 0.2953125,
+          "coyo": 0.35000000000000003,
+          "laion": 0.328125,
+          "megalith10m": 0.31875,
+          "synthetic-flux-klein": 0.33958333333333335,
+          "synthetic-flux-schnell": 0.30989583333333337,
+          "synthetic-z-image": 0.3140625
+        },
+        "source_macro": 0.3197265625
+      },
+      "overlap5": {
+        "by_source": {
+          "cc12m": 0.36875,
+          "commoncatalog-cc-by": 0.36562500000000003,
+          "coyo": 0.4125,
+          "laion": 0.359375,
+          "megalith10m": 0.30000000000000004,
+          "synthetic-flux-klein": 0.38125000000000003,
+          "synthetic-flux-schnell": 0.33125000000000004,
+          "synthetic-z-image": 0.31875
+        },
+        "source_macro": 0.35468750000000004
+      },
+      "overlap50": {
+        "by_source": {
+          "cc12m": 0.3109375,
+          "commoncatalog-cc-by": 0.29093749999999996,
+          "coyo": 0.3425,
+          "laion": 0.3375,
+          "megalith10m": 0.33999999999999997,
+          "synthetic-flux-klein": 0.345625,
+          "synthetic-flux-schnell": 0.325,
+          "synthetic-z-image": 0.3365625
+        },
+        "source_macro": 0.3286328125
+      },
+      "overlap500": {
+        "by_source": {
+          "cc12m": 0.9782187499999999,
+          "commoncatalog-cc-by": 0.9782499999999998,
+          "coyo": 0.9782187499999999,
+          "laion": 0.9782812499999999,
+          "megalith10m": 0.9784062499999999,
+          "synthetic-flux-klein": 0.9782812499999999,
+          "synthetic-flux-schnell": 0.9784062499999999,
+          "synthetic-z-image": 0.9781562499999998
+        },
+        "source_macro": 0.9782773437499999
+      }
+    },
+    "treatment": {
+      "RNX15": {
+        "by_source": {
+          "cc12m": 0.2766843077956989,
+          "commoncatalog-cc-by": 0.2852696572580645,
+          "coyo": 0.336781754032258,
+          "laion": 0.31961105510752685,
+          "megalith10m": 0.2938550067204301,
+          "synthetic-flux-klein": 0.29707451276881713,
+          "synthetic-flux-schnell": 0.28526965725806447,
+          "synthetic-z-image": 0.2949281754032258
+        },
+        "source_macro": 0.2986842657930107
+      },
+      "RNX150": {
+        "by_source": {
+          "cc12m": 0.1464164935364728,
+          "commoncatalog-cc-by": 0.161308864265928,
+          "coyo": 0.17457929362880886,
+          "laion": 0.1790027700831025,
+          "megalith10m": 0.21394823407202215,
+          "synthetic-flux-klein": 0.17944511772853183,
+          "synthetic-flux-schnell": 0.2015625,
+          "synthetic-z-image": 0.16986091874422898
+        },
+        "source_macro": 0.1782655240073869
+      },
+      "RNX30": {
+        "by_source": {
+          "cc12m": 0.25800090956340954,
+          "commoncatalog-cc-by": 0.2530210498960499,
+          "coyo": 0.3199724965349965,
+          "laion": 0.2840068433818434,
+          "megalith10m": 0.27515375952875953,
+          "synthetic-flux-klein": 0.2939665627165627,
+          "synthetic-flux-schnell": 0.27460044178794174,
+          "synthetic-z-image": 0.27349380630630626
+        },
+        "source_macro": 0.2790269837144837
+      },
+      "RNX5": {
+        "by_source": {
+          "cc12m": 0.3467329545454545,
+          "commoncatalog-cc-by": 0.3688241106719367,
+          "coyo": 0.3877593873517786,
+          "laion": 0.3719799901185771,
+          "megalith10m": 0.28992712450592883,
+          "synthetic-flux-klein": 0.3593564723320158,
+          "synthetic-flux-schnell": 0.35304471343873517,
+          "synthetic-z-image": 0.32148591897233203
+        },
+        "source_macro": 0.34988883399209486
+      },
+      "RNX50": {
+        "by_source": {
+          "cc12m": 0.2362018709327549,
+          "commoncatalog-cc-by": 0.22407809110629068,
+          "coyo": 0.2788082971800434,
+          "laion": 0.26772369848156186,
+          "megalith10m": 0.2704948481561822,
+          "synthetic-flux-klein": 0.27153402928416487,
+          "synthetic-flux-schnell": 0.258371068329718,
+          "synthetic-z-image": 0.2659917299349241
+        },
+        "source_macro": 0.25915045417570504
+      },
+      "RNX500": {
+        "by_source": {
+          "cc12m": -0.008934659090910898,
+          "commoncatalog-cc-by": -0.010386363636365432,
+          "coyo": -0.01038636363636543,
+          "laion": -0.008934659090910894,
+          "megalith10m": -0.004579545454547298,
+          "synthetic-flux-klein": -0.00603125000000183,
+          "synthetic-flux-schnell": -0.004579545454547298,
+          "synthetic-z-image": -0.01619318181818356
+        },
+        "source_macro": -0.00875319602272908
+      },
+      "RNX_allrank_AUC": {
+        "by_source": {
+          "cc12m": 0.26195498101911574,
+          "commoncatalog-cc-by": 0.2680903803836113,
+          "coyo": 0.27777490505483454,
+          "laion": 0.27955664469506625,
+          "megalith10m": 0.281434825855978,
+          "synthetic-flux-klein": 0.2576633205503731,
+          "synthetic-flux-schnell": 0.28686279969620243,
+          "synthetic-z-image": 0.2548093794377918
+        },
+        "source_macro": 0.27101840458662163
+      },
+      "overlap15": {
+        "by_source": {
+          "cc12m": 0.29791666666666666,
+          "commoncatalog-cc-by": 0.30625,
+          "coyo": 0.35624999999999996,
+          "laion": 0.33958333333333335,
+          "megalith10m": 0.3145833333333333,
+          "synthetic-flux-klein": 0.31770833333333337,
+          "synthetic-flux-schnell": 0.30625,
+          "synthetic-z-image": 0.31562499999999993
+        },
+        "source_macro": 0.31927083333333334
+      },
+      "overlap150": {
+        "by_source": {
+          "cc12m": 0.39697916666666666,
+          "commoncatalog-cc-by": 0.4075,
+          "coyo": 0.416875,
+          "laion": 0.42,
+          "megalith10m": 0.4446875,
+          "synthetic-flux-klein": 0.4203125,
+          "synthetic-flux-schnell": 0.4359375,
+          "synthetic-z-image": 0.41354166666666664
+        },
+        "source_macro": 0.4194791666666666
+      },
+      "overlap30": {
+        "by_source": {
+          "cc12m": 0.3015625,
+          "commoncatalog-cc-by": 0.296875,
+          "coyo": 0.3598958333333333,
+          "laion": 0.3260416666666667,
+          "megalith10m": 0.31770833333333337,
+          "synthetic-flux-klein": 0.3354166666666667,
+          "synthetic-flux-schnell": 0.3171875,
+          "synthetic-z-image": 0.31614583333333335
+        },
+        "source_macro": 0.32135416666666666
+      },
+      "overlap5": {
+        "by_source": {
+          "cc12m": 0.353125,
+          "commoncatalog-cc-by": 0.375,
+          "coyo": 0.39375,
+          "laion": 0.37812500000000004,
+          "megalith10m": 0.296875,
+          "synthetic-flux-klein": 0.36562500000000003,
+          "synthetic-flux-schnell": 0.359375,
+          "synthetic-z-image": 0.328125
+        },
+        "source_macro": 0.35625
+      },
+      "overlap50": {
+        "by_source": {
+          "cc12m": 0.31093750000000003,
+          "commoncatalog-cc-by": 0.30000000000000004,
+          "coyo": 0.349375,
+          "laion": 0.339375,
+          "megalith10m": 0.34187500000000004,
+          "synthetic-flux-klein": 0.3428125,
+          "synthetic-flux-schnell": 0.3309375,
+          "synthetic-z-image": 0.3378125
+        },
+        "source_macro": 0.331640625
+      },
+      "overlap500": {
+        "by_source": {
+          "cc12m": 0.9782812499999998,
+          "commoncatalog-cc-by": 0.9782499999999998,
+          "coyo": 0.9782499999999998,
+          "laion": 0.9782812499999999,
+          "megalith10m": 0.9783749999999999,
+          "synthetic-flux-klein": 0.9783437499999998,
+          "synthetic-flux-schnell": 0.9783749999999999,
+          "synthetic-z-image": 0.9781249999999999
+        },
+        "source_macro": 0.9782851562499999
+      }
+    }
+  },
+  "training": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/native3-soft-reciprocity-v1/metadata_logs_caches/training/result.json",
+    "sha256": "b524cecc3766395b8b21f644569fcad7e11c3113239d1f59f8820fa723f948db"
+  }
+}

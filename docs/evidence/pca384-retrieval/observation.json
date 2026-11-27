@@ -1,0 +1,289 @@
+{
+  "CLI_exit_code": 1,
+  "GPU_empty_checked": true,
+  "GPU_lease_reacquired_released": true,
+  "PASS": true,
+  "PIDs_absent": [
+    2079140,
+    2079145,
+    2079203,
+    2079204,
+    2079206,
+    2079207,
+    2079608,
+    2079609,
+    2079610,
+    2080018
+  ],
+  "all_observed_PIDs_absent": true,
+  "all_writes_closed": true,
+  "allocation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/resource-supplement-v42.json",
+    "sha256": "aeda2f201e1f9c82b63447d46c3d90d8f87fb04f110b483876127fa05a0a7d82"
+  },
+  "cache_cap_bytes": 6291456,
+  "complete_engineering_result": false,
+  "completion_chunk": "bd7480",
+  "component_bytes": {
+    "cache": 7434216,
+    "metadata": 10876,
+    "model": 2365944,
+    "query": 935224
+  },
+  "conditional_clustering_direction": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-clustering-conditional-direction-v1.json",
+    "sha256": "c9a4c5652d97bb6764efa6e5e449e64f4ea99e8410dc35eca27081ca77c96499"
+  },
+  "controller_pid": 2079140,
+  "epoch": 1791362177.5935273,
+  "exclusive_locks_reacquired_released": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/.cpu-evaluation.lock",
+    "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/.writer.lock",
+    "/data/latent-basemap/sandbox/.gpu.lock"
+  ],
+  "failure": "Closed-writer component census rejected compiled-cache bytes above6MiB during ordered-distance qualification; two complete N variants and part of a third retained.",
+  "file_count": 27,
+  "files": [
+    {
+      "bytes": 1311,
+      "device": 66309,
+      "inode": 168188372,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/__grp___distance.json",
+      "sha256": "aeb22a0af29ac3040491ded5ff2ae33fb149b075988dd0c90b4195ec84f5aa7c"
+    },
+    {
+      "bytes": 366880,
+      "device": 66309,
+      "inode": 168188370,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/_distance.cubin",
+      "sha256": "bae0d98a6d6bd50b411142909113d30ccb7a3d1ae4cdca33a69d7fd326679135"
+    },
+    {
+      "bytes": 1123,
+      "device": 66309,
+      "inode": 168188371,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/_distance.json",
+      "sha256": "753197d63e2e43639c7b6bfb13124acd2a1d63e15029f975dafb4d8651244920"
+    },
+    {
+      "bytes": 297554,
+      "device": 66309,
+      "inode": 168188368,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/_distance.llir",
+      "sha256": "8e60d8318a51bf73545f9f0bc4489b527c4889963a79d4f51f2b2b09db1c3456"
+    },
+    {
+      "bytes": 377958,
+      "device": 66309,
+      "inode": 168188369,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/_distance.ptx",
+      "sha256": "76d925603bfe8a670fa000345ef9551c3b9387fec01e401d5a5dfebfa8f8c6fc"
+    },
+    {
+      "bytes": 1169405,
+      "device": 66309,
+      "inode": 168188364,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/_distance.source",
+      "sha256": "6e0971eb5b09e8354f1ff663c6640c143434261d12907608eac5b46a00ced1ac"
+    },
+    {
+      "bytes": 379687,
+      "device": 66309,
+      "inode": 168188367,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/_distance.ttgir",
+      "sha256": "71f25cb1cba012771676788442537c9ea68ddfd71a977f8529f4109fdeeb838a"
+    },
+    {
+      "bytes": 339939,
+      "device": 66309,
+      "inode": 168188366,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/6ZOEESZ3XHVC35AJPGRS72YJSWIW5LFSOBTZPQPFKVPUPS7HYGJQ/_distance.ttir",
+      "sha256": "5ab085d370a959fba1ac9a5512a6ed0367c04a9f4626ac9bcb3da0f6e4121220"
+    },
+    {
+      "bytes": 1311,
+      "device": 66309,
+      "inode": 168188383,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/__grp___distance.json",
+      "sha256": "e4bcff445f5d2034377b2e67bae9e5f8d367fa940d7d1cfa8f3d6bbc24f47712"
+    },
+    {
+      "bytes": 366880,
+      "device": 66309,
+      "inode": 168188381,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/_distance.cubin",
+      "sha256": "3521ad30114187f3a8077a117dcf3aa1880b814cd2256214800be4d25da77929"
+    },
+    {
+      "bytes": 1123,
+      "device": 66309,
+      "inode": 168188382,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/_distance.json",
+      "sha256": "ee36f0dc0052e25b37be7893073e89145c979d94b10ee0a8f89cab3a6c2afce2"
+    },
+    {
+      "bytes": 297556,
+      "device": 66309,
+      "inode": 168188379,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/_distance.llir",
+      "sha256": "e1fa97d656647941a1372af158e4ce6d2856dd6f3fd77525525a15bbb0ce8e7d"
+    },
+    {
+      "bytes": 377960,
+      "device": 66309,
+      "inode": 168188380,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/_distance.ptx",
+      "sha256": "1d4c091eb483b8ffce8770fe961ec689159f9fb5906d8371678ab1a785c2086a"
+    },
+    {
+      "bytes": 1169413,
+      "device": 66309,
+      "inode": 168188375,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/_distance.source",
+      "sha256": "f9ab37ada7cd80c348460e7a7972a4fc83fc1b1262e8e39bd1d00de0fee290b9"
+    },
+    {
+      "bytes": 379825,
+      "device": 66309,
+      "inode": 168188378,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/_distance.ttgir",
+      "sha256": "5333fee04079e5de5658d0bad092ebe2e55459a10d1e57c1607e1d5fdda5493f"
+    },
+    {
+      "bytes": 341605,
+      "device": 66309,
+      "inode": 168188377,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/EHXD2WIZVM6BQE6TQCNBPWHKRL3NK4YGRSIDGW5ZCGKPFDXJ5SRA/_distance.ttir",
+      "sha256": "73b6ff181f122768a49640ee3852a5c5ff2fb0ebbe1d9f1c49dd9c5b875b8a41"
+    },
+    {
+      "bytes": 21712,
+      "device": 66309,
+      "inode": 168188376,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/OMNGDC6PBVLBNC3OI54LBPROGDISJTCIVBU6LMI4AA7GKQP3X35Q/__triton_launcher.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "877cabb18e4e8d1beed3f79bb14e7d0b0307977af21ab357b67c38fc88a27e92"
+    },
+    {
+      "bytes": 1169421,
+      "device": 66309,
+      "inode": 168188385,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/WITHWQNVPNWUH2TZ6HAAPPBDRAQA7OSWHZKG6DMPENV5374LPCYQ/_distance.source",
+      "sha256": "1a930e237aceb83c9d6a3b056d87e81305e70c79d7f766c07546e40526cc9220"
+    },
+    {
+      "bytes": 341609,
+      "device": 66309,
+      "inode": 168188386,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/WITHWQNVPNWUH2TZ6HAAPPBDRAQA7OSWHZKG6DMPENV5374LPCYQ/_distance.ttir",
+      "sha256": "df2c3a311928d8451841927540e8c98b16f80d2173744de4527e7a5211162537"
+    },
+    {
+      "bytes": 31944,
+      "device": 66309,
+      "inode": 168188365,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/cache/triton-cache/XU5DT2AO5BD5AEHEYGLPP5LRDFHHCUEJT4LGDVLB4STXUGVGHFPA/cuda_utils.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "19cb58a2d4f4d4979f90cf91d7601436f390af370367e32dd7ef145165b983af"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188347,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/.writer.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 4052,
+      "device": 66309,
+      "inode": 168188346,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/engineering/absolute-clock.json",
+      "sha256": "f9f85dcb7f9f0538edba1266b99e568d54bf746719a3e3a0b0a3e65789e31e05"
+    },
+    {
+      "bytes": 0,
+      "device": 66309,
+      "inode": 168188355,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/engineering/prepare.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 6046,
+      "device": 66309,
+      "inode": 168188384,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/engineering/terminal.json",
+      "sha256": "ac5e8cbc2de46bc5b925f5edfb73f7c842943ef8fc794cfc54a494676f8310b4"
+    },
+    {
+      "bytes": 778,
+      "device": 66309,
+      "inode": 168188344,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/program-clock.json",
+      "sha256": "b7641fd6fd79a7e011cdbf66c1d55f0290c7dd158e684b8ff5796396410be163"
+    },
+    {
+      "bytes": 2365944,
+      "device": 66309,
+      "inode": 168188358,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/model/pca384.npz",
+      "sha256": "63539d2fcab9ec64cef09b34c67dc13c106b034a0768a94aba66d7df63b8c123"
+    },
+    {
+      "bytes": 935224,
+      "device": 66309,
+      "inode": 168188360,
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/query/shared-query.npz",
+      "sha256": "be73f0513e3f94b7f75c96d18c55ba5356568a584e4ea0878399377cb68f6397"
+    }
+  ],
+  "full_reference_scan": false,
+  "memfd_cleanup": {
+    "PASS": true,
+    "all_children_exited": true,
+    "errors": [],
+    "registered": 6,
+    "remaining": 0
+  },
+  "no_cap_relaxation": true,
+  "no_clock_renewal": true,
+  "no_historical_deletion": true,
+  "no_retry": true,
+  "peak_GPU_bytes": 1434386432,
+  "peak_tree_RSS_plus_registered_FD_bytes": 1585380432,
+  "phase_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/engineering/absolute-clock.json",
+    "sha256": "f9f85dcb7f9f0538edba1266b99e568d54bf746719a3e3a0b0a3e65789e31e05"
+  },
+  "preparation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-root-preparation-v1.json",
+    "sha256": "f24be575b0a646f66d395f98e569c4399adffecbb9c7d32b5627ea748cf5ab8c"
+  },
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-executor-v2/freeze.json",
+    "sha256": "2777169a99264cd8c8aaacf23ff321923c79e7ee99715a7bbeb7d7e9884c7658"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/program-clock.json",
+    "sha256": "b7641fd6fd79a7e011cdbf66c1d55f0290c7dd158e684b8ff5796396410be163"
+  },
+  "protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-exposed512-prospective-protocol-v1.json",
+    "sha256": "b4288e958efe7177b45f68b4a96f5eaf2f4af762fafd6c237a25831bdc627d29"
+  },
+  "retained_model_accepted": false,
+  "retained_query_accepted": false,
+  "retrieval_quality_result_accepted": false,
+  "root_grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-engineering-grant-v1.json",
+    "sha256": "405ab9ea0581f068cf043dcf7a8de529b9fcee882393cccc004f68bcccb46942"
+  },
+  "saved_scientific_audit": false,
+  "score": false,
+  "session_id": 3937,
+  "status": "ROOT_OBSERVED_PCA384_ENGINEERING_FAILURE_CLOSED_NO_RETRY",
+  "study_cap_bytes": 16777216,
+  "terminal": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1/metadata/engineering/terminal.json",
+    "sha256": "ac5e8cbc2de46bc5b925f5edfb73f7c842943ef8fc794cfc54a494676f8310b4"
+  },
+  "total_retained_bytes": 10746260,
+  "wall_seconds": 42.70813536643982
+}

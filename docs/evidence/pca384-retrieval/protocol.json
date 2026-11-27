@@ -1,0 +1,381 @@
+{
+  "absolute_campaign_deadline_epoch": 1791381037.398795,
+  "allocation": null,
+  "allocation_authorized": false,
+  "allocation_key": "pca384_exposed51216MiB",
+  "authoritative_writer_proof_note": "Bound synthetic writer proof establishes retained-space layout and failure handling; final concrete executor scheduler/metadata/probe proof and actual cache/timing qualification remain mandatory.",
+  "basis_serving_identity": {
+    "control_encoded_reference_coordinate_bytes": 384,
+    "encoded_reference_coordinate_bytes": 768,
+    "full_model_retained": true,
+    "logical_full_coefficient_bytes": 2365440,
+    "no_complete_index_byte_claim": true,
+    "serialized_full_mean_basis_bytes": 2365944
+  },
+  "cache_gate": {
+    "actual_fit_proven": false,
+    "measurement_rule": "Warm/qualify all fixed variants once inside engineering900s; include compile/wall costs. Every write charged under6MiB; no deletion to fit, alternate cache directory, cap relaxation or silent specialization introduced later. Unknown full-stage specialization is a failed qualification condition.",
+    "required_specializations": "Explicit384 allowlist; both64/256 projection packet shapes, relevant source tail counts, distance query batches/full tail andactive BAND batch counts, lexicographic merge/top251, FP16 decode; enumerate concrete Triton/JIT keys from final worker code.",
+    "retained_bytes": 6291456
+  },
+  "checkpoint_call_bound": {
+    "actual_future_proof_required": "Implement these exact transitions, count saves in a synthetic scalar traversal through actual worker scheduling, assert114 bound before release; no speculative third archive.",
+    "checkpoint_every_slabs": 64,
+    "dense_rows": 103816750,
+    "derived_planned_calls": 108,
+    "fixed_saves": {
+      "BAND_complete": 1,
+      "BAND_next_slab_restore": 1,
+      "BAND_prefix_continue": 1,
+      "SEARCH_complete_to_fast_mass_stage": 1,
+      "SEARCH_next_slab_restore": 1,
+      "SEARCH_prefix_prepare": 1,
+      "fast_mass_to_BAND": 1,
+      "final_scored_state": 1
+    },
+    "periodic_per_pass": 50,
+    "runtime_maximum_checkpoint_calls": 114,
+    "slab_rows": 32768,
+    "slabs": 3169,
+    "source_lineage": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/affine192-fresh512-producer-v2-cache-recovery/mapped_worker.py",
+      "sha256": "8c13007d4b728c8d85fec1ec28cd6becdfd2f5dc9ba9bf28c513a2d29b181224"
+    },
+    "status": "PROSPECTIVE_SOURCE_SCHEDULE_NOT_A_COMPLETED_EXECUTOR_PROOF"
+  },
+  "closed_archive_bytes": {
+    "mapped": 1674424,
+    "model": 2365944,
+    "query": 935224,
+    "score": 17416,
+    "source15_distances": 61760
+  },
+  "closed_prior_allocation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/access-restored-v1/resource-supplement-v41.json",
+    "sha256": "6820798bf72853d35b12b79da33ae0da446fb8b8dc5d26cb2f609be18ef34b7c"
+  },
+  "closed_writer_proof": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-preparation-v2-source15-distances/storage-validation.json",
+    "sha256": "1f5e611b0cf7ef0840e87161f5baacbea05c75536367393dbed140e9519fbd30"
+  },
+  "coefficient_decision": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/pca384-nested-coefficient-prospective-decision-v1.json",
+    "sha256": "48932f9fb4ed1b137d8a5cf1b28c993099907341409b5ae4de1ef4942939970a"
+  },
+  "execution_authorized": false,
+  "frozen_epoch": 1791358370.3868895,
+  "maximum_proven_coexistence_bytes": 16345568,
+  "nested_basis": {
+    "choice_required_before_payloads_or_query_outcomes": true,
+    "control_context": "Accepted PCA192 control still uses its original separate192 GEMM/postnorm path and original2304 batch64 query grouping; its exact bytes and contributions are not inferred by slicing384 unit-normalized coordinates.",
+    "cost": "Eigendecomposition, all geometric checks, export/readback and independent audit covariance checks must be explicitly inside engineering900s/audit480s and accounted host bound. No numerical work was performed here.",
+    "fixed_FP64_checks": {
+      "PSD_roundoff": "min(L)>=-1e-10*scale and scale>0",
+      "captured_variance_agreement": "abs(trace(V.T@C@V)-sum(L[:384])) /sum(L[:384]) <=5e-6; likewise old192 block versus sum(L[:192])",
+      "covariance_symmetry": "Require exact np.array_equal(C,C.T) on the admitted immutable covariance before producer eigh or independent audit eigvalsh. No symmetrization or tolerance adjustment.",
+      "cross_block_max_abs": "max(abs(V[:,:192].T@V[:,192:])) <=1e-5",
+      "definitions": "C immutable1536x1536 covariance; V accepted+new FP32 exported coefficients promotedFP64; L full descending FP64 eigenvalues; scale=max(abs(L)); all norms/residuals computed inFP64. L is the RAW eigensolver spectrum; never clip eigenvalues before the PSD gate. Historical teacher clipping does not replace the new raw-spectrum test.",
+      "eigen_residual_each_column": "max_j ||C@V[:,j]-L[j]*V[:,j]||_2 /scale <=5e-6",
+      "finite_shapes_and_exact_prefix": "Exact shape1536x384/mean1536 and finite; exportedmean/first192 exact oldbytes.",
+      "notes": [
+        "These exact bounds were fixed prospectively by root decision48932 before scientific payloads. No tolerance change or fallback after failure.",
+        "Distinct-column/cross-block mixing/rotation-across-truncation and float32 rounding synthetic negatives must exercise the checks before freeze.",
+        "Near-degeneracy across the192 boundary may make old/new cross-orthogonality fail despite individually legitimate eigenvectors; do not repair after such a failure.",
+        "Full coefficient model remains approximately orthonormal same-covariance leading384 span under these declared tolerances; label the preserved-prefix numerical recipe explicitly, not as byte-identical to an unconstrained fresh384 export."
+      ],
+      "orthonormality_operator_norm": "||V.T@V-I384||_2 <=1e-4",
+      "subspace_residual": "||C@V - V@(V.T@C@V)||_F /(scale*sqrt384) <=5e-6"
+    },
+    "recipe_label": "NESTED_SAME_COVARIANCE_PCA384_WITH_FROZEN192_PREFIX",
+    "steps": [
+      "Verify accepted mean/basis192 teacher/export equality and the exact stored covariance identity.",
+      "Read same immutable FP64 covariance; one full scipy.linalg.eigh(C,check_finite=False) under original four-thread CPU0\u20133 context, descending order, recording current interpreter/NumPy/SciPy/BLAS versions. Raw spectrum is checked before any clipping; no new50K fit.",
+      "Set mean=accepted mean bitwise. Set B384=concatenate(accepted FP32 B192, newly computed descending eigenvectors indexed192:384 castFP32), before any query projection/outcome. This is the fixed recipe for every case, not a fallback triggered by observed quality or prefix mismatch.",
+      "Retain whether newly computed prefix equals old192 as a diagnostic only. Freeze/hash exported full mean/B384 and require independent geometric checks.",
+      "Do not sign-align old coefficients, splice conditionally, rotate/orthogonalize/Gram-Schmidt, choose another eigenblock, repeat solver with alternative settings, or loosen tolerance after a failed check. Failure is incomplete, with evidence retained."
+    ],
+    "storage": "Retain complete mean and1536\u00d7384 FP32 basis:2,365,440 logical coefficient bytes;2,365,944B closed archive. No dedup/splicing repair."
+  },
+  "nested_basis_assessment": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-retrieval-feasibility-v1/coefficient-recipe-assessment-v2-nested.json",
+    "sha256": "34473925af7a6c9655cc012070c746e45c2eaa8f1276a4d1787c0600b4dcbb4c"
+  },
+  "output_root": "/data2/latent-basemap-research/embedding-lens-20261005/pca384-exposed512-v1",
+  "parent_decision": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-retrieval-feasibility-v1/post-ann-exposed512-decision-plan-v1.json",
+    "sha256": "158cd520e143608edd4bd5fa3dcedec798cbe8ded8fc50684f00c8740aa5b2a8"
+  },
+  "parent_proposal": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-preparation-v2-source15-distances/protocol-proposal-v2.json",
+    "sha256": "101eba495b061e2ed556d1c0e3f9662cce70eae20c466d20f1b68b92ef80a6a1"
+  },
+  "phase_design": {
+    "engineering": {
+      "memfd_budget": "Maximum64MiB shared across both workers within8GiB host; no retained engineering state NPZ besides the single owned serializer probe, removed on validated success.",
+      "process_recipe": "One bounded controller and exactly two fresh sequential workers, GPU owner exclusive. Worker1 exports nested coefficients once, validates basis, accepted192 bridge and384 contexts, measures three full512 SEARCH/BAND windows, seals bounded RAM prefix/next/closed-state witnesses. Worker2 reopens exact exports, repeats context hashes and restores each window SEARCH/BAND prefix, verifies next slab and closed state exactly. Controller observes exits and closes all owned memfds before PASS.",
+      "seconds": 900,
+      "serialization_probe": "Prospective bounded complete-checkpoint probe uses at most two owned state generations and actual atomic metadata/rotation/readback; enlarged state1,674,424B. Separate one61,760B source15-final-writer probe under query occurs before full/final archives, never overlapping a final bank. Both fit proven category envelopes; exact path/lifecycle implementation and failure fixture remain required before execution.",
+      "witness_dimensions": "Three windows \u00d7two SEARCH/BAND witnesses; each contains prefix/next/closed member hashes, immutable slab context and eligible chain. No source sweep or source BAND witness. Ledger bank,seen and exact scan_lo/scan_hi/SEARCHcursor are included in each hash set; engineering windows do not falsely mark IDs below window_lo seen.",
+      "witnesses": 6,
+      "workers": 2
+    },
+    "mapped": {
+      "active_query_rule": "All mapped-cutoff ties plus inherited fixed first8 queries; engineering BAND checks all512. Full BAND iterates every reference slab; do not omit the pass if mapped gaps are strict.",
+      "all_reference_slabs_visited_in_BAND": true,
+      "complete_reference_passes": [
+        "SEARCH",
+        "BAND"
+      ],
+      "schedule": {
+        "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-preparation-v1/checkpoint-schedule-proposal.json",
+        "sha256": "3782c642ae98bbac7eefd270c486ebea28b4eba755c8bc6904941abfaa8d1d38"
+      },
+      "seconds": 9000,
+      "shared_query_once": true,
+      "source15_distance_evidence": {
+        "capture": "During actual dense SEARCH reference slab distances, capture each known source15 ID directly from the same ordered FP64 distance matrix used for top251. Preserve dense256 projection/FP16-reference/no-renorm context; never project a separate15-row bank.",
+        "dtype": "<f8",
+        "durability": "Validate ordered-ID identity and prefix semantics on every read/save before touching inactive slot. Include ledger in SEARCH/BAND prefix,next-slab andclosed-state witnesses. Final archive equals completed checkpoint matrix bitwise; failures retain partial and forbid retry.",
+        "final_location": "query/source15-mapped-distances.npz, sole member;61,760B; original query/shared-query.npz935,224B never rewritten",
+        "independent_mass_replay": "All joined source15 rows must satisfy accepted fast-source certificate (unit credit per saved ID). For each query and mapped squared cutoff c, below_mass=count(bank<c), equal_mass=count(bank==c), including IDs absent from retained top251. Recompute B250=(below_mass+equal_mass*(250-less)/equal)/15 with exact declared boundary/gap branches. Compare distances for any source15 ID also present in retained mapped251 bitwise; constrain counts and complete mapped boundary metadata. No bound-only inference for off-retained source tie mass.",
+        "limits": "Saved-distance BAND arithmetic is independently replayed. Actual GPU coordinate/distance production and complete reference enumeration remain producer-certified; no reference projection recomputation or full source sweep is implied.",
+        "member": "source15_mapped_squared_distances",
+        "order": "Each row/column is exactly joined accepted source15 ID order (source-distance order, not sorted globalID order). Bound typed ordered ID digest; no duplicate IDs archive.",
+        "progress": "Checkpoint metadata must explicitly bind scan_lo,scan_hi,search_next_reference,stage. unique_truth equals np.unique(source15IDs). seen iff scan_lo<=ID<SEARCHcursor; finite nonnegative bank iff the corresponding ordered source15ID is in that prefix, otherwise exactly positive infinity. BAND requires SEARCHcursor==scan_hi and never resets ledger according to its own cursor. Full final bank requires scan_lo0,scan_hi103816750,completed SEARCH,allfinite/allseen.",
+        "shape": [
+          512,
+          15
+        ],
+        "state_location": "Same member in both mapped/state-{0,1}.npz generations"
+      },
+      "stage_failure": "No retry or new clock; preserve current checkpoint/partial/terminal. No source repair or pair journal exists.",
+      "two_generations": true,
+      "workers": [
+        "prepare",
+        "continue",
+        "band-restore"
+      ]
+    },
+    "saved_audit": {
+      "host_bytes": 2147483648,
+      "independent_eigenspectrum": "One scipy.linalg.eigvalsh(C,check_finite=False) on the same finite exact-symmetric FP64 covariance, descending reversal; original4-thread numerical environment, record NumPy/SciPy/BLAS identities. Raw spectrum remains unclipped. Audit independently replays the fixed root48932 coefficient gates within480s/2GiB; this does not produce a second model or replace producer coefficients.",
+      "independent_geometry": "Use FP64 covariance-based Gram/cross-block/eigen residual/subspace/captured-variance checks under the same fixed bounds. Read acceptedmean/B192 and require exportedprefix exact. An independent covariance eigenspectrum calculation may be needed; it remains within480s and2GiB, prospectively pinned, not a repeated quality search.",
+      "input_scope": "Closed new mean/basis, shared512 query archive, final mapped state, separate source15-distance bank, score contributions; exact accepted old192/control/source15/bitmap declarations and old covariance for independent geometric certificate replay, if explicitly granted by final root protocol. No original raw source sweep, full reference coordinate bank, index or GPU.",
+      "limits": "Complete reference enumeration, GPU projection and distance production remain producer-certified. Independent audit exactly reconstructs BAND mass arithmetic from all15 saved distances, not a bound on absent tie credit. No fresh, CPU projection equivalence, ANN, E2E or superiority inference.",
+      "metric_replay": "Validate exact512\u21922304 ID/source/family join and eight64 strata, original bitmap+all2304 exclusions, sourcefast15. Recompute all512 saved B250 and exact named192 control contributions, source means and descriptive delta; rehash all consumed artifacts after read. Independently reconstruct exact below/equal source mass from all15 saved mapped distances per query, including off-retained ties; compare final bank to complete checkpoint and retained-ID distances.",
+      "retained_bytes": 2097152,
+      "seconds": 480
+    },
+    "score": {
+      "bootstrap": false,
+      "contrast": "PCA384\u2212acceptedPCA192; eight source means plus one equal-source mean; descriptive only.",
+      "outputs": [
+        "metadata/contributions.npz",
+        "metadata/score/result.json"
+      ],
+      "seconds": 120
+    },
+    "transition_external_closure": {
+      "seconds": 300
+    }
+  },
+  "predecessor_protocol": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-preparation-v1/protocol-proposal-v1.json",
+    "sha256": "764450263e08b95b30d9ec853b5ac604cc4a70037124461cfc982d69ebde0f08"
+  },
+  "previous_writer_independent_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-independent-review-v1/writer-review.json",
+    "sha256": "282a32226483389a832682032b1f975d2ade083e34d7f3df37aa2f7cce1d06d1"
+  },
+  "prior_ANN_final_closure": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-final-incomplete-root-acceptance-v1.json",
+    "sha256": "4dd6fbb6ca81eeaa9a3d79f78be7d7101ab89fdd30491a01028d0e6dca2eff59"
+  },
+  "projection_context": {
+    "basis_prefix_diagnostic": "New full384 GEMM and unit norm do not promise old192 coordinate-prefix identity. Only separately evaluated old192 path has that obligation.",
+    "new384_qualification": "Repeated and fresh-process hashes for raw fixture counts1/17/64/255/256 at batches64/256; FP16 cast/decode exact. GPU orderedFP64 distance and lexicographic top251/tie arithmetic match independent CPU oracle on fixed synthetic vectors, including270-way ties/tails. This is not CPU-versus-GPU projection equality.",
+    "qualification_global_packet_cover": "For every requested window/slab [lo,hi), fetch and project outward-aligned denseglobal256 coverage [floor(lo/256)*256,min(TOTAL,ceil(hi/256)*256)), then slice requested IDs before eligibility filter and distance/ledger capture. Charge extra covered rows/time. Tail padding retains the frozen reference projection rule.",
+    "queries": "Preserve entire original2304 order and GPU64 packet grouping before selected512 join; project old192 separately and require exact accepted query-coordinate bytes.",
+    "references": "Project dense global256 groups with last-group padding before original2304 family-union eligibility filtering. New reference FP32\u2192NumPyFP16\u2192FP32 has no renormalization."
+  },
+  "query_and_reference_contract": {
+    "dense_rows": 103816750,
+    "eligible_rows": 103814446,
+    "endpoint_manifest": {
+      "path": "/home/enjalot/code/latent-manifold-research-20261005/precision-frontier-fresh-v1/endpoints.json",
+      "sha256": "d98bdeabea5c2968b360a2957f7b1b255841cc3ca4283a46ad2c653c6dabbe83"
+    },
+    "fixed_source_names": [
+      "cc12m",
+      "commoncatalog-cc-by",
+      "coyo",
+      "laion",
+      "megalith10m",
+      "synthetic-flux-klein",
+      "synthetic-flux-schnell",
+      "synthetic-z-image"
+    ],
+    "join_contract": [
+      "Verify root acceptance and independent audit lineage for source/mapped/score before opening payloads under grant.",
+      "One-to-one exact globalID join from fixed512 back to original2304; require source/family metadata equality and every512 row unique/present.",
+      "Join source15 neighbor IDs/squared distances/boundary counts and named pca192_reference_fp16 B250, plus its query coordinates. Validate source_boundary.fast for ALL512 and recompute exact saved192 contribution from accepted mapped state through the independent audit formula.",
+      "Reuse full original2304 ID/family union exclusions and same103814446 eligible refs. Never create512-only eligibility or re-include original excluded panel/family IDs.",
+      "All source membership lies in saved15 by accepted certificate and joined fast-boundary checks. Thus384 expected overlap uses exact15 ID membership with mapped strict/equal boundary mass. No full1536D source sweep, new source repair, or1536D query-candidate dot-product journal is needed. If any joined source row is not fast, abort this narrow study rather than widen it."
+    ],
+    "mapped_result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/mapped/result.json",
+      "sha256": "4a9f5b72298a727af3f9f1d30da49ead3aaa405ccf4809226688b0a42a2e4cc2"
+    },
+    "mapped_work": "One full dense384 SEARCH pass retains lexicographic top251; complete second dense384 BAND pass certifies boundary counts, with full512-row BAND qualification and at least inherited forced8 complete rows even when strict mapped gaps are certified. Include exact source15 IDs in mass accounting. Retain both SEARCH and BAND next-slab fresh-process witnesses; no third full state archive.",
+    "reference_contract_sha256": "ae28c9c7893bb0a6458fcd2842b219932aef8f2eab77ba82b3192bf89bc1b9ba",
+    "score_result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/score/result.json",
+      "sha256": "563b16a2422eb533646560d0a3d6105d9badb3b7a9d2e62b81ea93a017ea4509"
+    },
+    "source_mass_outside_saved15_all2304": 0,
+    "source_result": {
+      "path": "/data2/latent-basemap-research/embedding-lens-20261005/precision-frontier-fresh-v1/source/result.json",
+      "sha256": "494f23c058b8d0a89319a4f3d33a2ac1b398b60e7580fa34b2b6d0c783e814fa"
+    },
+    "source_truth_sha256_from_receipt": "43f4bd433b6b759ee080522e36ea6e6c9a3f29387ccaffccc3da1a80c3ace8fe"
+  },
+  "resource_proposal": {
+    "GPU_bytes": 32212254720,
+    "audit_cpus": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "audit_host_bytes": 2147483648,
+    "audit_terminal_reserve_bytes": 65536,
+    "component_bytes": {
+      "audit": 2097152,
+      "cache": 6291456,
+      "mapped": 3670016,
+      "metadata": 1048576,
+      "model": 2621440,
+      "query": 1048576
+    },
+    "current_census_and_late_allocation_required": true,
+    "engineering_memfd_bytes_included_in_host": 67108864,
+    "host_bytes": 8589934592,
+    "independent_gpu_lease_required": true,
+    "mapped_sidecar_bytes": 196608,
+    "metadata_terminal_reserve_bytes": 98304,
+    "minimum_data2_free_bytes": 4294967296,
+    "minimum_host_available_bytes": 17179869184,
+    "one_GPU_owner": true,
+    "primary_cpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "private_RSS_plus_live_registered_memfd_cap_bytes": 8589934592,
+    "total_retained_bytes": 16777216
+  },
+  "root_release_conditions": [
+    "Prior six-context ANN study final closure4dd6fbb6 accepted, all three output roots closed, no surviving owned GPU processes or current writes; original clocks retained, no recovery.",
+    "Fixed nested recipe/tolerances and actual implementation/scientific interfaces frozen before any covariance/model/query/reference payload read.",
+    "New census reserves16MiB and4GiB floor; no allocation is implied here.",
+    "At least10800s plus20min publication remain; no firststart after10:30:37.398795UTC and no scientificfinish after13:30:37.398795UTC.",
+    "Producer and independent saved-auditor peers pass concrete full metadata/lifecycle/writer compatibility.",
+    "One conditional actual engineering attempt; its900s/cache/context/coefficient/time gate failure closes incomplete with no automatic retry.",
+    "Final frozen producer and saved-auditor packages, complete typed input metadata declarations and independently reviewed source/lifecycle/writer proofs must bind this exact protocol. Root engineering grant alone may then admit declared scientific payloads; no read or clock is implied by protocol publication."
+  ],
+  "scientific_payload_reads_or_hashes_authorized": false,
+  "scientific_protocol_frozen_before_payloads": true,
+  "scope": {
+    "comparison": "One descriptive source-balanced mean B250(PCA384)-B250(PCA192), plus8 source means and512 paired rows. No additional endpoint, bootstrap hypothesis family, superiority claim, ANN latency/index claim, fresh-confirmation claim or new fitting cohort.",
+    "control": "accepted pca192_reference_fp16, exact named endpoint, not residual192 or PCA192 FP32 references",
+    "label": "EXPOSED_SUBSET_DEVELOPMENT",
+    "new_endpoint": "same50K-fit PCA384, unit FP32 queries, contiguous NumPyFP16 reference roundtrip toFP32 without renormalization",
+    "ordered_query_rule": "For each of the eight accepted sources, choose the first64 global IDs in ascending order; form their union, then sort all512 selected IDs globally ascending. Project all original2304 queries in their original64-row packet grouping before this one-to-one ordered512 join. No quality-conditioned selection.",
+    "query_rule": "Exactly first64 globalIDs within each of8 accepted precision-panel source strata,512total; sort uses IDs/source only; no outcomes, redraw, expansion or stopping based on quality.",
+    "storage_tradeoff": "Encoded coordinate payload768B/reference versus384B/reference, excluding IDs/index/overhead; this is an exhaustive mapped-geometry comparison, not a complete-index frontier."
+  },
+  "source15_distance_evidence": {
+    "capture": "During actual dense SEARCH reference slab distances, capture each known source15 ID directly from the same ordered FP64 distance matrix used for top251. Preserve dense256 projection/FP16-reference/no-renorm context; never project a separate15-row bank.",
+    "dtype": "<f8",
+    "durability": "Validate ordered-ID identity and prefix semantics on every read/save before touching inactive slot. Include ledger in SEARCH/BAND prefix,next-slab andclosed-state witnesses. Final archive equals completed checkpoint matrix bitwise; failures retain partial and forbid retry. Across saves require same window, nondecreasing SEARCHcursor, nondecreasing search\u2192band\u2192final stage and exact byte preservation of every already finite source15 distance before inactive unlink.",
+    "final_location": "query/source15-mapped-distances.npz, sole member;61,760B; original query/shared-query.npz935,224B never rewritten",
+    "independent_mass_replay": "All joined source15 rows must satisfy accepted fast-source certificate (unit credit per saved ID). For each query and mapped squared cutoff c, below_mass=count(bank<c), equal_mass=count(bank==c), including IDs absent from retained top251. Recompute B250=(below_mass+equal_mass*(250-less)/equal)/15 with exact declared boundary/gap branches. Compare distances for any source15 ID also present in retained mapped251 bitwise; constrain counts and complete mapped boundary metadata. No bound-only inference for off-retained source tie mass.",
+    "limits": "Saved-distance BAND arithmetic is independently replayed. Actual GPU coordinate/distance production and complete reference enumeration remain producer-certified; no reference projection recomputation or full source sweep is implied.",
+    "member": "source15_mapped_squared_distances",
+    "order": "Each row/column is exactly joined accepted source15 ID order (source-distance order, not sorted globalID order). Bound typed ordered ID digest; no duplicate IDs archive.",
+    "progress": "Checkpoint metadata must explicitly bind scan_lo,scan_hi,search_next_reference,stage. unique_truth equals np.unique(source15IDs). seen iff scan_lo<=ID<SEARCHcursor; finite nonnegative bank iff the corresponding ordered source15ID is in that prefix, otherwise exactly positive infinity. BAND requires SEARCHcursor==scan_hi and never resets ledger according to its own cursor. Full final bank requires scan_lo0,scan_hi103816750,completed SEARCH,allfinite/allseen.",
+    "shape": [
+      512,
+      15
+    ],
+    "state_location": "Same member in both mapped/state-{0,1}.npz generations"
+  },
+  "status": "ROOT_FROZEN_PROSPECTIVE_SCIENTIFIC_PROTOCOL_NOT_EXECUTION_GRANT",
+  "storage_schema": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-preparation-v2-source15-distances/storage_schema.py",
+    "sha256": "d5ed758904ec93b253c2c614953c33bf2e9ef30b3cbd1d8e11d5b797fec42e6d"
+  },
+  "terminal_and_failure_policy": "Three declared32KiB metadata terminal paths share96KiB; independent audit worker+supervisor32KiB each share64KiB. Literal-failure path can report another component overrun while metadata/audit/16MiB/floor remain hard. No unbounded exception trace storage claim; external root tool exit evidence remains required.",
+  "time_and_cost": {
+    "absolute_finish_UTC": "2026-10-07 13:30:37 UTC",
+    "absolute_finish_epoch": 1791379837.398795,
+    "all_band_query_rows": 512,
+    "all_query_rows": 512,
+    "campaign_finish_UTC": "2026-10-07 13:50:37 UTC",
+    "checkpoint_price_count": 114,
+    "clock_rule": "New prospective clock only after prior ANN closure; end=min(start+10800,campaign_end-1200); stages/failures/waits/audit consume it, no renewal.",
+    "dense_scale": 103.81675,
+    "historical_context_only": "Prior four-endpoint full mapped wall5405.93s and PCA192 projection549.46+550.05s show order-hour projection work; they do not admit384. The prior three-head fresh512 mapped gate included1800s canonical source reserve and35K source journal prices; those do not describe this all-source-fast reuse study and cannot be copied or analytically subtracted from old actual timings.",
+    "latest_first_start_UTC": "2026-10-07 10:30:37 UTC",
+    "latest_first_start_epoch": 1791369037.398795,
+    "mapped_formula": "Fmapped=2*(103.81675*max(SCAN_complete_window_s)+103.81675*max(BAND_complete_window_s)+114*max(closed_largest_state_write_fsync_hash_s)+final_source15_bank_write_validate_fsync_hash_retire_probe_s+2*metadata_full_check_s+all2304_query_projection_and512_join_s+fresh_model_input_setup_s+both_SEARCH_and_BAND_restart_and_unassigned_s)+300. RequireFmapped<=9000 and now+Fmapped+120+480+300<=whole_deadline. Timers enclose actual source read/decode, dense projection/transfers, bitmap filtering, all512 distance/merge/band work, metadata/resource checks and bookkeeping. No median, historical timing, per-dimension timing proxy or discarded slower window.",
+    "new_mapped_heads": 1,
+    "phase_caps_seconds": {
+      "engineering_export_qualification": 900,
+      "mapped_three_workers_including_cleanup": 9000,
+      "saved_audit": 480,
+      "score": 120,
+      "transition_external_closure": 300
+    },
+    "proof_obligations": [
+      "Implement exact prepare/continue/band-restore transitions and count<=114 checkpoint calls in actual synthetic scalar traversal. Each priced complete checkpoint encloses current archive verification/readback, inactive rotation, enlarged1,674,424B write/validation/fsync/hash and atomic metadata. This is not only raw serializer timing.",
+      "Measure actual complete largest checkpoint path with at most two owned temporary state generations before science. Also separately measure exact61,760B final-bank writer/validation/fsync/hash through one owned query probe, retired before final bank and before science states. Never overlap final bank with its probe. All successful probes require same-inode retirement,directory fsync and absence certificate; failures retained/abort. Sidecar+partial caps unchanged.",
+      "Time complete eigen/export/qualification and live compile overhead inside engineering; future cached projections must use the actual qualified specializations with all required N/tail variants covered.",
+      "Enforce16MiB actual unique retained bytes including cache, atomic partials, identities, outputs/audit/terminals;6MiB proposed cache remains unproven until bounded actual engineering and full-specialization census.",
+      "Independent audit reads final saved source15-distance bank and checkpoint copy, then reconstructs exact BAND masses, all512 B250, joined192 contributions and descriptive source means. Projection/distance production and complete reference traversal remain certificates.",
+      "An engineer wall/cap/cache/coefficient-bound/context failure is final for this narrow attempt; no cap relaxation or scope expansion to rescue it.",
+      "Source15 distance capture, prefix/seen validation and witness hashing are inside every complete measured SCAN/restart/window path. The separate final-bank writer is a separate measured fixed term; do not silently spend unused checkpoint-count slack."
+    ],
+    "proposed_whole_seconds": 10800,
+    "qualification_windows": [
+      [
+        0,
+        1000000
+      ],
+      [
+        18844847,
+        19844847
+      ],
+      [
+        102816750,
+        103816750
+      ]
+    ],
+    "safety_factor": 2,
+    "window_rows": 1000000
+  },
+  "unresolved_before_execution": [
+    "Concrete runtime/typed grant and finalroot closure schema",
+    "Actual checkpoint scheduling source and save counter\u2264114",
+    "Actual full metadata/atomic/checkpoint identities fitting192KiB+terminal envelopes",
+    "Concrete compiled variant allowlist and measured6MiB occupancy",
+    "Actual measured worst-window cost and900s engineering feasibility",
+    "Concrete complete-checkpoint and final-bank owned-probe runtime; present writer proof establishes space/correct failure persistence, not measured future scientific timings."
+  ],
+  "writer": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/pca384-exposed512-preparation-v2-source15-distances/closed_writer.py",
+    "sha256": "3d6cf99222b490e7c944532ce924888248214bf794f1fb8a38db33c2acde0dcf"
+  },
+  "writer_independent_review": null
+}

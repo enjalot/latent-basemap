@@ -1,0 +1,59 @@
+{
+  "PASS": true,
+  "PIDs_absent": [],
+  "actual_admission_epoch_not_retained": true,
+  "all_observed_PIDs_absent": true,
+  "all_writes_closed": true,
+  "classification": "ORIGINAL_SOURCE_ADMISSION_CUTOFF_MISSED",
+  "controller_PID_not_retained": true,
+  "engineering_recovery": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-amendment-v1.json",
+    "sha256": "7069e4d780b930fa3d6d3e137c96a3a43ac52156d26835ef01ab5e785881272b"
+  },
+  "epoch": 1791357418.8265224,
+  "grant": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-full-source-grant-v1.json",
+    "sha256": "1cd6e9c182cdf82e0ff2aac43137e5eb1ece1555af052e9f1299072ce0b4bff9"
+  },
+  "independent_review": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/six-context-final-admission-independent-review-v1/review.json",
+    "sha256": "65d3c0444567f427a12a47d8d37eadcac8a4c087caaa02f5fe7c67a650ebd4fe"
+  },
+  "inventory": [],
+  "no_GPU_phase_started": true,
+  "no_automatic_retry": true,
+  "no_further_ANN_recovery": true,
+  "no_time_extension": true,
+  "producer_freeze": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-completion-recovery-v1/freeze.json",
+    "sha256": "89562f7f106398fd4e18cc31a8a5be7a9490d0c2b7b741847ad2426df07e9d9a"
+  },
+  "producer_plan": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/same-panel-six-context-pq-native-completion-recovery-v1/plan.json",
+    "sha256": "45f1788f154ebecf24e20af844f743056005197ccf0dc8f5763b672460d5dd89"
+  },
+  "program_clock": {
+    "path": "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-v1/metadata/program-clock.json",
+    "sha256": "144f5f99d26f7ac02f60befb54faec6ab8a3dc62615cab1896612fa4cbdcda9d"
+  },
+  "quality_or_ANN_latency_result_accepted": false,
+  "retained_categories": {
+    "audit": 0,
+    "cache": 0,
+    "journals": 0,
+    "logs": 0,
+    "metadata": 0,
+    "numeric": 0
+  },
+  "retained_files": 0,
+  "retained_unique_bytes": 0,
+  "root_observation": {
+    "path": "/home/enjalot/code/latent-manifold-research-20261005/root-controllers/same-panel-six-context-pq-native-completion-recovery-admission-failure-root-observation-v1.json",
+    "sha256": "992a97f6080bbc593f3596f8b34e399ca913e5b9d8537bcc0d671438b916900b"
+  },
+  "scientific_result_accepted": false,
+  "status": "ROOT_ACCEPTED_FINAL_ANN_ADMISSION_FAILURE_CLOSURE",
+  "storage_roots": [
+    "/data2/latent-basemap-research/embedding-lens-20261005/same-panel-six-context-pq-native-completion-recovery-v1"
+  ]
+}

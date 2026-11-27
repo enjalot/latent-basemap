@@ -1,0 +1,64 @@
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/local-window-preflight-code-v1/common.py
++++ common.py
+@@ -10,8 +10,8 @@
+ 
+ C = Path('/data/openalex-denseon/20261012T073823Z/research/fidelity-20261017')
+ ROOT = C.parent.parent
+-STUDY = C / 'local-window-preflight-v1'
+-CODE = C / 'local-window-preflight-code-v1'
++STUDY = C / 'local-window-preflight-v2'
++CODE = C / 'local-window-preflight-code-v2'
+ VENDOR = C / 'window-umap-source-v1'
+ COVERAGE = C / 'hierarchical-preflight-v1'
+ GRAPH = C / 'large-tsne-2m-v1/graph'
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/local-window-preflight-code-v1/local_math.py
++++ local_math.py
+@@ -63,12 +63,12 @@
+                 negative_sample_scale_adaptation_samples=128, verbose=False)
+ 
+ 
+-def fit_window(features, native, center, center_id):
++def fit_window(features, native, center, center_id, precomputed):
+     d = native.shape[1]
+     local = native.astype(np.float64) - native.mean(axis=0, dtype=np.float64)
+     initial = (local / abs(local).max() * 10).astype(np.float32)
+     tick = time.monotonic()
+-    model = umap.UMAP(**parameters(d, center_id, initial))
++    model = umap.UMAP(**parameters(d, center_id, initial), precomputed_knn=(np.array(precomputed[0], copy=True), np.array(precomputed[1], copy=True), None))
+     fitted = np.asarray(model.fit_transform(features), dtype=np.float32)
+     fit_seconds = time.monotonic() - tick
+     assert fitted.shape == native.shape and np.isfinite(fitted).all()
+--- /data/openalex-denseon/20261012T073823Z/research/fidelity-20261017/local-window-preflight-code-v1/preflight.py
++++ preflight.py
+@@ -80,7 +80,15 @@
+         assert np.isfinite(features).all() and np.max(abs(np.linalg.norm(features,axis=1)-1)) < 1e-6
+         coordinates = native[ids].astype(np.float64)
+         begin = time.monotonic()
+-        local, aligned, transform, model, fit_seconds, bandwidth = fit_window(features, coordinates, center, center_id)
++        graph_folder = C / 'window-graph-v1/graphs' / key
++        graph_receipt = read(graph_folder / 'complete.json')
++        for filename, digest in graph_receipt['files'].items():
++            assert sha(graph_folder / filename) == digest
++        np.testing.assert_array_equal(ids, np.load(graph_folder / 'anchor_indices.u32.npy'))
++        precomputed = (np.load(graph_folder / 'knn-indices.i32.npy'), np.load(graph_folder / 'knn-distances.f32.npy'))
++        local, aligned, transform, model, fit_seconds, bandwidth = fit_window(features, coordinates, center, center_id, precomputed)
++        np.testing.assert_array_equal(model._knn_indices, precomputed[0])
++        np.testing.assert_array_equal(model._knn_dists, precomputed[1])
+         progress('audit_window_graph', case=key, fit_seconds=fit_seconds)
+         graph_audit = graph_witnesses(features, model, d, center_id)
+         folder = STUDY / key;folder.mkdir()
+@@ -95,12 +103,12 @@
+             'fit_seconds': fit_seconds, 'window_seconds_including_audit': time.monotonic()-begin,
+             'alignment': transform, 'alignment_bandwidth': bandwidth,
+             'displacement_quantiles_0_50_90_99_100': np.quantile(np.linalg.norm(aligned-coordinates,axis=1),[0,.5,.9,.99,1]).tolist(),
+-            'graph_audit': graph_audit,
++            'graph_audit': graph_audit, 'precomputed_graph_receipt_sha256': sha(graph_folder / 'complete.json'),
+             'input_training_only': True, 'no_development_quality_read': True, 'final_test_queries_used': False,
+             'files': {p.name:sha(p) for p in folder.iterdir()}}
+         write(folder / 'complete.json', record)
+         results.append(record)
+-        del features, coordinates, local, aligned, model, native
++        del features, coordinates, local, aligned, model, native, precomputed
+         vectors._mmap.madvise(mmap.MADV_DONTNEED)
+         gc.collect()
+     # The first window can include one-time Numba compilation. Use the fixed

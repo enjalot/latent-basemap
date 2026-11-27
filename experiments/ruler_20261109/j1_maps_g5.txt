@@ -1,0 +1,2 @@
+minilm flat18@net=g5
+minilm flat21@net=g5

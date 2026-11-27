@@ -1,0 +1,11 @@
+--- frozen-v1/worker.py
++++ recovery-v2/worker.py
+@@ -13,7 +13,7 @@
+     started = time.monotonic()
+     plan = qualify()
+     admission = read(STUDY/'decision.json')
+-    assert admission['status'] == 'admit_fixed_eight_case_production'
++    assert admission['status'] == 'admit_fixed_four_case_depth_production'
+     assert admission['contract_sha256'] == sha256(STUDY/'contract.json')
+     assert admission['window_sha256'] == sha256(STUDY/'window.json')
+     assert os.environ['CUDA_VISIBLE_DEVICES'] == '0'
