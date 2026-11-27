@@ -1,0 +1,670 @@
+"""Local surgery: adding a batch of rows to an existing map without moving what is on it.
+
+``apply_arrival`` finds the unfamiliar part of a batch, appends centroids for it, places them and
+places every arriving row. ``update_rooms`` then cuts rooms for the new centroids and respaces room
+spheres with existing rooms held at home. ``config.FROZEN_UPDATE_SETTINGS`` holds the parameters.
+"""
+from __future__ import annotations
+
+import functools
+import time
+from typing import Any
+
+import numpy as np
+
+from .centroids import spherical_kmeans_minibatch
+from .config import no_lease, snapshot_settings_used
+from .place import chain_step, place_rows
+from .rooms import balance_new_rooms, cut_rooms_kmeans, push_outside_spheres, room_stats, space_rooms
+from .topk import exact_topk
+
+
+def slice_arr(X: np.ndarray):
+    """Reader ``(a, b) -> X[a:b]`` as float32, for ``exact_topk``."""
+    def _rd(a: int, b: int) -> np.ndarray:
+        return np.asarray(X[a:b], dtype=np.float32)
+    return _rd
+
+
+def idx_arr(X: np.ndarray):
+    """Reader ``rows -> X[rows]`` as float32, for ``place_rows``."""
+    def _rd(idx: np.ndarray) -> np.ndarray:
+        return np.asarray(X[idx], dtype=np.float32)
+    return _rd
+
+
+def compute_ood_ratio(S15: np.ndarray, I15: np.ndarray, centroid_radii: np.ndarray) -> np.ndarray:
+    """Novelty signal of the gated mode: a row's mean chord distance to its 15 nearest centroids,
+    divided by the mean local radius of those centroids. S15, I15: ``(n, 15)`` cosines and ids;
+    centroid_radii ``(K,)``. Returns float32 ``(n,)``. Not used by ``fit_all``.
+    Moved from experiments/local_surgery_20261123/surgery_core.py (latent-labs research/campaigns/local-surgery-20261123/report.md, question 3)."""
+    dists = np.sqrt(np.maximum(2.0 - 2.0 * S15.astype(np.float64), 0.0))
+    q_mean = dists.mean(axis=1)
+    loc_scale = centroid_radii[I15].astype(np.float64).mean(axis=1)
+    return (q_mean / np.maximum(loc_scale, 1e-9)).astype(np.float32)
+
+
+def start_1c(sim_nc_c15: np.ndarray, par_nc_c15: np.ndarray, W15_t0: np.ndarray) -> np.ndarray:
+    """Start position of new coarse anchors (rule ``1c``): the mean map position of each anchor's most
+    similar existing coarsest centroids, weighted by cosine clipped to [0, 1] to the 4th power.
+    sim_nc_c15, par_nc_c15: ``(a, 15)`` cosines and ids; W15_t0 ``(k, 3)``. Returns float64 ``(a, 3)``.
+    Moved from experiments/local_surgery_20261123/r2_b3_placement.py (``_start_1c``); kept as the
+    default over four alternatives on five paired seeds (latent-labs research/campaigns/local-surgery-20261123/r3-c1-learning.md)."""
+    w_sim = np.clip(sim_nc_c15.astype(np.float64), 0.0, 1.0) ** 4
+    w_sim /= np.maximum(w_sim.sum(axis=1, keepdims=True), 1e-12)
+    return np.einsum('nk,nkd->nd', w_sim, W15_t0[par_nc_c15])
+
+
+def build_top_up_children(
+    X_rec: np.ndarray,
+    c0_local: np.ndarray,
+    k_nf: int,
+    C_nf: np.ndarray,
+    W_nf: np.ndarray,
+    seed: int,
+    cell_cap: int = 100,
+    device: str = 'cuda',
+    lease=no_lease,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Add child centroids under new finest centroids that hold too many rows ("top up").
+
+    X_rec ``(n, d)``: arriving rows recruited by the new finest centroids. c0_local ``(n,)``: the new
+    centroid of each. C_nf ``(k_nf, d)``, W_nf ``(k_nf, 3)``: the new finest centroids and positions.
+    Every new centroid with more than ``cell_cap`` rows (and at least 16) is split by 15 iterations of
+    spherical k-means on its own rows into ``clip(round(rows / 64), 2, 8)`` children (at most rows / 8).
+    Children are chained against their 15 nearest new finest centroids with their parent forced to be
+    the nearest (radius 0.45).
+    Returns ``(C_children float32 (c, d), W_children float64 (c, 3), parent ids int32 (c,))``.
+    The update step calls it when the first pass leaves more than 100 rows per new finest centroid.
+
+    Moved from experiments/local_surgery_20261123/r3_c3_undersupply.py (latent-labs research/campaigns/local-surgery-20261123/r3-c3-learning.md).
+    """
+    cnt = np.bincount(c0_local, minlength=k_nf)
+    over = np.flatnonzero(cnt > cell_cap)
+    if len(over) == 0:
+        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, 3), np.float64), np.zeros(0, np.int32)
+
+    o = np.argsort(c0_local, kind='stable')
+    cs, idxs = c0_local[o], o
+    u, starts = np.unique(cs, return_index=True)
+    ends = np.r_[starts[1:], len(cs)]
+    cell_map = {int(c): idxs[a:b] for c, a, b in zip(u, starts, ends)}
+
+    rng = np.random.default_rng(20263000 + seed)
+    ch_vecs, ch_pars = [], []
+    for c in over:
+        c = int(c)
+        loc = cell_map.get(c, None)
+        if loc is None or len(loc) < 16:
+            continue
+        Xc = np.asarray(X_rec[loc], np.float32)
+        parts = min(int(np.clip(round(len(loc) / 64.0), 2, 8)), len(loc) // 8)
+        if parts < 2:
+            continue
+        K = Xc[rng.choice(len(Xc), parts, replace=False)].copy()
+        K /= np.maximum(np.linalg.norm(K, axis=1, keepdims=True), 1e-12)
+        for _ in range(15):
+            ass = (Xc @ K.T).argmax(axis=1)
+            S = np.zeros_like(K)
+            np.add.at(S, ass, Xc)
+            nr = np.linalg.norm(S, axis=1)
+            lv = nr > 1e-8
+            K[lv] = S[lv] / nr[lv, None]
+        for v in K:
+            ch_vecs.append(v); ch_pars.append(c)
+
+    if not ch_vecs:
+        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, 3), np.float64), np.zeros(0, np.int32)
+
+    C_ch = np.asarray(ch_vecs, np.float32)
+    par_ch = np.asarray(ch_pars, np.int32)
+    # Chain children strictly under their pass-1 new fine neighbors (with parent at col 0!)
+    g = lease(f'c3-topup-par-s{seed}')
+    try:
+        par_ch_nf, _ = exact_topk(C_ch, len(C_ch), C_nf, k=min(15, len(C_nf)), tag='c3-topup-par', device=device)
+    finally:
+        g.release()
+    for i, p_id in enumerate(par_ch):
+        if par_ch_nf[i, 0] != p_id:
+            rest = [int(x) for x in par_ch_nf[i] if int(x) != int(p_id)][:par_ch_nf.shape[1] - 1]
+            par_ch_nf[i] = [int(p_id)] + rest
+    W_ch = chain_step(C_ch, C_nf, W_nf, par_ch_nf, rfrac=0.45, K=min(15, len(C_nf)))
+    return C_ch, W_ch, par_ch
+
+
+def compute_fit_all_candidates_stats(
+    I_cand: np.ndarray,
+    S_cand: np.ndarray,
+    cos1_exist: np.ndarray,
+    k_cand: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per-candidate statistics of the fit-all novelty test.
+
+    I_cand, S_cand: ``(n, >=1)`` top-1 candidate id and cosine of each arriving row. cos1_exist: ``(n,)``
+    cosine of each row to its nearest existing finest centroid. k_cand: number of candidates.
+    Returns ``(cnt_beats int64 (k_cand,), mean_gain float64 (k_cand,), beats bool (n,))``: a row "beats"
+    when its candidate is at least as similar as its nearest existing centroid; ``cnt_beats[j]`` counts
+    such rows of candidate j and ``mean_gain[j]`` is their mean cosine gain (0 when none).
+
+    Moved from experiments/local_surgery_20261123/r4_core.py (latent-labs research/campaigns/local-surgery-20261123/r4-d2-learning.md).
+    """
+    c_ass = I_cand[:, 0].astype(np.int32)
+    c_sim = S_cand[:, 0].astype(np.float32)
+    cos1 = cos1_exist.astype(np.float32)
+    beats = c_sim >= cos1
+    gain = (c_sim - cos1).astype(np.float64)
+    cnt_beats = np.bincount(c_ass[beats], minlength=k_cand).astype(np.int64)
+    sum_gain = np.bincount(c_ass[beats], weights=gain[beats], minlength=k_cand).astype(np.float64)
+    mean_gain = np.where(cnt_beats > 0, sum_gain / np.maximum(cnt_beats, 1), 0.0).astype(np.float64)
+    return cnt_beats, mean_gain, beats
+
+
+def place_rows_majority_side(
+    I15_app: np.ndarray,
+    I15_old_only: np.ndarray,
+    X_arr: np.ndarray,
+    C_next: np.ndarray,
+    W_next: np.ndarray,
+    is_new_centroid: np.ndarray,
+    tag: str,
+    threads: int = 12,
+    device: str = 'cuda',
+    lease=no_lease,
+) -> tuple[np.ndarray, dict[str, float]]:
+    """Place arriving rows from one side only: old centroids or new centroids.
+
+    I15_app: ``(n, 15)`` each row's nearest centroids in the appended table ``C_next``. I15_old_only:
+    ``(n, 15)`` its nearest among the centroids that existed before. X_arr ``(n, d)`` rows. C_next
+    ``(K, d)``, W_next ``(K, 3)``. is_new_centroid: bool ``(K,)``.
+    A row whose 15 nearest hold 8 or more new centroids (or 7 with a new one nearest) is placed against
+    its 15 nearest new centroids (fewer when fewer exist); every other row against its 15 nearest old
+    ones. This removes the stretch of rows placed across the gap between old and new material.
+    Returns ``(positions float32 (n, 3), shares dict)``.
+    Measured: British Library +0.74 / +2.50 at 100 / 400; far-novel datasets within 0.21; loses
+    0.90 / 1.42 / 0.59 at 15 / 100 / 400 when combined with a manual end-of-sequence refit.
+
+    Moved from experiments/local_surgery_20261123/r4_core.py (latent-labs research/campaigns/local-surgery-20261123/r4-d3-learning.md).
+    """
+    n_arr = len(I15_app)
+    new_c_ids = np.flatnonzero(is_new_centroid).astype(np.int32)
+    if len(new_c_ids) == 0:
+        pos = place_rows(I15_old_only.astype(np.int32), idx_arr(X_arr), W_next, C_next, threads=threads)
+        return pos, {'choose_new_share': 0.0, 'choose_old_share': 1.0, 'mixed_rows_share': 0.0}
+
+    is_new_15 = is_new_centroid[I15_app]
+    n_new = is_new_15.sum(axis=1)
+    choose_new = (n_new > 7) | ((n_new == 7) & is_new_15[:, 0])
+    mixed_share = float(((n_new > 0) & (n_new < 15)).mean())
+
+    C_new_only = C_next[new_c_ids]
+    k_new = min(15, len(C_new_only))
+    new_rows = np.flatnonzero(choose_new)
+    old_rows = np.flatnonzero(~choose_new)
+
+    pos = np.empty((n_arr, 3), dtype=np.float32)
+    if len(old_rows) > 0:
+        if len(new_rows) == 0:
+            pos = place_rows(I15_old_only.astype(np.int32), idx_arr(X_arr), W_next, C_next, threads=threads)
+        else:
+            pos[old_rows] = place_rows(
+                I15_old_only[old_rows].astype(np.int32),
+                lambda s: np.asarray(X_arr[old_rows[np.asarray(s)]], dtype=np.float32),
+                W_next,
+                C_next,
+                threads=threads,
+            )
+    if len(new_rows) > 0:
+        g = lease(f'maj-new15-{tag}')
+        try:
+            I_new_loc, _ = exact_topk(
+                lambda a, b: np.asarray(X_arr[new_rows[a:b]], dtype=np.float32),
+                len(new_rows),
+                C_new_only,
+                k=k_new,
+                tag=f'maj-new15-{tag}',
+                device=device,
+            )
+        finally:
+            g.release()
+        I_new_glob = new_c_ids[I_new_loc].astype(np.int32)
+        pos[new_rows] = place_rows(
+            I_new_glob,
+            lambda s: np.asarray(X_arr[new_rows[np.asarray(s)]], dtype=np.float32),
+            W_next,
+            C_next,
+            threads=threads,
+        )
+
+    stats = {
+        'choose_new_share': round(float(choose_new.mean()), 4),
+        'choose_old_share': round(float((~choose_new).mean()), 4),
+        'mixed_rows_share': round(mixed_share, 4),
+    }
+    return pos, stats
+
+
+def apply_arrival(
+    X_arr: np.ndarray,
+    C_cur: np.ndarray,
+    W_cur: np.ndarray,
+    rad_cur: np.ndarray,
+    C15_t0: np.ndarray,
+    W15_t0: np.ndarray,
+    obs_cen: np.ndarray,
+    obs_rad: np.ndarray,
+    frozen: dict[str, Any],
+    cos1_p01: float,
+    seed: int,
+    tag: str,
+    I15_cur_pre: np.ndarray | None = None,
+    S15_cur_pre: np.ndarray | None = None,
+    emeans_epochs: int = 5,
+    majority_side_override: bool | None = None,
+    old_centroid_cutoff: int | None = None,
+    use_subproc_emeans_threshold: int = 500_000,
+    big_fit=None,
+    device: str = 'cuda',
+    lease=no_lease,
+    threads: int = 12,
+) -> dict[str, Any]:
+    """Add one batch of rows to a map without moving anything already on it.
+
+    X_arr ``(n, d)``: arriving unit vectors (any float dtype; float16 stores work).
+    C_cur ``(K, d)``, W_cur ``(K, 3)``: finest centroids and their positions. rad_cur ``(K,)``: each
+    centroid's mean chord distance to its 15 nearest (``topk.centroid_radii``; read only by the gated
+    mode, extended for new centroids in both modes).
+    C15_t0 ``(k, d)``, W15_t0 ``(k, 3)``: the coarsest level's centroids and positions (never extended).
+    obs_cen ``(r, 3)``, obs_rad ``(r,)``: centers and radii of the rooms new anchors must stay out of.
+    frozen: the settings dict (``config.FROZEN_UPDATE_SETTINGS``). cos1_p01: 1st percentile of existing
+    rows' cosine to their nearest centroid (gated mode only). seed: integer.
+    I15_cur_pre / S15_cur_pre: optional precomputed top-15 of the batch against ``C_cur``.
+    big_fit: optional ``(X, k, seed, tag) -> centroids`` used for candidate fits of at least
+    ``use_subproc_emeans_threshold`` rows (the campaigns never passed one).
+
+    Steps, with ``novelty_mode = fit_all``:
+      1. Top-15 existing finest centroids of every arriving row.
+      2. Candidates: ``max(16, round(n / 64))`` centroids fitted on all arriving rows (spherical
+         k-means, ``emeans_epochs`` = 5 passes). A candidate is kept when at least ``min_group_size``
+         (30) of its rows are at least as close to it as to their nearest existing centroid and
+         those rows' mean cosine gain is at least ``fit_all_margin`` (0.033). Kept candidates are the
+         new finest centroids.
+      3. New coarse anchors: ``k = max(4, min(k_new_fine, max(8 if rows > 50,000 else 4,
+         round(k_new_fine / 32))))`` centroids fitted on the rows of kept candidates. Each anchor
+         starts at the mean position of its 15 most similar coarsest centroids, weighted by cosine
+         clipped to [0, 1] to the 4th power (rule ``1c``), and is pushed to 1.2 radii from the center
+         of any room sphere it falls inside.
+      4. New finest centroids are chained under the new anchors (15 nearest, radius 0.45).
+      5. Top up: if rows that prefer a new finest centroid exceed
+         ``c3_trigger_rows_per_new_fine`` (100) per new centroid, overfull ones get children.
+      6. Every arriving row is placed against 15 centroids of the appended table, one side only when
+         ``majority_side_placement``.
+    With ``novelty_mode = gated_ood_ratio`` (rounds 1 to 3) step 2 fits candidates only on rows flagged
+    by ``cos1 < cos1_p01`` or ``ood_ratio > novelty_ood_ratio_threshold``.
+
+    Existing centroids, their positions and existing rows are not written. Returns a dict:
+    ``C_next``, ``W_next``, ``rad_next`` (appended tables), ``C_nf``, ``W_nf`` (new finest), ``C_nc``,
+    ``W_nc`` (new anchors), ``I15_app`` (rows' top-15 in the appended table), ``I15_cur``, ``pos_arr``
+    float32 ``(n, 3)``, ``kept_nov_mask`` bool ``(n,)``, ``settings_used``, ``maj_side_stats``, ``meta``
+    (counts and shares) and ``timings`` (seconds per stage).
+    Not included here: splitting existing cells that a familiar batch overloads (``overload_factor``);
+    that step exists only in the Tier 1 experiment scripts (r4_d2_fit_all.py).
+
+    Moved from experiments/local_surgery_20261123/r4_core.py (``apply_arrival_r4``). Validated on a
+    19.3M-row MONET map with seven outside datasets in two orders and three seeds
+    (latent-labs research/campaigns/local-surgery-20261123/r4-report.md; the room balance added after it, r5-interiors-learning.md, does not change it).
+    """
+    t_total0 = time.monotonic()
+    n_arr = len(X_arr)
+    dim = int(X_arr.shape[1])
+    _topk = functools.partial(exact_topk, device=device)
+
+    def _km(X_sub, k_c, seed, epochs, tag):
+        g = lease(tag)
+        try:
+            return spherical_kmeans_minibatch(X_sub, k_c, seed=seed, epochs=epochs, device=device)
+        finally:
+            g.release()
+    K_prev = len(C_cur)
+
+    # Read EVERY setting explicitly from `frozen`
+    novelty_mode = str(frozen['novelty_mode'])
+    ratio_thr = float(frozen['novelty_ood_ratio_threshold'])
+    cos1_pct = float(frozen['novelty_cos1_percentile'])
+    fit_all_margin = frozen.get('fit_all_margin', None)
+    if fit_all_margin is not None:
+        fit_all_margin = float(fit_all_margin)
+    min_grp = int(frozen['min_group_size'])
+    placement_rule = str(frozen['placement_rule'])
+    chain_k = int(frozen['chain_k'])
+    chain_rfrac = float(frozen['chain_radius_frac'])
+    c3_var = str(frozen['c3_undersupply_variant'])
+    c3_thr = float(frozen['c3_trigger_rows_per_new_fine'])
+    maj_side = bool(frozen['majority_side_placement']) if majority_side_override is None else bool(majority_side_override)
+
+    assert placement_rule == '1c', f'Unexpected placement_rule={placement_rule!r}'
+    assert novelty_mode in ('gated_ood_ratio', 'fit_all'), f'Unexpected novelty_mode={novelty_mode!r}'
+    if novelty_mode == 'fit_all':
+        assert fit_all_margin is not None, 'fit_all requires non-null fit_all_margin'
+
+    # 1. Scan arriving batch against C_cur
+    t0 = time.monotonic()
+    if I15_cur_pre is not None and S15_cur_pre is not None:
+        I15_cur = I15_cur_pre
+        S15_cur = S15_cur_pre
+    else:
+        g = lease(f'r4-{tag}-scan')
+        try:
+            I15_cur, S15_cur = _topk(slice_arr(X_arr), n_arr, C_cur, k=chain_k, tag=f'r4-{tag}-scan')
+        finally:
+            g.release()
+    t_scan = time.monotonic() - t0
+    cos1_b = np.asarray(S15_cur[:, 0], dtype=np.float32)
+
+    C_nf = np.zeros((0, dim), np.float32)
+    W_nf = np.zeros((0, 3), np.float64)
+    C_nc = np.zeros((0, dim), np.float32)
+    W_nc = np.zeros((0, 3), np.float64)
+    kept_nov_mask = np.zeros(n_arr, dtype=bool)
+    pass1_rpc = 0.0
+    final_rpc = 0.0
+    c3_fired = False
+    k_nf_pass1 = 0
+    k_nf_added_c3 = 0
+    raw_flag_rate = 1.0 if novelty_mode == 'fit_all' else 0.0
+    t_fit_cand = 0.0
+    t_filt = 0.0
+    t_coarse_place = 0.0
+    t_top_up = 0.0
+
+    def _fit_km(X_sub: np.ndarray, k_c: int, km_seed: int, km_tag: str) -> np.ndarray:
+        if len(X_sub) >= use_subproc_emeans_threshold and big_fit is not None:
+            return big_fit(X_sub, k_c, km_seed, km_tag)
+        return _km(X_sub, k_c, seed=km_seed, epochs=emeans_epochs, tag=km_tag)
+
+    if novelty_mode == 'gated_ood_ratio':
+        ood_b = compute_ood_ratio(S15_cur, I15_cur, rad_cur)
+        raw_nov = np.flatnonzero((cos1_b < cos1_p01) | (ood_b > ratio_thr)).astype(np.int32)
+        raw_flag_rate = float(len(raw_nov) / max(n_arr, 1))
+        if len(raw_nov) >= min_grp:
+            t0 = time.monotonic()
+            k_cand = max(16, int(round(len(raw_nov) / 64.0)))
+            C_cand = _fit_km(X_arr[raw_nov], k_cand, 20268000 + seed * 100, f'r4-{tag}-nf1')
+            t_fit_cand = time.monotonic() - t0
+
+            t0 = time.monotonic()
+            g = lease(f'r4-{tag}-filt')
+            try:
+                Ic, Sc = _topk(slice_arr(X_arr[raw_nov]), len(raw_nov), C_cand, k=1, tag=f'r4-{tag}-filt')
+            finally:
+                g.release()
+            beats = Sc[:, 0] >= cos1_b[raw_nov]
+            cnt = np.bincount(Ic[beats, 0], minlength=len(C_cand))
+            keep_c = np.flatnonzero(cnt >= min_grp)
+            if len(keep_c) < 4:
+                keep_c = np.flatnonzero(cnt >= 10)
+            t_filt = time.monotonic() - t0
+
+            if len(keep_c) > 0:
+                C_nf = C_cand[keep_c]
+                k_nf_pass1 = len(C_nf)
+                km = np.zeros(len(C_cand), bool); km[keep_c] = True
+                kept_loc = raw_nov[beats & km[Ic[:, 0]]]
+                kept_nov_mask[kept_loc] = True
+    else:
+        # Gate-free `fit_all` novelty step
+        if n_arr >= min_grp:
+            t0 = time.monotonic()
+            k_cand = max(16, int(round(n_arr / 64.0)))
+            C_cand = _fit_km(X_arr, k_cand, 20268000 + seed * 100, f'r4-{tag}-fa-nf1')
+            t_fit_cand = time.monotonic() - t0
+
+            t0 = time.monotonic()
+            g = lease(f'r4-{tag}-fa-filt')
+            try:
+                Ic, Sc = _topk(slice_arr(X_arr), n_arr, C_cand, k=1, tag=f'r4-{tag}-fa-filt')
+            finally:
+                g.release()
+            cnt_beats, mean_gain, beats = compute_fit_all_candidates_stats(Ic, Sc, cos1_b, len(C_cand))
+            keep_c = np.flatnonzero((cnt_beats >= min_grp) & (mean_gain >= fit_all_margin))
+            t_filt = time.monotonic() - t0
+
+            if len(keep_c) > 0:
+                C_nf = C_cand[keep_c]
+                k_nf_pass1 = len(C_nf)
+                km = np.zeros(len(C_cand), bool); km[keep_c] = True
+                kept_loc = np.flatnonzero(beats & km[Ic[:, 0]]).astype(np.int32)
+                kept_nov_mask[kept_loc] = True
+
+    if len(C_nf) > 0:
+        t0 = time.monotonic()
+        kept_loc = np.flatnonzero(kept_nov_mask).astype(np.int32)
+        k_nc = max(4, min(len(C_nf), max(8 if len(kept_loc) > 50_000 else 4, int(round(len(C_nf) / 32.0)))))
+        C_nc = _km(X_arr[kept_loc], k_nc, seed=20268100 + seed * 100, epochs=emeans_epochs, tag=f'r4-{tag}-nc1')
+
+        g = lease(f'r4-{tag}-par1')
+        try:
+            par_nf_nc, _ = _topk(C_nf, len(C_nf), C_nc, k=min(chain_k, len(C_nc)), tag=f'r4-{tag}-nfnc')
+            par_nc_c15, sim_nc_c15 = _topk(C_nc, len(C_nc), C15_t0, k=chain_k, tag=f'r4-{tag}-ncc15')
+        finally:
+            g.release()
+        W_nc = start_1c(sim_nc_c15, par_nc_c15, W15_t0)
+        W_nc, _ = push_outside_spheres(W_nc, obs_cen, obs_rad, margin=1.2)
+        W_nf = chain_step(C_nf, C_nc, W_nc, par_nf_nc, rfrac=chain_rfrac, K=min(chain_k, len(C_nc)))
+        t_coarse_place = time.monotonic() - t0
+
+        # C3 undersupply trigger check (`pass1_rpc > c3_thr`)
+        t0 = time.monotonic()
+        g = lease(f'r4-{tag}-c3chk')
+        try:
+            I_n1, S_n1 = _topk(slice_arr(X_arr), n_arr, C_nf, k=1, tag=f'r4-{tag}-c3chk')
+        finally:
+            g.release()
+        rec_loc = np.flatnonzero(S_n1[:, 0] >= cos1_b)
+        pass1_rpc = float(len(rec_loc) / max(len(C_nf), 1))
+        if pass1_rpc > c3_thr and c3_var != 'one_pass' and len(rec_loc) >= min_grp:
+            c3_fired = True
+            X_rec = X_arr[rec_loc]
+            if c3_var == 'top_up':
+                C_ch, W_ch, _ = build_top_up_children(
+                    X_rec, I_n1[rec_loc, 0], len(C_nf), C_nf, W_nf,
+                    seed=seed * 100 + 7, cell_cap=int(c3_thr), device=device, lease=lease,
+                )
+                k_nf_added_c3 = len(C_ch)
+                if len(C_ch) > 0:
+                    C_nf = np.concatenate([C_nf, C_ch], 0)
+                    W_nf = np.concatenate([W_nf, W_ch], 0)
+            else:
+                raise ValueError(f'Unsupported c3_var={c3_var!r}')
+        t_top_up = time.monotonic() - t0
+
+    C_next = np.concatenate([C_cur, C_nf], 0)
+    W_next = np.concatenate([W_cur, W_nf], 0)
+
+    t0 = time.monotonic()
+    if len(C_nf) > 0:
+        g = lease(f'r4-{tag}-app')
+        try:
+            I15_app, _ = _topk(slice_arr(X_arr), n_arr, C_next, k=chain_k, tag=f'r4-{tag}-app')
+            ids_nr, sims_nr = _topk(C_nf, len(C_nf), C_next, k=chain_k + 1, tag=f'r4-{tag}-rad')
+        finally:
+            g.release()
+        idx_a = np.arange(K_prev, len(C_next), dtype=np.int32)
+        sm = ids_nr[:, 0] == idx_a
+        so = np.where(sm[:, None], sims_nr[:, 1:chain_k + 1], sims_nr[:, :chain_k])
+        new_rad = np.sqrt(np.maximum(2.0 - 2.0 * so.astype(np.float64), 0.0)).mean(axis=1).astype(np.float32)
+        rad_next = np.concatenate([rad_cur, new_rad])
+    else:
+        I15_app = I15_cur
+        rad_next = rad_cur
+    t_app_search = time.monotonic() - t0
+
+    t0 = time.monotonic()
+    maj_stats = None
+    if maj_side and len(C_nf) > 0:
+        cutoff = K_prev if old_centroid_cutoff is None else int(old_centroid_cutoff)
+        is_new_c = np.arange(len(C_next), dtype=np.int32) >= cutoff
+        pos_arr, maj_stats = place_rows_majority_side(
+            I15_app, I15_cur, X_arr, C_next, W_next, is_new_c, tag=tag, threads=threads, device=device, lease=lease,
+        )
+    else:
+        pos_arr = place_rows(I15_app, idx_arr(X_arr), W_next, C_next, threads=threads)
+    t_place_rows = time.monotonic() - t0
+
+    new_share = float((I15_app[:, 0] >= K_prev).mean()) if len(C_nf) > 0 else 0.0
+    final_rpc = float((I15_app[:, 0] >= K_prev).sum() / max(len(C_nf), 1)) if len(C_nf) > 0 else 0.0
+    settings_used = snapshot_settings_used(
+        frozen,
+        novelty_mode=novelty_mode,
+        novelty_ood_ratio_threshold=ratio_thr,
+        novelty_cos1_percentile=cos1_pct,
+        fit_all_margin=fit_all_margin,
+        min_group_size=min_grp,
+        placement_rule=placement_rule,
+        chain_k=chain_k,
+        chain_radius_frac=chain_rfrac,
+        c3_undersupply_variant=c3_var,
+        c3_trigger_rows_per_new_fine=c3_thr,
+        majority_side_placement=maj_side,
+    )
+    return {
+        'C_next': C_next, 'W_next': W_next, 'rad_next': rad_next,
+        'C_nf': C_nf, 'W_nf': W_nf, 'C_nc': C_nc, 'W_nc': W_nc,
+        'I15_app': I15_app, 'I15_cur': I15_cur, 'pos_arr': pos_arr,
+        'kept_nov_mask': kept_nov_mask,
+        'settings_used': settings_used,
+        'maj_side_stats': maj_stats,
+        'meta': {
+            'n_rows': int(n_arr),
+            'novelty_mode': novelty_mode,
+            'raw_flag_rate': round(raw_flag_rate, 4),
+            'kept_nov_share': round(float(kept_nov_mask.mean()), 4),
+            'k_nf_pass1': int(k_nf_pass1),
+            'k_nf_final': int(len(C_nf)),
+            'k_nf_added_c3': int(k_nf_added_c3),
+            'k_nc': int(len(C_nc)),
+            'pass1_rpc': round(pass1_rpc, 2),
+            'final_rpc': round(final_rpc, 2),
+            'c3_fired': bool(c3_fired),
+            'new_centroid_share': round(new_share, 4),
+            'existing_centroid_share': round(1.0 - new_share, 4),
+        },
+        'timings': {
+            'scan_s': round(t_scan, 2),
+            'fit_cand_s': round(t_fit_cand, 2),
+            'filt_s': round(t_filt, 2),
+            'coarse_place_s': round(t_coarse_place, 2),
+            'top_up_s': round(t_top_up, 2),
+            'app_search_s': round(t_app_search, 2),
+            'place_rows_s': round(t_place_rows, 2),
+            'total_s': round(time.monotonic() - t_total0, 2),
+        },
+    }
+
+
+def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur: np.ndarray, node_room_cur: np.ndarray,
+                 rspaced_cur: np.ndarray, rspaced_home: np.ndarray, frozen: dict[str, Any], seed: int, step: int = 1,
+                 device: str = 'cuda', lease=no_lease, pos_arr: np.ndarray | None = None) -> dict[str, Any]:
+    """Rooms after an arrival: masses, a room cut for the new centroids, room spheres, spacing.
+
+    W_next ``(K, 3)``: positions of the appended centroid table. c0_arr ``(n,)``: nearest centroid of
+    each arriving row in that table (``I15_app[:, 0]``). K_prev: centroids before the arrival.
+    c_mass_cur ``(K_prev,)`` int64 rows per centroid before; node_room_cur ``(K_prev,)`` room of each.
+    rspaced_cur ``(r_prev, 3)``: spaced room centers before this arrival. rspaced_home ``(r0, 3)``:
+    spaced centers of the original rooms (ids 0..r0-1) before any update; they are the spring's home.
+    step: 1-based position of the arrival in a sequence (enters the k-means seed as
+    ``seed * 100 + step``). pos_arr ``(n, 3)``: the arriving rows' positions; when given, the balance
+    step locates each new centroid at the mean position of its arriving rows (as round 5 did)
+    instead of at the centroid's own position.
+
+      1. Arriving rows are added to their centroid's mass.
+      2. New centroids are cut into ``max(4, round(new rows / target_room_size))`` rooms by
+         mass-weighted 3D k-means on their positions; new rooms take ids after the existing ones.
+      3. ``room_stats`` over all centroids gives every room's mass, center and radius. An existing
+         room that received rows changes mass and may change center and radius slightly; its
+         centroids and rows do not move.
+      4. ``space_rooms`` from the previous spaced centers (new rooms from their raw centers), with
+         the original rooms sprung to ``rspaced_home`` (``spacing_scale`` 1.5, ``spacing_gap`` 1.3,
+         ``spring_weight`` 1.0).
+      5. When ``new_room_balance_enabled``: ``balance_new_rooms`` on the new rooms gives display
+         labels (``node_room_display``); steps 3 and 4 keep using the unbalanced rooms.
+
+    Returns a dict: ``c_mass`` int64 ``(K,)``, ``node_room`` int32 ``(K,)``, ``n_rooms``, ``rmass``,
+    ``rcen``, ``rrad``, ``rspaced`` (all rooms), ``new_rooms`` ``(first id, end id)``,
+    ``node_room_display`` int32 ``(K,)``, ``n_rooms_display`` and ``balance`` (info dict or None).
+
+    Steps 1 to 4 are the loop body of ``run_sequence_one_seed`` in
+    experiments/local_surgery_20261123/r4_d1_rerun.py, which that script now calls; step 5 is the call
+    made per arrival in r5_sequence_balanced.py, with its seed (``seed * 1000 + step * 17``). There the
+    balance was applied once to the saved end state of the seven-arrival sequence, using each new
+    centroid's mean arriving-row position and its end-of-sequence mass; here it is applied per
+    arrival, which the reports did not measure as such
+    (latent-labs research/campaigns/local-surgery-20261123/r4-report.md, r5-interiors-learning.md).
+    """
+    spr = float(frozen['spring_weight'])
+    sp_scale = float(frozen['spacing_scale'])
+    sp_gap = float(frozen['spacing_gap'])
+    target_room_size = int(frozen['target_room_size'])
+    K_next = len(W_next)
+    n_rooms_prev = len(rspaced_cur)
+    n_r0 = len(rspaced_home)
+
+    c_mass_next = np.zeros(K_next, np.int64)
+    c_mass_next[:K_prev] = c_mass_cur
+    np.add.at(c_mass_next, c0_arr, 1)
+    c_mass_cur = c_mass_next
+
+    nr_next = np.full(K_next, -1, np.int32)
+    nr_next[:K_prev] = node_room_cur
+    k_new_c = K_next - K_prev
+    if k_new_c > 0:
+        nov_mass = int(c_mass_cur[K_prev:].sum())
+        kn = max(4, int(round(nov_mass / target_room_size)))
+        nl, _ = cut_rooms_kmeans(W_next[K_prev:], np.maximum(c_mass_cur[K_prev:], 1), kn, seed=seed * 100 + step)
+        nr_next[K_prev:] = n_rooms_prev + nl
+        n_rooms_next = n_rooms_prev + int(nl.max()) + 1
+    else:
+        n_rooms_next = n_rooms_prev
+    node_room_cur = nr_next
+
+    rmass_cur, rcen_cur, rrad_cur = room_stats(W_next, c_mass_cur, node_room_cur, n_rooms_next)
+    init_sp = rcen_cur.copy()
+    init_sp[:n_rooms_prev] = rspaced_cur
+    home_t = init_sp.copy()
+    home_t[:n_r0] = rspaced_home
+    fm = np.zeros(n_rooms_next, bool); fm[:n_r0] = True
+    g = lease('space-rooms')
+    try:
+        rspaced = space_rooms(init_sp, rrad_cur, scale=sp_scale, gap=sp_gap, fixed_mask=fm, spring_weight=spr, home_targets=home_t, device=device)
+    finally:
+        g.release()
+
+    node_room_display = node_room_cur.copy()
+    n_rooms_display = n_rooms_next
+    bal_info = None
+    if k_new_c > 0 and bool(frozen.get('new_room_balance_enabled', False)):
+        assert str(frozen['new_room_balance_scope']) == 'same_arrival_only'
+        W_bal = np.asarray(W_next[K_prev:], np.float64).copy()
+        if pos_arr is not None:
+            arr_mass = np.bincount(c0_arr, minlength=K_next).astype(np.float64)[K_prev:]
+            nz = arr_mass > 0
+            for j in range(3):
+                s_j = np.bincount(c0_arr, weights=np.asarray(pos_arr[:, j], np.float64), minlength=K_next)[K_prev:]
+                W_bal[nz, j] = s_j[nz] / arr_mass[nz]
+        nl_bal, bal_info = balance_new_rooms(
+            (node_room_cur[K_prev:] - n_rooms_prev).astype(np.int32),
+            W_bal,
+            c_mass_cur[K_prev:].astype(np.float64),
+            dwarf_min=int(frozen['new_room_balance_dwarf_min_rows']),
+            giant_max=int(frozen['new_room_balance_giant_max_rows']),
+            giant_part=int(frozen['new_room_balance_giant_part_rows']),
+            seed=seed * 1000 + step * 17,
+        )
+        node_room_display[K_prev:] = n_rooms_prev + nl_bal
+        n_rooms_display = n_rooms_prev + int(nl_bal.max()) + 1
+
+    return {
+        'c_mass': c_mass_cur, 'node_room': node_room_cur, 'n_rooms': int(n_rooms_next),
+        'rmass': rmass_cur, 'rcen': rcen_cur, 'rrad': rrad_cur, 'rspaced': rspaced,
+        'new_rooms': (int(n_rooms_prev), int(n_rooms_next)),
+        'node_room_display': node_room_display, 'n_rooms_display': int(n_rooms_display), 'balance': bal_info,
+    }
