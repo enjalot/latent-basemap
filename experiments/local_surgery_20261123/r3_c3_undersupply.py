@@ -33,7 +33,7 @@ import pandas as pd
 from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.local_surgery_20261123.common import (
     M1,
     OUT,
@@ -80,68 +80,10 @@ def _place_1c(sim_nc_c15: np.ndarray, par_nc_c15: np.ndarray, W15_t0: np.ndarray
     return W_nc
 
 
-def _build_top_up_children(
-    X_rec: np.ndarray,
-    c0_local: np.ndarray,
-    k_nf: int,
-    C_nf: np.ndarray,
-    W_nf: np.ndarray,
-    seed: int,
-    cell_cap: int = 100,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Split overfull pass-1 new fine cells (`mass > cell_cap`) into child centroids via spherical k-means,
-    returning `(C_children, W_children, parent_local_ids)`."""
-    cnt = np.bincount(c0_local, minlength=k_nf)
-    over = np.flatnonzero(cnt > cell_cap)
-    if len(over) == 0:
-        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, 3), np.float64), np.zeros(0, np.int32)
-
-    o = np.argsort(c0_local, kind='stable')
-    cs, idxs = c0_local[o], o
-    u, starts = np.unique(cs, return_index=True)
-    ends = np.r_[starts[1:], len(cs)]
-    cell_map = {int(c): idxs[a:b] for c, a, b in zip(u, starts, ends)}
-
-    rng = np.random.default_rng(20263000 + seed)
-    ch_vecs, ch_pars = [], []
-    for c in over:
-        c = int(c)
-        loc = cell_map.get(c, None)
-        if loc is None or len(loc) < 16:
-            continue
-        Xc = np.asarray(X_rec[loc], np.float32)
-        parts = min(int(np.clip(round(len(loc) / 64.0), 2, 8)), len(loc) // 8)
-        if parts < 2:
-            continue
-        K = Xc[rng.choice(len(Xc), parts, replace=False)].copy()
-        K /= np.maximum(np.linalg.norm(K, axis=1, keepdims=True), 1e-12)
-        for _ in range(15):
-            ass = (Xc @ K.T).argmax(axis=1)
-            S = np.zeros_like(K)
-            np.add.at(S, ass, Xc)
-            nr = np.linalg.norm(S, axis=1)
-            lv = nr > 1e-8
-            K[lv] = S[lv] / nr[lv, None]
-        for v in K:
-            ch_vecs.append(v); ch_pars.append(c)
-
-    if not ch_vecs:
-        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, 3), np.float64), np.zeros(0, np.int32)
-
-    C_ch = np.asarray(ch_vecs, np.float32)
-    par_ch = np.asarray(ch_pars, np.int32)
-    # Chain children strictly under their pass-1 new fine neighbors (with parent at col 0!)
-    g = lease(f'c3-topup-par-s{seed}')
-    try:
-        par_ch_nf, _ = exact_topk_gpu(C_ch, len(C_ch), C_nf, k=min(15, len(C_nf)), tag='c3-topup-par')
-    finally:
-        g.release()
-    for i, p_id in enumerate(par_ch):
-        if par_ch_nf[i, 0] != p_id:
-            rest = [int(x) for x in par_ch_nf[i] if int(x) != int(p_id)][:par_ch_nf.shape[1] - 1]
-            par_ch_nf[i] = [int(p_id)] + rest
-    W_ch = chain_step(C_ch, C_nf, W_nf, par_ch_nf, rfrac=0.45, K=min(15, len(C_nf)))
-    return C_ch, W_ch, par_ch
+def _build_top_up_children(X_rec, c0_local, k_nf, C_nf, W_nf, seed, cell_cap=100):
+    """basemap.recipe.update.build_top_up_children on the GPU, under the lease."""
+    from basemap.recipe.update import build_top_up_children
+    return build_top_up_children(X_rec, c0_local, k_nf, C_nf, W_nf, seed, cell_cap=cell_cap, device='cuda', lease=lease)
 
 
 def run_tier1_dev(tag: str, ratio_thr: float, use_cos1: bool, seeds: tuple[int, ...]) -> dict:

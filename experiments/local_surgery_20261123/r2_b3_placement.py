@@ -30,7 +30,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.local_surgery_20261123.common import (
     H2_MODEL,
     M1,
@@ -93,10 +93,7 @@ def compute_c15_radii(C15: np.ndarray, cache_path: Path, tag: str) -> np.ndarray
     return rad
 
 
-def _start_1c(sim_nc_c15: np.ndarray, par_nc_c15: np.ndarray, W15_t0: np.ndarray) -> np.ndarray:
-    w_sim = np.clip(sim_nc_c15.astype(np.float64), 0.0, 1.0) ** 4
-    w_sim /= np.maximum(w_sim.sum(axis=1, keepdims=True), 1e-12)
-    return np.einsum('nk,nkd->nd', w_sim, W15_t0[par_nc_c15])
+from basemap.recipe.update import start_1c as _start_1c  # noqa: E402,F401  (moved to basemap/recipe/update.py)
 
 
 def _region_components(C_nc: np.ndarray, cos_thr: float = 0.45) -> np.ndarray:

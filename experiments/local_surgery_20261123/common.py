@@ -15,7 +15,9 @@ from typing import Any
 
 import numpy as np
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
+
+from basemap.recipe import build as _recipe_build, topk as _recipe_topk  # noqa: E402
 
 OUT = Path('/data2/latent-basemap-research/local-surgery-20261123')
 S0 = OUT / 's0'
@@ -118,62 +120,18 @@ def load_pca_model() -> tuple[np.ndarray, np.ndarray]:
 
 
 def apply_frozen_pca(X1536: np.ndarray, mean: np.ndarray | None = None, comps: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
-    """Apply MONET's frozen PCA-768 transform. Returns (unit_pca768_f32, squared_norm_retention)."""
+    """Apply MONET's frozen PCA-768 transform (basemap.recipe.build.apply_frozen_pca with this campaign's model)."""
     if mean is None or comps is None:
         mean, comps = load_pca_model()
-    X = np.asarray(X1536, np.float32)
-    centered = X - mean
-    total_sq = np.maximum(np.sum(centered * centered, axis=1), 1e-12)
-    proj = centered @ comps
-    proj_sq = np.sum(proj * proj, axis=1)
-    # Also compute retention of raw unit vector's squared length (projection onto PCA subspace)
-    # Note: both centered variance retention and raw ||(x-mean)@C||^2 / ||x-mean||^2 are informative
-    raw_sq = np.maximum(np.sum(X * X, axis=1), 1e-12)
-    # Subspace projection energy of unit vector x onto span(comps): ||x @ comps||^2 / ||x||^2
-    # (since comps has orthonormal columns)
-    unit_subspace_ret = np.sum((X @ comps) ** 2, axis=1) / raw_sq
-    norm = np.sqrt(np.maximum(proj_sq, 1e-24))[:, None]
-    Y = proj / norm
-    return Y.astype(np.float32), unit_subspace_ret.astype(np.float32)
+    return _recipe_build.apply_frozen_pca(X1536, mean, comps)
 
 
-def project_net(model_path: Path | str, V: np.ndarray, threads: int = 8) -> np.ndarray:
-    import torch
-    from basemap.coarse.models import global_checkpoint, forward_global
-    torch.set_num_threads(threads)
-    net = global_checkpoint(str(model_path), 'cpu')[0]
-    V = np.asarray(V, np.float32)
-    out = [forward_global(net, V[a:a + 65536]) for a in range(0, len(V), 65536)]
-    return np.concatenate(out).astype(np.float64)
+from basemap.recipe.build import project_net  # noqa: E402,F401  (moved to the package, behaviour unchanged)
 
 
 def exact_topk_gpu(X_or_fn, n: int, C: np.ndarray, k: int = 15, tag: str = 'topk', chunk: int = 262144, block_q: int = 1024):
-    """Exact float32 cosine top-k of n rows against C on GPU (TF32 off). Returns (ids int32, sims float32)."""
-    import torch
-    torch.backends.cuda.matmul.allow_tf32 = False
-    Ct = torch.from_numpy(np.ascontiguousarray(C, np.float32)).cuda()
-    m_c = len(C)
-    # Cap intermediate matrix (block_q x m_c x 4 B) <= 1.0 GiB (256M elements) to stay well within GPU & CUB limits
-    bq = max(64, min(block_q, (256 * 1024 * 1024) // max(m_c, 1)))
-    ids = np.empty((n, k), np.int32)
-    sims = np.empty((n, k), np.float32)
-    for a in range(0, n, chunk):
-        b = min(n, a + chunk)
-        X_blk = X_or_fn(a, b) if callable(X_or_fn) else np.asarray(X_or_fn[a:b], np.float32)
-        Xt = torch.from_numpy(np.ascontiguousarray(X_blk, np.float32)).cuda()
-        I_parts, S_parts = [], []
-        for c in range(0, len(Xt), bq):
-            sc = Xt[c:c + bq] @ Ct.T
-            v, i = torch.topk(sc, min(k, m_c), dim=1)
-            I_parts.append(i.int().cpu().numpy())
-            S_parts.append(v.cpu().numpy())
-            del sc, v, i
-        ids[a:b] = np.concatenate(I_parts, axis=0)
-        sims[a:b] = np.concatenate(S_parts, axis=0)
-        del Xt
-    del Ct
-    torch.cuda.empty_cache()
-    return ids, sims
+    """Exact float32 cosine top-k of n rows against C on GPU (basemap.recipe.topk.exact_topk, device='cuda')."""
+    return _recipe_topk.exact_topk(X_or_fn, n, C, k=k, tag=tag, chunk=chunk, block_q=block_q, device='cuda')
 
 
 def space_rooms(

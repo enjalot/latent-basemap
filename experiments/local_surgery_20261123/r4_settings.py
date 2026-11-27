@@ -24,43 +24,11 @@ R4A_FROZEN = OUT / 'frozen-settings-r4a.json'
 R4B_FROZEN = OUT / 'frozen-settings-r4b.json'
 FINAL_FROZEN = OUT / 'frozen-settings-final.json'
 
-# Keys that are file/audit metadata rather than algorithm hyperparameters.
-META_KEYS = frozenset({
-    'settings_sha256',
-    'r2_settings_sha256',
-    'version',
-    'frozen_utc',
-    'chosen_from',
-    'base_settings_file',
-    'base_settings_sha256',
-    'changes_from_base',
-    'provenance',
-})
+import sys  # noqa: E402
 
-# Core algorithm keys that every Round 4 run must log in `settings_used`.
-CORE_RECIPE_KEYS = (
-    'chain_k',
-    'chain_radius_frac',
-    'min_group_size',
-    'novelty_mode',
-    'novelty_cos1_percentile',
-    'novelty_ood_ratio_threshold',
-    'fit_all_margin',
-    'overload_factor',
-    'placement_rule',
-    'rim_rule_1r_enabled',
-    'room_spacing_spring',
-    'spring_weight',
-    'spacing_gap',
-    'spacing_scale',
-    'target_room_size',
-    'resplit_old_default',
-    'c3_undersupply_variant',
-    'c3_trigger_rows_per_new_fine',
-    'consolidation_policy',
-    'keep_new_origin_cell_splits',
-    'majority_side_placement',
-)
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
+# META_KEYS: file/audit metadata keys; CORE_RECIPE_KEYS: the keys every run logs in `settings_used`.
+from basemap.recipe.config import CORE_RECIPE_KEYS, SETTINGS_META_KEYS as META_KEYS, snapshot_settings_used  # noqa: E402,F401
 
 
 class SettingsMismatchError(RuntimeError):
@@ -170,16 +138,7 @@ def diff_settings(base_path: Path | str, new_path: Path | str) -> list[dict[str,
     return rows
 
 
-def snapshot_settings_used(frozen_doc: dict[str, Any], **overrides: Any) -> dict[str, Any]:
-    """Build the exact `settings_used` dict logged by a run.
 
-    Any explicit runtime value passed in `overrides` replaces the loaded value so that if code
-    accidentally diverges from the frozen file, `verify_run_settings` catches it immediately.
-    """
-    used = {k: frozen_doc.get(k) for k in CORE_RECIPE_KEYS}
-    for k, v in overrides.items():
-        used[k] = v
-    return used
 
 
 def verify_run_settings(

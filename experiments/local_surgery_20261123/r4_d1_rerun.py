@@ -28,7 +28,7 @@ import torch
 from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.local_surgery_20261123.common import (
     M1,
     OUT,
@@ -57,6 +57,7 @@ from experiments.local_surgery_20261123.r3_c6_holdouts_and_sequence import (
     R3_C6,
     _dataset_paths,
 )
+from basemap.recipe.update import update_rooms
 from experiments.local_surgery_20261123.r4_core import (
     apply_arrival_r4,
     c5_bucket_scores,
@@ -373,32 +374,14 @@ def run_sequence_one_seed(
             **{**arr_out['settings_used'], 'spring_weight': spr, 'spacing_scale': sp_scale, 'spacing_gap': sp_gap, 'target_room_size': target_room_size},
         )
 
-        c_mass_next = np.zeros(len(C_cur), np.int64)
-        c_mass_next[:K_prev] = c_mass_cur
-        np.add.at(c_mass_next, c0_ds, 1)
-        c_mass_cur = c_mass_next
-
-        nr_next = np.full(len(C_cur), -1, np.int32)
-        nr_next[:K_prev] = node_room_cur
-        k_new_c = len(C_cur) - K_prev
-        if k_new_c > 0:
-            nov_mass = int(c_mass_cur[K_prev:].sum())
-            kn = max(4, int(round(nov_mass / target_room_size)))
-            nl, _ = cut_rooms_kmeans(W_cur[K_prev:], np.maximum(c_mass_cur[K_prev:], 1), kn, seed=seed * 100 + step_i)
-            nr_next[K_prev:] = n_rooms_prev + nl
-            n_rooms_next = n_rooms_prev + int(nl.max()) + 1
-        else:
-            n_rooms_next = n_rooms_prev
-        node_room_cur = nr_next
+        # mass update, new-room cut, room spheres and home-spring spacing: basemap/recipe/update.py (`update_rooms`)
+        rm = update_rooms(
+            W_cur, c0_ds, K_prev, c_mass_cur, node_room_cur, rspaced_cur, rspaced_t0,
+            {**frozen, 'new_room_balance_enabled': False}, seed=seed, step=step_i, device='cuda', lease=lambda _tag: lease('c4-space-rooms'),
+        )
+        c_mass_cur, node_room_cur, n_rooms_next = rm['c_mass'], rm['node_room'], rm['n_rooms']
+        rmass_cur, rcen_cur, rrad_cur, rspaced_cur = rm['rmass'], rm['rcen'], rm['rrad'], rm['rspaced']
         arrived_rooms[ds_name] = (int(n_rooms_prev), int(n_rooms_next))
-
-        rmass_cur, rcen_cur, rrad_cur = room_stats(W_cur, c_mass_cur, node_room_cur, n_rooms_next)
-        init_sp = rcen_cur.copy()
-        init_sp[:n_rooms_prev] = rspaced_cur
-        home_t = init_sp.copy()
-        home_t[:n_r0] = rspaced_t0
-        fm = np.zeros(n_rooms_next, bool); fm[:n_r0] = True
-        rspaced_cur = space_rooms_gpu(init_sp, rrad_cur, scale=sp_scale, gap=sp_gap, fixed_mask=fm, spring_weight=spr, home_targets=home_t)
 
         arrived_slices[ds_name] = (int(cur_global), int(cur_global + n_ds))
         cur_global += n_ds

@@ -20,12 +20,7 @@ def context(name):
     return manifest,fp,fit,p,geo,parent,base,tc,owner
 
 
-def pair_sum(x):
-    width=x.shape[1];padded=1<<(width-1).bit_length()
-    if padded!=width:
-        x=np.concatenate((x,np.zeros((len(x),padded-width,*x.shape[2:]),x.dtype)),axis=1)
-    while x.shape[1]>1:x=x[:,::2]+x[:,1::2]
-    return x[:,0]
+from basemap.recipe.place import pair_sum  # noqa: E402,F401  (moved to the package, behaviour unchanged)
 
 
 def anchor_mean(base,anchors,tc,train_owner,geo,k):

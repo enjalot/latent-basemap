@@ -28,7 +28,7 @@ import numpy as np
 import torch
 from scipy.spatial import cKDTree
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.local_surgery_20261123.common import (
     OUT,
     check_disk,
@@ -129,119 +129,7 @@ def build_r5_settings() -> tuple[dict[str, Any], str, list[dict[str, Any]], dict
     return doc, sha, diff_rows, thr
 
 
-def balance_new_rooms(
-    lab: np.ndarray,
-    node_pos: np.ndarray,
-    node_mass: np.ndarray,
-    dwarf_min: int,
-    giant_max: int,
-    giant_part: int,
-    seed: int = 0,
-    max_rounds: int = 4,
-) -> tuple[np.ndarray, dict[str, Any]]:
-    """Balance an arriving dataset's new rooms strictly within the same arrival.
-
-    1. If total mass < dwarf_min or <= 1 live centroid: collapse to 1 room.
-    2. Split giants (> giant_max) via mass-weighted 3D k-means on `node_pos` into
-       `max(2, ceil(size / giant_part))` parts (`balance.py` / `regroup_c18.balance_map`).
-    3. Merge dwarfs (< dwarf_min) smallest-first into the nearest surviving new room of the
-       same arrival on the map (preferring non-dwarfs if any exist, else nearest other room).
-    4. Repeat split/merge up to `max_rounds` if a split created a dwarf or a merge created a giant
-       (finishing with a dwarf-merge guarantee when total mass >= dwarf_min).
-    """
-    pos = np.asarray(node_pos, dtype=np.float64)
-    w = np.asarray(node_mass, dtype=np.float64)
-    lab = np.unique(lab, return_inverse=True)[1].astype(np.int32)
-    raw_k = int(lab.max()) + 1 if len(lab) else 0
-    total_mass = float(w.sum())
-
-    if len(lab) == 0:
-        return lab, {'raw_k': 0, 'final_k': 0, 'giants_split': 0, 'dwarfs_merged': 0}
-    if total_mass < dwarf_min or int((w > 0).sum()) <= 1:
-        return np.zeros(len(lab), dtype=np.int32), {
-            'raw_k': raw_k,
-            'final_k': 1,
-            'giants_split': 0,
-            'dwarfs_merged': max(0, raw_k - 1),
-            'below_single_room_threshold': bool(total_mass < dwarf_min),
-        }
-
-    total_splits = 0
-    total_merges = 0
-
-    def _room_centers(cur_lab: np.ndarray, k_c: int, sz: np.ndarray) -> np.ndarray:
-        cen = np.zeros((k_c, 3), dtype=np.float64)
-        for j in range(3):
-            cen[:, j] = np.bincount(cur_lab, weights=pos[:, j] * w, minlength=k_c)
-        return cen / np.maximum(sz, 1e-9)[:, None]
-
-    def _merge_dwarfs(cur_lab: np.ndarray) -> tuple[np.ndarray, int]:
-        cur = np.unique(cur_lab, return_inverse=True)[1].astype(np.int32)
-        merges_here = 0
-        while True:
-            k_c = int(cur.max()) + 1
-            if k_c <= 1:
-                break
-            sz = np.bincount(cur, weights=w, minlength=k_c)
-            dwarfs = np.flatnonzero(sz < dwarf_min)
-            if len(dwarfs) == 0:
-                break
-            d_id = int(dwarfs[np.argmin(sz[dwarfs])])
-            cen = _room_centers(cur, k_c, sz)
-            non_dwarfs = np.flatnonzero(sz >= dwarf_min)
-            cands = non_dwarfs if len(non_dwarfs) > 0 else np.array([c for c in range(k_c) if c != d_id], dtype=np.int64)
-            dists = np.linalg.norm(cen[cands] - cen[d_id], axis=1)
-            tgt = int(cands[int(np.argmin(dists))])
-            cur[cur == d_id] = tgt
-            cur = np.unique(cur, return_inverse=True)[1].astype(np.int32)
-            merges_here += 1
-        return cur, merges_here
-
-    for rnd in range(max_rounds):
-        k_c = int(lab.max()) + 1
-        sz = np.bincount(lab, weights=w, minlength=k_c)
-        giants = np.flatnonzero(sz > giant_max)
-        splits_here = 0
-        if len(giants) > 0:
-            nxt = k_c
-            out = lab.copy()
-            for c in giants:
-                m = np.flatnonzero(lab == c)
-                n_live = int((w[m] > 0).sum())
-                parts = min(max(2, int(np.ceil(sz[c] / giant_part))), n_live)
-                if parts < 2:
-                    continue
-                sub_lab, _ = cut_rooms_kmeans(pos[m], np.maximum(w[m], 1e-6), parts, seed=seed + rnd * 997 + int(c))
-                sub_lab = np.unique(sub_lab, return_inverse=True)[1].astype(np.int32)
-                if int(sub_lab.max()) < 1:
-                    continue
-                sub_sz = np.bincount(sub_lab, weights=w[m])
-                if int((sub_sz >= dwarf_min).sum()) < 2:
-                    continue
-                out[m[sub_lab > 0]] = nxt + sub_lab[sub_lab > 0] - 1
-                nxt += int(sub_lab.max())
-                splits_here += 1
-            lab = np.unique(out, return_inverse=True)[1].astype(np.int32)
-        total_splits += splits_here
-
-        lab, merges_here = _merge_dwarfs(lab)
-        total_merges += merges_here
-        if splits_here == 0 and merges_here == 0:
-            break
-
-    lab, extra_m = _merge_dwarfs(lab)
-    total_merges += extra_m
-    final_k = int(lab.max()) + 1
-    final_sz = np.bincount(lab, weights=w, minlength=final_k)
-    return lab, {
-        'raw_k': int(raw_k),
-        'final_k': int(final_k),
-        'giants_split': int(total_splits),
-        'dwarfs_merged': int(total_merges),
-        'final_min': int(round(final_sz.min())),
-        'final_median': int(round(float(np.median(final_sz)))),
-        'final_max': int(round(final_sz.max())),
-    }
+from basemap.recipe.rooms import balance_new_rooms  # noqa: E402,F401  (moved to basemap/recipe/rooms.py)
 
 
 def run_decoupled_balanced_end_state(

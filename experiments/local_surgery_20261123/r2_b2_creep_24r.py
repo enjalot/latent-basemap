@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.local_surgery_20261123.common import (
     M1,
     OUT,
@@ -63,68 +63,7 @@ from experiments.local_surgery_20261123.s1_tier1 import (
 R2_B2 = OUT / 'r2' / 'b2_creep_24r'
 
 
-def space_rooms_r2(
-    init_centers: np.ndarray,
-    radii: np.ndarray,
-    scale: float = 1.5,
-    gap: float = 1.3,
-    fixed_mask: np.ndarray | None = None,
-    spring_weight: float = 1.0,
-    home_targets: np.ndarray | None = None,
-    hard_pin: bool = False,
-    max_iter: int = 300,
-) -> np.ndarray:
-    """Extended overlap removal supporting:
-    - baseline (home_targets=None, hard_pin=False): pulls fixed_mask toward init_centers (Round 1 behavior)
-    - home (home_targets=R0_centers, hard_pin=False): pulls fixed_mask toward Round-0 home_targets
-    - pinned (hard_pin=True): fixed_mask rooms NEVER move (0 displacement); non-fixed rooms absorb 100% of pushes
-    """
-    pos = np.asarray(init_centers, np.float64).copy()
-    orig = np.asarray(home_targets, np.float64).copy() if home_targets is not None else pos.copy()
-    rad = np.asarray(radii, np.float64) * scale
-    n = len(pos)
-    fm = np.zeros(n, dtype=bool) if fixed_mask is None else np.asarray(fixed_mask, dtype=bool)
-    f_i = fm[:, None]
-    f_j = fm[None, :]
-
-    for _ in range(max_iter):
-        diff = pos[:, None, :] - pos[None, :, :]
-        dist = np.linalg.norm(diff, axis=2)
-        min_d = (rad[:, None] + rad[None, :]) * gap
-        np.fill_diagonal(dist, np.inf)
-        overlap = min_d - dist
-        if hard_pin:
-            # Ignore fixed-vs-fixed pairs so solver terminates once all movable rooms clear overlap
-            movable_pair = (~f_i) | (~f_j)
-            mask = (overlap > 0) & movable_pair
-        else:
-            mask = overlap > 0
-        if not mask.any():
-            break
-        safe_d = np.where(mask, np.maximum(dist, 1e-9), 1.0)
-        safe_ov = np.where(mask, overlap, 0.0)
-        unit = np.where(mask[:, :, None], diff / safe_d[:, :, None], 0.0)
-        push = safe_ov[:, :, None] * unit
-
-        if hard_pin:
-            # Fixed rooms absorb 0.0; non-fixed against fixed absorbs 1.0; non-fixed vs non-fixed splits 0.5/0.5
-            w = np.where(f_i, 0.0, np.where(f_j, 1.0, 0.5))
-        elif spring_weight > 0:
-            alpha = 1.0 / (1.0 + 4.0 * spring_weight)
-            w = np.where(f_i & ~f_j, alpha, np.where(~f_i & f_j, 1.0 - alpha, 0.5))
-        else:
-            w = np.full((n, n), 0.5, dtype=np.float64)
-
-        step = (push * w[:, :, None]).sum(axis=1)
-        if hard_pin:
-            step[fm] = 0.0
-        max_step = np.linalg.norm(step, axis=1)
-        cap = np.maximum(rad, 1e-6) * 0.5
-        shrink = np.where(max_step > cap, cap / np.maximum(max_step, 1e-12), 1.0)
-        pos += step * shrink[:, None]
-        if (not hard_pin) and spring_weight > 0 and fm.any():
-            pos[fm] += spring_weight * 0.25 * (orig[fm] - pos[fm])
-    return pos
+from basemap.recipe.rooms import space_rooms_numpy as space_rooms_r2  # noqa: E402,F401  (moved to basemap/recipe/rooms.py)
 
 
 def measure_overlap(pos: np.ndarray, radii: np.ndarray, scale: float = 1.5, gap: float = 1.3) -> dict:

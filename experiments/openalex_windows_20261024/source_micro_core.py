@@ -2,36 +2,7 @@
 import numpy as np
 from .scale_place_v2 import pair_sum
 
-TRI = np.tril_indices(15)
-
-
-def source_chart(packed, target, mask, ridge_fraction=.01):
-    n = len(packed)
-    gram = np.zeros((n, 15, 15), np.float64)
-    gram[:, TRI[0], TRI[1]] = packed
-    gram[:, TRI[1], TRI[0]] = packed
-    rows = np.arange(n)
-    first = np.argmax(mask, axis=1)
-    # Stored Gram is (source_i-query) dot (source_j-query).
-    gf = gram[rows, :, first]
-    gff = gram[rows, first, first]
-    hessian = gram-gf[:, :, None]-gf[:, None, :]+gff[:, None, None]
-    cross_query = gff[:, None]-gf
-    weights = mask/(np.arange(15)[None, :]+1)
-    weights /= pair_sum(weights).clip(1e-300)[:, None]
-    root = np.sqrt(weights)
-    system = hessian*root[:, :, None]*root[:, None, :]
-    trace = np.trace(system, axis1=1, axis2=2).clip(0)
-    rank_bound = np.maximum(mask.sum(axis=1)-1, 1)
-    # A fixed tiny jitter covers FP32 Gram subtraction in duplicate fixtures.
-    jitter = 1e-6*np.maximum(np.trace(gram, axis1=1, axis2=2)/15, 1e-12)
-    ridge = np.maximum(ridge_fraction*trace/rank_bound, jitter)
-    system[:, np.arange(15), np.arange(15)] += ridge[:, None]
-    relative = target-target[rows, first, None]
-    coefficient = np.linalg.solve(system, root[:, :, None]*relative)
-    direction = pair_sum(coefficient*(root*cross_query)[:, :, None])
-    scale2 = pair_sum(weights*(relative*relative).sum(axis=2))
-    return direction/np.sqrt(np.maximum(scale2, 1e-24)+(direction*direction).sum(axis=1))[:, None]
+from basemap.recipe.place import TRI, source_chart  # noqa: F401  (moved to the package, behaviour unchanged)
 
 
 def qualify():

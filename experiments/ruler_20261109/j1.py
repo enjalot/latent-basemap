@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 
 os.environ.setdefault('T1_BUILD', 'n6')
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.ruler_20261109 import j as J  # noqa: E402
 
 ROOT = J.ROOT; G = ROOT / 'g'; H2D = ROOT / 'h' / 'h2'; I3W = ROOT / 'i' / 'i3w'
@@ -111,13 +111,7 @@ def networld(s, b, tag=None):
     return np.load(p)
 
 
-def step_place(Vf, Vc, Wc, par, r, K):
-    """Fine centroids against their K nearest coarse centroids (T3's generalized micro_source10)."""
-    from scipy.spatial import cKDTree
-    from experiments.ruler_20261109 import t3
-    from threadpoolctl import threadpool_limits
-    with threadpool_limits(limits=16):
-        return t3.place(np.ascontiguousarray(par[:, :K]), Vf, Wc, Vc, cKDTree(np.unique(Wc, axis=0)), K=K, rfrac=r)
+from basemap.recipe.place import step_place  # noqa: E402,F401  (moved to basemap/recipe/place.py, behaviour unchanged)
 
 
 def world(s, m):

@@ -36,7 +36,7 @@ import torch
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.local_surgery_20261123.common import (
     M1,
     OUT,
@@ -88,54 +88,11 @@ def _idx_reader_arr(X_arr: np.ndarray):
 
 
 def _gpu_emeans(X_arr: np.ndarray, k: int, seed: int, epochs: int = 3, batch_size: int = 65536, tag: str = 'c4-km') -> np.ndarray:
-    """In-process spherical k-means on CUDA matching _emeans_worker.py (3 epochs, L2-normalized, under lease)."""
-    n, d = X_arr.shape
-    k = max(1, min(int(k), int(n)))
-    rng = np.random.default_rng(seed)
-    init_idx = rng.choice(n, size=k, replace=False)
-    C0 = np.asarray(X_arr[init_idx], dtype=np.float32)
-    C0 /= np.maximum(np.linalg.norm(C0, axis=1, keepdims=True), 1e-12)
-
+    """basemap.recipe.centroids.spherical_kmeans_minibatch on the GPU, under the lease."""
+    from basemap.recipe.centroids import spherical_kmeans_minibatch
     g = lease(tag)
     try:
-        device = torch.device('cuda')
-        C = torch.from_numpy(C0).to(device=device, dtype=torch.float32)
-        for ep in range(epochs):
-            perm = rng.permutation(n)
-            sums = torch.zeros((k, d), device=device, dtype=torch.float32)
-            cnts = torch.zeros(k, device=device, dtype=torch.float32)
-            Ct = C.t().contiguous()
-            for a in range(0, n, batch_size):
-                b = min(n, a + batch_size)
-                xb = torch.from_numpy(np.asarray(X_arr[perm[a:b]], dtype=np.float32)).to(device, non_blocking=True)
-                xb = torch.nn.functional.normalize(xb, dim=1)
-                # Chunk columns if k is large to cap VRAM well under 4 GiB
-                if k <= 16384:
-                    best_i = (xb @ Ct).argmax(dim=1)
-                else:
-                    best_s = torch.full((b - a,), -1e9, device=device, dtype=torch.float32)
-                    best_i = torch.zeros(b - a, device=device, dtype=torch.long)
-                    for ca in range(0, k, 16384):
-                        cb = min(k, ca + 16384)
-                        sc = xb @ Ct[:, ca:cb]
-                        ms, mi = sc.max(dim=1)
-                        up = ms > best_s
-                        best_s = torch.where(up, ms, best_s)
-                        best_i = torch.where(up, mi + ca, best_i)
-                sums.index_add_(0, best_i, xb)
-                cnts.index_add_(0, best_i, torch.ones(b - a, device=device, dtype=torch.float32))
-            alive = cnts > 0
-            if alive.any():
-                C[alive] = torch.nn.functional.normalize(sums[alive], dim=1)
-            dead = (~alive).nonzero(as_tuple=False).squeeze(1)
-            if dead.numel() > 0:
-                re_idx = rng.choice(n, size=int(dead.numel()), replace=(dead.numel() > n))
-                xr = torch.from_numpy(np.asarray(X_arr[re_idx], dtype=np.float32)).to(device)
-                C[dead] = torch.nn.functional.normalize(xr, dim=1)
-        out = C.cpu().numpy()
-        del C, sums, cnts
-        torch.cuda.empty_cache()
-        return out
+        return spherical_kmeans_minibatch(X_arr, k, seed, epochs=epochs, batch_size=batch_size, device='cuda')
     finally:
         g.release()
 
@@ -150,47 +107,12 @@ def space_rooms_gpu(
     home_targets: np.ndarray | None = None,
     max_iter: int = 300,
 ) -> np.ndarray:
-    """Exact float64 CUDA port of r2_b2_creep_24r.space_rooms_r2 (home-spring overlap removal)."""
+    """basemap.recipe.rooms.space_rooms on the GPU, under the lease."""
+    from basemap.recipe.rooms import space_rooms
     g = lease('c4-space-rooms')
     try:
-        device = torch.device('cuda')
-        pos = torch.from_numpy(np.asarray(init_centers, np.float64)).to(device)
-        orig = torch.from_numpy(np.asarray(home_targets if home_targets is not None else init_centers, np.float64)).to(device)
-        rad = torch.from_numpy(np.asarray(radii, np.float64) * scale).to(device)
-        n = pos.shape[0]
-        fm = torch.zeros(n, dtype=torch.bool, device=device) if fixed_mask is None else torch.from_numpy(np.asarray(fixed_mask, bool)).to(device)
-        f_i = fm[:, None]
-        f_j = fm[None, :]
-        min_d = (rad[:, None] + rad[None, :]) * gap
-        cap = torch.clamp(rad, min=1e-6) * 0.5
-        if spring_weight > 0:
-            alpha = 1.0 / (1.0 + 4.0 * spring_weight)
-            w = torch.where(f_i & ~f_j, alpha, torch.where(~f_i & f_j, 1.0 - alpha, 0.5))
-        else:
-            w = torch.full((n, n), 0.5, dtype=torch.float64, device=device)
-        diag_idx = torch.arange(n, device=device)
-
-        for _ in range(max_iter):
-            diff = pos[:, None, :] - pos[None, :, :]
-            dist = torch.linalg.norm(diff, dim=2)
-            dist[diag_idx, diag_idx] = float('inf')
-            overlap = min_d - dist
-            mask = overlap > 0
-            if not bool(mask.any().item()):
-                break
-            safe_d = torch.where(mask, torch.clamp(dist, min=1e-9), 1.0)
-            safe_ov = torch.where(mask, overlap, 0.0)
-            scale_ij = (safe_ov / safe_d) * w
-            step = (diff * scale_ij[:, :, None]).sum(dim=1)
-            max_step = torch.linalg.norm(step, dim=1)
-            shrink = torch.where(max_step > cap, cap / torch.clamp(max_step, min=1e-12), 1.0)
-            pos = pos + step * shrink[:, None]
-            if spring_weight > 0 and bool(fm.any().item()):
-                pos[fm] = pos[fm] + spring_weight * 0.25 * (orig[fm] - pos[fm])
-        out = pos.cpu().numpy()
-        del pos, orig, rad, fm, min_d, w
-        torch.cuda.empty_cache()
-        return out
+        return space_rooms(init_centers, radii, scale=scale, gap=gap, fixed_mask=fixed_mask, spring_weight=spring_weight,
+                           home_targets=home_targets, max_iter=max_iter, device='cuda')
     finally:
         g.release()
 

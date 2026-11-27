@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from faiss.contrib.e_means import Emeans
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 from experiments.local_surgery_20261123.common import lease, check_gpu_free_min, log
 
 
@@ -107,109 +107,17 @@ def main():
     n, d, read_block, gather = load_spec_meta(spec['vec_spec'])
     assert k <= n, f'k={k} > n={n}'
 
-    rng = np.random.default_rng(seed)
+    from basemap.recipe.centroids import fit_spherical_emeans  # the fit itself moved to basemap/recipe/centroids.py
     t0 = time.monotonic()
     g = lease(f'emeans-{tag}')
     try:
-        torch.cuda.reset_peak_memory_stats()
         check_gpu_free_min(1024, f'emeans-{tag}')
-        em = Emeans(d, k, nepochs=epochs, seed=seed, spherical=True)
-        # Small arrays (<= 4 GiB fp32): load in GPU memory directly
-        if n * d * 4 <= 4 * (1024 ** 3):
-            X = read_block(0, n)
-            X = X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-12)
-            Xt = torch.from_numpy(np.ascontiguousarray(X, np.float32)).cuda()
-            del X
-            C, _ = em.train(Xt)
-            del Xt
-        else:
-            # Streamed H2 block order (65,536-row blocks, shuffled within blocks)
-            init_idx = np.sort(rng.choice(n, k, replace=False))
-            start_parts = [gather(init_idx[a:a + 65536]) for a in range(0, k, 65536)]
-            start = np.concatenate(start_parts, axis=0)
-            start = start / np.maximum(np.linalg.norm(start, axis=1, keepdims=True), 1e-12)
-            em.begin(n, torch.from_numpy(np.ascontiguousarray(start, np.float32)).cuda())
-            del start, start_parts
-
-            BLOCK = 65536
-            nblk = (n + BLOCK - 1) // BLOCK
-            rs = np.random.default_rng(seed + 7)
-            B = int(em.recipe['batch_size'])
-            P = 1 << 18
-
-            def blocks(order, depth=4):
-                q = queue.Queue(depth)
-                end = object()
-                err_tag = object()
-                stop_ev = threading.Event()
-
-                def work():
-                    try:
-                        for j in order:
-                            if stop_ev.is_set():
-                                break
-                            a = int(j) * BLOCK
-                            x = read_block(a, min(n, a + BLOCK))
-                            x = x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
-                            q.put(x[rs.permutation(len(x))])
-                    except BaseException as exc:
-                        q.put((err_tag, exc))
-                    finally:
-                        q.put(end)
-
-                th = threading.Thread(target=work, daemon=True)
-                th.start()
-                try:
-                    while True:
-                        item = q.get()
-                        if item is end:
-                            break
-                        if isinstance(item, tuple) and len(item) == 2 and item[0] is err_tag:
-                            raise RuntimeError(f'emeans reader thread failed: {item[1]!r}') from item[1]
-                        yield item
-                finally:
-                    stop_ev.set()
-                    # Drain queue so reader thread can exit cleanly if blocked on q.put
-                    while th.is_alive():
-                        try:
-                            q.get_nowait()
-                        except queue.Empty:
-                            th.join(timeout=0.05)
-
-            for e, nrows in enumerate(em.recipe['epoch_rows']):
-                fed = 0
-                inb = 0
-                buf = []
-                for x in blocks(rng.permutation(nblk)):
-                    buf.append(x)
-                    while buf and fed < nrows:
-                        cur = np.concatenate(buf) if len(buf) > 1 else buf[0]
-                        buf = []
-                        take = min(B - inb, nrows - fed, len(cur), P)
-                        piece, rest = cur[:take], cur[take:]
-                        r = em.accumulate(torch.from_numpy(np.ascontiguousarray(piece, np.float32)).cuda())
-                        inb += take
-                        fed += take
-                        if inb == B or fed == nrows:
-                            em.update(r)
-                            inb = 0
-                        if len(rest):
-                            buf = [rest]
-                    if fed >= nrows:
-                        break
-                em.end_epoch()
-                log(f'emeans {tag} epoch {e+1}/{epochs} ({time.monotonic()-t0:.0f}s)')
-            C = em.finalize()
-        torch.cuda.synchronize()
-        peak = int(torch.cuda.max_memory_allocated())
-        C_np = C.float().cpu().numpy()
-        del C
-        torch.cuda.empty_cache()
+        C_np, rec = fit_spherical_emeans(read_block, gather, n, d, k, seed=seed, epochs=epochs, device='cuda',
+                                         log=lambda msg: log(f'emeans {tag}', msg))
+        peak = rec['peak_bytes']
     finally:
         g.release()
 
-    C_np /= np.maximum(np.linalg.norm(C_np, axis=1, keepdims=True), 1e-12)
-    assert np.isfinite(C_np).all() and len(C_np) == k
     np.save(out_path, C_np.astype(np.float32))
     meta = {
         'tag': tag, 'k': k, 'n': n, 'd': d, 'epochs': epochs, 'seed': seed,

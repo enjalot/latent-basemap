@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, '/home/enjalot/code/latent-basemap')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))  # this checkout's root
 ROOT = Path('/data2/latent-basemap-research/ruler-20261109')
 OUT = ROOT / 'g' / 't3'; N = 4000000; THREADS = int(os.environ.get('RULER_THREADS', '10'))
 VARIANTS = ('base', 'K30', 'K50', 'r0.3', 'r0.6', 'r0.8', 'c3', 'c5', 'b0.25', 'b0.5')
@@ -64,57 +64,13 @@ def deep(ds):
     (d / 'deep.json').write_text(json.dumps(dict(gpu_seconds=time.monotonic() - t, top15_agreement_first20k=float((I[:20000, :15] == np.asarray(s['I15'][:20000])).mean())), indent=1))
 
 
-def chart(gram, target, K, ridge_fraction=.1):
-    """source_micro_core.source_chart for K anchors (first anchor = nearest), all anchors valid."""
-    n = len(gram); rows = np.arange(n); first = 0
-    gf = gram[:, :, first]; gff = gram[:, first, first]
-    hessian = gram - gf[:, :, None] - gf[:, None, :] + gff[:, None, None]; cross_query = gff[:, None] - gf
-    weights = np.broadcast_to(1 / (np.arange(K)[None, :] + 1), (n, K)).copy(); weights /= weights.sum(1, keepdims=True); root = np.sqrt(weights)
-    system = hessian * root[:, :, None] * root[:, None, :]; trace = np.trace(system, axis1=1, axis2=2).clip(0)
-    jitter = 1e-6 * np.maximum(np.trace(gram, axis1=1, axis2=2) / K, 1e-12); ridge = np.maximum(ridge_fraction * trace / max(K - 1, 1), jitter)
-    system[:, np.arange(K), np.arange(K)] += ridge[:, None]
-    relative = target - target[rows, first, None]
-    coefficient = np.linalg.solve(system, root[:, :, None] * relative)
-    direction = (coefficient * (root * cross_query)[:, :, None]).sum(1); scale2 = (weights * (relative * relative).sum(axis=2)).sum(1)
-    return direction / np.sqrt(np.maximum(scale2, 1e-24) + (direction * direction).sum(axis=1))[:, None]
-
-
-def place(I, x, W, D, tree, K=15, rfrac=.45, center=1):
-    out = np.empty((len(I), W.shape[1]))
-    for a in range(0, len(I), 2048):
-        loc = np.asarray(I[a:a + 2048])[:, :K]; v = x[a:a + 2048]
-        c0 = W[loc[:, 0]]; radius = rfrac * tree.query(c0, k=2)[0][:, 1]
-        if center == 1:
-            cen = c0
-        else:
-            sim = np.einsum('bd,bkd->bk', v, D[loc[:, :center]]).clip(1e-6); cen = (sim[:, :, None] * W[loc[:, :center]]).sum(1) / sim.sum(1, keepdims=True)
-        z = D[loc].astype(np.float64) - v[:, None, :].astype(np.float64); gram = np.einsum('bid,bjd->bij', z, z, optimize=False)
-        if K == 15:  # bitwise the G6 chart
-            from experiments.openalex_windows_20261024.source_micro_core import source_chart, TRI
-            o = source_chart(gram[:, TRI[0], TRI[1]].astype(np.float32), W[loc], np.ones((len(loc), 15), bool), .1)
-        else:
-            o = chart(gram.astype(np.float32).astype(np.float64), W[loc], K)
-        out[a:a + len(loc)] = cen + radius[:, None] * o
-    return out
-
-
-_G = {}
-
-
-def _blk(ab):
-    from threadpoolctl import threadpool_limits
-    a, b = ab
-    with threadpool_limits(limits=1):
-        x = _G['vec'](np.arange(a, b)); return a, place(_G['I'][a:b], x, _G['W'], _G['D'], _G['tree'], **_G['kw'])
+from basemap.recipe.place import chart, place  # noqa: E402,F401  (moved to basemap/recipe/place.py, behaviour unchanged)
+from basemap.recipe import place as _recipe_place  # noqa: E402
 
 
 def place_all(I, vec, W, D, kw):
-    from scipy.spatial import cKDTree
-    _G.update(I=I, vec=vec, W=W, D=D, tree=cKDTree(np.unique(W, axis=0)), kw=kw); n = len(I); out = np.empty((n, W.shape[1]))
-    with get_context('fork').Pool(THREADS) as pool:
-        for a, v in pool.imap_unordered(_blk, [(a, min(a + 65536, n)) for a in range(0, n, 65536)]):
-            out[a:a + len(v)] = v
-    return out
+    """basemap.recipe.place.place_all with this module's THREADS (RULER_THREADS, default 10)."""
+    return _recipe_place.place_all(I, vec, W, D, kw, threads=THREADS)
 
 
 def kw_of(v):
