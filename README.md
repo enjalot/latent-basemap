@@ -36,8 +36,11 @@ they most resemble; existing centroids and rows keep their positions.
 
 ## Requirements
 
-- Python 3.12 with numpy, torch, scipy, scikit-learn and threadpoolctl, run from the repository root
-  with `PYTHONPATH=.`. Linux: row placement uses forked worker processes.
+- Python 3.10+ (developed and tested on Python 3.12) with numpy, torch, scipy, scikit-learn and
+  threadpoolctl. Either install in editable mode (`pip install -e ".[recipe]"`) or run from the
+  repository root with `PYTHONPATH=.`.
+- Linux for multi-process row placement (which uses `fork`); pass `--threads 1` to run row
+  placement in-process on any OS or to avoid forking after CUDA initialization.
 - For the `levels` step only: a faiss build that ships `faiss.contrib.e_means` (present in faiss
   1.16, absent from 1.13). If that lives in a different environment, run that one step with it
   (`build --levels-python /path/to/python`).
@@ -45,6 +48,13 @@ they most resemble; existing centroids and rows keep their positions.
   (`--device cpu`), which is how the test runs.
 - Vectors as `.npy` files of unit rows, float16 or float32. Several files are read as one array in
   the order given.
+
+To verify an environment in ~5 seconds on CPU without any external data, run the end-to-end smoke
+test:
+
+```bash
+PYTHONPATH=. python -m pytest -q tests/test_recipe_smoke.py
+```
 
 On the workstation where the campaigns ran, the two environments and the saved artifacts are listed
 in [`basemap/recipe/config.py`](basemap/recipe/config.py) (`MACHINE_DEFAULTS`).
@@ -69,8 +79,8 @@ this package holds. The command line shown here has been run end to end only at 
 The whole run, with three failed attempts counted, used 6.92 GPU-hours and about 75 CPU core-hours.
 
 ```bash
-MAP=/data2/maps/monet            # any directory; a map is a directory of .npy / .npz / .json files
-X=/data2/monet/pca768.f16.npy    # unit rows, float16
+MAP=./monet-map                  # any directory; a map is a directory of .npy / .npz / .json files
+X=./pca768.f16.npy               # unit rows, float16 or float32
 
 # 0. MONET only: frozen PCA 1536 -> 768
 python -m basemap.recipe pca --model pca768-model.npz --input dino1536.f16.npy --output $X
@@ -105,9 +115,11 @@ with vector `v` and its K = 15 most similar anchors, nearest first:
 1. The center is the map position of the nearest anchor.
 2. The radius is 0.45 times the distance on the map from that anchor to its nearest other anchor.
 3. The offset comes from a ridge regression. The anchors' vector offsets from the nearest anchor are
-   regressed onto their map offsets, with rank weights 1 / (rank + 1) and a ridge of 0.10 x trace / 14
-   of the weighted system. The point's own vector offset is passed through that fit and scaled to a
-   length below 1.
+   regressed onto their map offsets, with rank weights `1 / (rank + 1)` for `rank = 0..14`
+   (normalized to sum to 1) and a ridge of `0.10 x trace / 14` of the weighted system. The point's
+   own vector offset is passed through that fit to get `direction`, then squashed to length below 1
+   via `direction / sqrt(scale2 + ||direction||^2)`, where `scale2` is the weighted mean squared map
+   distance of the anchors from the nearest anchor.
 4. Position = center + radius x offset.
 
 So a point never leaves the cell of its nearest anchor, and its direction inside the cell follows
@@ -151,7 +163,7 @@ Measured scores:
 | Map | Rows | Queries | 15 | 100 | 400 | 2,000 | 10,000 | B15 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | MONET `c20-18-15`, queries at their own rows | 103,649,675 | 4,096 | 99.58 | 98.23 | 93.51 | 84.98 | 68.58 | 10.23 |
-| Same map, queries placed through a product-quantized shortlist of 50 centroids | 103,649,675 | 4,096 | 99.51 | 98.13 | 93.51 | 84.88 | 68.51 | 9.47 |
+| Same map, same queries re-placed through a product-quantized shortlist of 50 centroids | 103,649,675 | 4,096 | 99.51 | 98.13 | 93.51 | 84.88 | 68.51 | 9.47 |
 | Top network alone, no chain | 103,649,675 | 4,096 | 77.89 | 77.85 | 77.72 | 76.95 | 73.71 | 1.09 |
 | MONET `c18-15` (the map the updates were tested on) | 19,334,153 | 1,536 | 98.70 | 94.99 | 87.80 | 70.85 | 52.85 | 12.87 |
 
@@ -181,7 +193,8 @@ python -m basemap.recipe rooms --map $MAP --labels rooms.npy    # or bring a roo
 
 ## Adding data: local surgery
 
-`update` adds one batch of rows. It writes a new map directory and leaves the source untouched.
+`update` adds one batch of rows. It requires `rooms.npz` (run `rooms` once on `$MAP` first), writes
+a new map directory, and leaves the source untouched.
 
 ```bash
 python -m basemap.recipe update --map $MAP --vectors new.f16.npy --out $MAP-2
@@ -200,14 +213,15 @@ refused unless `--allow-variant` is given. The steps
    material keeps none.
 2. **Coarse anchors.** About one anchor per 32 new finest centroids is fitted on the rows of kept
    candidates. Each starts at the mean map position of its 15 most similar existing coarsest
-   centroids, weighted by cosine to the 4th power, and is moved to 1.2 radii from the center of any
-   existing room sphere it lands inside.
+   centroids, weighted by cosine clipped to `[0, 1]` to the 4th power, and is moved to 1.2 radii
+   from the center of any existing room sphere it lands inside.
 3. **Chain.** New finest centroids are placed against the new anchors with the build's rule (15
    nearest, radius 0.45).
 4. **Top up.** If the new finest centroids attract more than 100 rows each on average, the overfull
    ones are split into 2 to 8 children placed under them.
 5. **Rows.** Each arriving row is placed against 15 centroids from one side only: the new centroids
-   if they hold the majority of its 15 nearest, the existing ones otherwise.
+   if they hold at least 8 of its 15 nearest (or 7 with a new centroid nearest), the existing ones
+   otherwise.
 6. **Rooms.** New centroids are cut into rooms of about 10,000 rows by 3D k-means; all room spheres
    are respaced with the original rooms held by a spring to their original places. For display, the
    new rooms of one arrival are then balanced among themselves: rooms over 23,060 rows are split,
@@ -240,10 +254,10 @@ added. "Rebuild" is a full rebuild of the map with the new data included.
   British Library 98.94 / 94.00 / 85.04, RxRx1 97.81 / 93.23 / 83.82, histopathology 98.76 / 96.82 /
   91.34, RxRx3 94.98 / 88.42 / 71.52, film stills 97.97 / 90.20 / 76.31, galaxies 95.70 / 89.94 /
   74.27, chest X-rays 95.69 / 95.03 / 87.81; existing MONET rows 98.78 / 95.16 / 88.12.
-- Cost: adding 250,000 British Library rows took 21 s on the GPU workstation, of which 9 s was CPU
-  row placement (measured for this README by replaying the saved run, scoring excluded). In round 1,
-  with that round's settings, an update ran 15 to 17 times faster than a rebuild (54 to 60 s against
-  903 to 925 s). Fit-all on 3.77M rows took 43 s.
+- Cost: adding 250,000 British Library rows took 21.3 s on the GPU workstation, of which 9.5 s was
+  CPU row placement (measured for this README by replaying the saved run, scoring excluded). In
+  round 1, with that round's settings, an update ran 15 to 17 times faster than a rebuild (54 to
+  60 s against 903 to 925 s). Fit-all on 3.77M rows took 43 s.
 
 ### Measured shortfalls
 
@@ -327,12 +341,12 @@ with the package (workstation paths; CPU). Results on 2026-11-27:
 | 16,384 centroids each of the 2^18 and 2^20 levels of the 103.6M map | bit-identical |
 | Wider score, B15 and 0.1% share of 32 of the 4,096 queries on the 103.6M map, CPU against the saved GPU values | largest per-query difference 0.0001 (one neighbour in 10,000); means equal to 3 decimals |
 | Base room cut of the 19.3M map (1,933 rooms), room spheres, spacing | bit-identical |
-| Round 5's balanced rooms and their spheres, from round 4's saved end state | room labels identical, spheres bit-identical; spaced centers of new rooms within 0.00005 map units (CPU against saved GPU) |
+| Round 5's balanced rooms and their spheres, from round 4's saved end state | room labels identical, spheres bit-identical; spaced centers of new rooms within 0.00006 map units (max 5.3e-5, CPU against saved GPU) |
 
 `arrival_check.py` in the same directory replays one saved arrival (British Library 250K) on the GPU:
 the same 2,792 new centroids, 87 anchors and 21 rooms as the saved run, every row on the same side
-(new or existing centroid), and in one of two runs every row within 0.0003 room radii of its saved
-position; the other run differed from the saved one by the run-to-run amount given under
+(new or existing centroid), and every row within 0.0003 room radii of its saved position; repeating
+the replay a second time differed from the first run by the run-to-run amount given under
 "Reproducibility".
 
 ## Repository map
@@ -347,14 +361,17 @@ position; the other run differed from the saved one by the run-to-run amount giv
 | `experiments/embedding_push_20261126/`, `experiments/plato_20261126/` | Encoder-swap campaigns (not adopted) |
 | other `experiments/` directories, `basemap/round*.py`, `tests/test_round*` | Earlier campaigns and their run-control scaffolding |
 | `docs/`, `paper/`, `REVIEWER_GUIDE.md`, `mapviewer/` | The August to October work |
+| `archive/early-prototypes/` | Archived February 2025 to July 2026 Modal launchers, helpers, and notebooks |
 
 ## Status and limits
 
 - The method is validated on one 103.6M-row image map (build and score) and one 19.3M-row image map
   (updates). Text maps were built with chains in the same campaign, but the update step has been
   measured on text only in the unfavourable case reported above.
-- Every score quoted here is on rows that are on the map. Queries that are not on the map were tested
-  only through the lookup path in the first table.
+- Every score quoted here is on rows that are on the map (with each query's own row excluded). The
+  second row of the score table re-places those same 4,096 queries through the product-quantized
+  lookup path as if unseen rather than reading their stored positions; a separate held-out query set
+  was not scored at 103.6M.
 - The command line has run end to end only on the 30,000-row test. Its functions reproduce saved
   arrays of the large maps (table above), but the large builds were driven by the experiment
   scripts, which also handle storage order and the GPU lease. The command line's `rows` step uses
