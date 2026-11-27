@@ -312,9 +312,12 @@ def e4_blocks():
             if arm in emb:
                 e = emb[arm]
                 L.append(f"- Nomic v1.5 on the first {f(e['rows'])} {arm} rows: {f(e['seconds'] / 3600, 2)} h at {f(e['rows_per_s'], 0)} rows/s (batch {e['batch_size']}).")
+        if "fw500_reuse" in emb:
+            r_ = emb["fw500_reuse"]
+            L.append(f"- fw500: {f(r_['rows_from_round1_cache'])} of the rows are round 1's saved Nomic vectors (same model and settings), reused instead of re-embedded; a fresh embedding of {f(r_['fresh_vs_cache_rows'])} of them matches the cache at min cos {f(r_['cos_min'], 6)} (line 0.999, passed `{r_['passed']}`). The throughput above counts reused rows.")
         if "fw500_alignment_vs_round1" in emb:
             a = emb["fw500_alignment_vs_round1"]
-            L.append(f"- Row-alignment proof (fw500): new Nomic vectors at round 1's reference rows mapped into this campaign's numbering vs round 1's saved Nomic, {f(a['rows'])} rows: min cos {f(a['cos_min'], 6)}, unmapped {f(a['unmapped'])}; passed `{a['passed']}`.")
+            L.append(f"- Row-alignment check (fw500; for the reused rows it is tautological, the fresh-vs-cache line above is the real check): new Nomic vectors at round 1's reference rows mapped into this campaign's numbering vs round 1's saved Nomic, {f(a['rows'])} rows: min cos {f(a['cos_min'], 6)}, unmapped {f(a['unmapped'])}; passed `{a['passed']}`.")
         out["E4_EMBED"] = "\n".join(L)
     else:
         out["E4_EMBED"] = "Not run."
@@ -343,10 +346,11 @@ def e4_blocks():
         L.append(f"New-territory batch per seed: {f(tp['withheld_coarse'])} coarse centroids withheld, {f(tp['n_arriving'])} arriving rows, {f(tp['n_native'])} rows kept in the map (seed {next(iter(b['seeds']))}). Same-distribution batch: {f(b['same_dist_rows']['n'])} rows drawn from {f(b['same_dist_rows']['candidates'])} candidates.")
         out["E4B"] = "\n".join(L)
     # E4 rule per arm
-    L = ["| Arm | E4a (U3, kept150 >= 0.75) worst seed | E4a at 0.80 | E4b (500-token maps) | Rule E4 | Rule E4 at 0.80 |", "| --- | --- | --- | --- | --- | --- |"]
+    L = ["| Arm | E4a (U3, kept150 >= 0.75) worst seed | E4a at 0.80 | E4b, both batches (frozen reading, decides) | E4b, same-distribution batch only (reading without A3's added batch) | Rule E4 | Rule E4 at 0.80 | Rule E4, same-distribution reading |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     e4b_met = (b is not None and "rule" in b and b["rule"]["meets"])
+    e4b_same = (b is not None and "rule" in b and all(v["same"]["meets"] for v in b["rule"]["per_seed"].values()))
     for arm, d, r in rows:
-        L.append(f"| {arm} ({'production' if arm == 'fw120' else 'favourable'}) | {yes(r['worst']['meets'])} | {yes(r['worst']['meets_at_080'])} | {yes(e4b_met) if b else 'not run'} | {yes(r['worst']['meets'] and e4b_met)} | {yes(r['worst']['meets_at_080'] and e4b_met)} |")
+        L.append(f"| {arm} ({'production' if arm == 'fw120' else 'favourable'}) | {yes(r['worst']['meets'])} | {yes(r['worst']['meets_at_080'])} | {yes(e4b_met) if b else 'not run'} | {yes(e4b_same) if b else 'not run'} | {yes(r['worst']['meets'] and e4b_met)} | {yes(r['worst']['meets_at_080'] and e4b_met)} | {yes(r['worst']['meets'] and e4b_same)} |")
     out["E4_RULE"] = "\n".join(L)
     return out
 
@@ -495,7 +499,7 @@ def report_block():
         both = bool(w["meets"] and e4b and e4b["meets"]); both80 = bool(w["meets_at_080"] and e4b and e4b["meets"])
         lab = "production arm, MiniLM 120-token, decides (A3)" if arm == "fw120" else "favourable arm, Jina 500-token (reference; E0 Jina min line missed)"
         rows.append((both, f"E4 {lab}: E4a U3 at kept150 >= 0.75 AND E4b",
-                     f"E4a worst seed ratio15 {f(w['ratio15'])}, ratio100 {f(w['ratio100'])}, kept150 {f(w['room_kept150'])}, median move {f(w['move_median'], 2)} (E4a {yes(w['meets'])}; at 0.80 {yes(w['meets_at_080'])}, rule E4 at 0.80 {yes(both80)}); E4b {yes(bool(e4b and e4b['meets'])) if e4b else 'not run'}",
+                     f"E4a worst seed ratio15 {f(w['ratio15'])}, ratio100 {f(w['ratio100'])}, kept150 {f(w['room_kept150'])}, median move {f(w['move_median'], 2)} (E4a {yes(w['meets'])}; at 0.80 {yes(w['meets_at_080'])}, rule E4 at 0.80 {yes(both80)}); E4b {yes(bool(e4b and e4b['meets'])) if e4b else 'not run'} (same-distribution batch alone {yes(bool(e4b and all(v['same']['meets'] for v in e4b['per_seed'].values()))) if e4b else '—'}; new-territory arrivals worst ratio15 / ratio100 {f(min(v['topical_ratio']['k15'] for v in e4b['per_seed'].values())) if e4b else '—'} / {f(min(v['topical_ratio']['k100'] for v in e4b['per_seed'].values())) if e4b else '—'})",
                      f"shuffled membership fails quality `{r['control_fails_quality']}`; native-aligned fails stability `{r['native_aligned_fails_stability']}`" + (f"; random-centroid arrivals fail `{e4b['control_fails']}`" if e4b else "")))
     e2 = load("e2/e2_results.json")
     if e2 is not None and "rule_e2" in e2:
@@ -514,8 +518,21 @@ def report_block():
 
 
 # ---------------------------------------------------------------------------------------------
+def check_block():
+    d = load("check_cpu.json")
+    if d is None or "e4a" not in d:
+        return "Not run."
+    e = d["e4a"]
+    L = [f"Separately written CPU check (`ep_check_cpu.py`: numpy matrix products for exact Nomic truth, scipy cKDTree for 3D neighbours and for rooms, scikit-learn k-means for the 150-room cut; shares only the saved coordinates and the saved membership with the GPU pipeline) on the production arm, map-A seed {e['seed']}, keep-fine:", "",
+         "| Number | CPU check | Stored by `e4_scale.py` |", "| --- | ---: | ---: |",
+         f"| B15 | {e['B15_cpu']:.4f} | {e['B15_stored']:.4f} |", f"| B100 | {e['B100_cpu']:.4f} | {e['B100_stored']:.4f} |",
+         f"| rows kept (150) | {e['kept150_cpu']:.4f} | {e['kept150_stored']:.4f} |", "",
+         f"Largest difference: {max(abs(e['B15_cpu'] - e['B15_stored']), abs(e['B100_cpu'] - e['B100_stored']), 100 * abs(e['kept150_cpu'] - e['kept150_stored'])):.4f} points."]
+    return "\n".join(L)
+
+
 def all_blocks() -> dict[str, str]:
-    b = {"E0_TABLE": e0_block(), "RESOURCES": resources_block(), "REPORT_DECISIONS": report_block()}
+    b = {"E0_TABLE": e0_block(), "RESOURCES": resources_block(), "REPORT_DECISIONS": report_block(), "CHECK_CPU": check_block()}
     b.update(e1_blocks()); b.update(e4_blocks()); b.update(e3_blocks()); b.update(e2_blocks())
     return b
 
@@ -531,7 +548,9 @@ def fill(text: str, blocks: dict[str, str]) -> str:
 
 def main() -> int:
     blocks = all_blocks()
-    for p in sorted(PAGES.glob("*.md")):
+    for p in sorted(PAGES.glob("*.md")) + [Path("/home/enjalot/code/latent-labs/logs/process/2026-11-26_embedding-push.md")]:
+        if not p.exists():
+            continue
         t = p.read_text()
         n = fill(t, blocks)
         if n != t:

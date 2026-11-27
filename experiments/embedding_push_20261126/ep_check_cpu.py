@@ -15,7 +15,7 @@ import os
 import sys
 import time
 
-os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = os.environ["MKL_NUM_THREADS"] = "8"
+os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = os.environ["MKL_NUM_THREADS"] = "6"  # the GPU job beside it keeps the rest of the 8-thread allowance
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, "/home/enjalot/code/latent-basemap")
@@ -59,7 +59,7 @@ def e4a(S):
     del R
     c = np.load(C.EP_ROOT / "e4" / arm / "coords" / "keepfine_A42.npz")
     tree = cKDTree(c["pos_ref"].astype(np.float64))
-    _, nn3 = tree.query(c["pos_q"].astype(np.float64), k=100, workers=8)
+    _, nn3 = tree.query(c["pos_q"].astype(np.float64), k=100, workers=6)
     b15, b100 = 100 * overlap(nn3, tr, 15).mean(), 100 * overlap(nn3, tr, 100).mean()
     M = C.EP_ROOT / "e4" / arm / "maps" / "frozen_minilm_s42"
     Wf = np.load(M / "w_fine.npy")
@@ -67,7 +67,7 @@ def e4a(S):
     keep = mass > 0
     km = KMeans(n_clusters=150, n_init=2, random_state=0, max_iter=100).fit(Wf[keep], sample_weight=mass[keep])
     t2 = cKDTree(km.cluster_centers_)
-    before = t2.query(c["posA_ref"].astype(np.float64), k=1, workers=8)[1]; after = t2.query(c["pos_ref"].astype(np.float64), k=1, workers=8)[1]
+    before = t2.query(c["posA_ref"].astype(np.float64), k=1, workers=6)[1]; after = t2.query(c["pos_ref"].astype(np.float64), k=1, workers=6)[1]
     kept = float((before == after).mean())
     stored = C.read_result(C.EP_ROOT / "e4" / arm / "e4a_results.json")["arms"]["keep-fine@A42"]
     return {"arm": arm, "seed": 42, "B15_cpu": b15, "B15_stored": stored["B_truth"]["k15"]["mean"], "B100_cpu": b100, "B100_stored": stored["B_truth"]["k100"]["mean"],
