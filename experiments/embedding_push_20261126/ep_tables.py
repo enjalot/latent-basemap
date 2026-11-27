@@ -183,7 +183,7 @@ def e1_blocks():
     for name in sorted(M):
         for hk, v in M[name]["landing"].items():
             if hk.startswith("zero-translator") or hk.startswith("retrieve") or hk.startswith("mixed") or hk.startswith("ctrl"):
-                T.append(f"| `{name}` | `{hk}` | {ci(v['150']['room'])} | {ci(v['150']['six'])} | {ci(v['2000']['room'])} | {ci(v['2000']['six'])} | {f(v['150']['dist_median_radii'], 2)} / {f(v['150']['dist_p90_radii'], 2)} |")
+                T.append(f"| `{name}` | `{hk.replace('|', ' / ')}` | {ci(v['150']['room'])} | {ci(v['150']['six'])} | {ci(v['2000']['room'])} | {ci(v['2000']['six'])} | {f(v['150']['dist_median_radii'], 2)} / {f(v['150']['dist_p90_radii'], 2)} |")
     out["E1_TEXT"] = "\n".join(T)
     out["E1_BASELINES"] = baselines_block(d, S)
     # strata
@@ -193,7 +193,7 @@ def e1_blocks():
     for name in sorted(M):
         for hk, v in M[name]["landing"].items():
             if "strata_150" in v:
-                T.append(f"| `{name}` | `{hk}` | " + " | ".join(f"{v['strata_150'][k]['six']:.1f} (n={v['strata_150'][k]['n']:,})" if v['strata_150'][k].get('n') else "—" for k in keys) + " |")
+                T.append(f"| `{name}` | `{hk.replace('|', ' / ')}` | " + " | ".join(f"{v['strata_150'][k]['six']:.1f} (n={v['strata_150'][k]['n']:,})" if v['strata_150'][k].get('n') else "—" for k in keys) + " |")
     out["E1_STRATA"] = "Six-room share at 150 rooms (%), caption_original, by source and by word count.\n\n" + "\n".join(T)
     # checks: retrieval reproduction, flatness on real maps, bytes, PCA
     rc = d.get("retrieve_check", {})
@@ -401,7 +401,7 @@ def e2_blocks():
     r = d["rule_e2"]
     L = [f"**Rule E2 (both directions of at least one within-family pair, thumbnail-matched, kept150 >= 0.75): {yes(r['met'])}; at the 0.80 line: {yes(r['met_at_080'])}.** Controls (shuffled membership) fail quality on every direction `{r['controls_fail_quality']}`; native-aligned fails stability on every direction `{r['native_aligned_fail_stability']}`."]
     for pk, v in r["pairs"].items():
-        L.append(f"- `{pk}`: upgrade (large onto small map) {yes(v['up'])}, downgrade {yes(v['down'])}; both `{v['both']}` (at 0.80 `{v['both_at_080']}`).")
+        L.append(f"- `{pk.replace('|', ' / ')}`: upgrade (large onto small map) {yes(v['up'])}, downgrade {yes(v['down'])}; both `{v['both']}` (at 0.80 `{v['both_at_080']}`).")
     if emb:
         L.append(f"- Implementation checks: " + "; ".join(f"{m} min cos {f(v['cos_min'], 4)} vs {v['vs']} (line 0.999 `{v['passed']}`)" for m, v in emb.get("impl_checks", {}).items()) + ".")
         if emb.get("skipped"):
@@ -424,7 +424,7 @@ def e2_blocks():
     out["E2_TABLE"] = "\n".join(T)
     T = ["| Pair | neighbour agreement @15 | @1% of pool | AMI cross / seed ceiling | linear CKA |", "| --- | --- | --- | --- | --- |"]
     for k, v in d.get("diagnostics", {}).items():
-        T.append(f"| `{k}` | {f(v['nbr15'])} | {f(v['nbr1pct'])} (k = {v['k_1pct']:,}) | {f(v['ami_ratio'])} | {f(v['cka'])} |")
+        T.append(f"| `{k.replace('|', ' / ')}` | {f(v['nbr15'])} | {f(v['nbr1pct'])} (k = {v['k_1pct']:,}) | {f(v['ami_ratio'])} | {f(v['cka'])} |")
     out["E2_DIAG"] = "\n".join(T)
     return out
 
@@ -505,7 +505,7 @@ def report_block():
     if e2 is not None and "rule_e2" in e2:
         r = e2["rule_e2"]
         rows.append((r["met"], "E2 (keep-fine within a vision family, both directions of one pair, thumbnail-matched, kept150 >= 0.75)",
-                     "; ".join(f"{k}: up {yes(v['up'])}, down {yes(v['down'])}" for k, v in r["pairs"].items()) + f"; at 0.80 {yes(r['met_at_080'])}",
+                     "; ".join(f"{k.replace('|', ' / ')}: up {yes(v['up'])}, down {yes(v['down'])}" for k, v in r["pairs"].items()) + f"; at 0.80 {yes(r['met_at_080'])}",
                      f"shuffled fails quality `{r['controls_fail_quality']}`; native-aligned fails stability `{r['native_aligned_fail_stability']}`"))
     else:
         rows.append((False, "E2", "not run", "—"))
