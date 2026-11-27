@@ -89,8 +89,9 @@ def push_outside_spheres(points: np.ndarray, centers: np.ndarray, radii: np.ndar
     pts = np.asarray(points, np.float64).copy()
     cen = np.asarray(centers, np.float64)
     rad = np.asarray(radii, np.float64)
+    if len(pts) == 0 or len(cen) == 0:
+        return pts, 0
     tree = cKDTree(cen)
-    max_r = float(rad.max()) * margin
     pushed_any = np.zeros(len(pts), dtype=bool)
     for _ in range(max_iter):
         moved = False
@@ -415,6 +416,9 @@ def stability_metrics(
         ma, mb = A.mean(0), B.mean(0)
         Ac, Bc = A - ma, B - mb
         U, S, Vt = np.linalg.svd(Ac.T @ Bc / len(A))
+        if np.linalg.det(U @ Vt) < 0:
+            U[:, -1] = -U[:, -1]
+            S[-1] = -S[-1]
         Rot = U @ Vt
         scale = float(S.sum() / max((Bc ** 2).sum() / len(A), 1e-12))
         B_eval = scale * (Bc @ Rot.T) + ma
@@ -422,7 +426,7 @@ def stability_metrics(
         B_eval = B
 
     disp_r = np.linalg.norm(B_eval - A, axis=1) / R
-    # Pairwise distance rank correlation (sample up to 250 rooms if > 250 -> 31k pairs)
+    # Pairwise distance rank correlation (sample up to 300 rooms if > 300 -> 44.8k pairs)
     rng = np.random.default_rng(0)
     m = len(A)
     sub = np.arange(m) if m <= 300 else np.sort(rng.choice(m, 300, replace=False))

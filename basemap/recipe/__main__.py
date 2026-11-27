@@ -49,9 +49,19 @@ class Vectors:
     """Several ``.npy`` files read as one array of rows (slices and sorted index arrays)."""
 
     def __init__(self, paths):
+        if not paths:
+            raise ValueError('Vectors requires at least one .npy path')
         self.parts = [np.load(p, mmap_mode='r') for p in paths]
+        for p, arr in zip(paths, self.parts):
+            if arr.ndim != 2:
+                raise ValueError(f'{p}: expected 2D array, got shape {arr.shape}')
+        dim = int(self.parts[0].shape[1])
+        for p, arr in zip(paths[1:], self.parts[1:]):
+            if int(arr.shape[1]) != dim:
+                raise ValueError(f'{p}: width {arr.shape[1]} != {dim} ({paths[0]})')
+        self.dtype = np.result_type(*(p.dtype for p in self.parts))
         self.starts = np.cumsum([0] + [len(p) for p in self.parts])
-        self.shape = (int(self.starts[-1]), int(self.parts[0].shape[1]))
+        self.shape = (int(self.starts[-1]), dim)
 
     def __len__(self):
         return self.shape[0]
@@ -60,17 +70,22 @@ class Vectors:
         if isinstance(key, slice):
             a, b, step = key.indices(len(self))
             assert step == 1
-            out = [np.asarray(p[max(a, s) - s:min(b, e) - s]) for p, s, e in zip(self.parts, self.starts[:-1], self.starts[1:]) if max(a, s) < min(b, e)]
-            return out[0] if len(out) == 1 else (np.concatenate(out) if out else np.zeros((0, self.shape[1]), self.parts[0].dtype))
+            out = [np.asarray(p[max(a, s) - s:min(b, e) - s], dtype=self.dtype)
+                   for p, s, e in zip(self.parts, self.starts[:-1], self.starts[1:]) if max(a, s) < min(b, e)]
+            return out[0] if len(out) == 1 else (np.concatenate(out) if out else np.zeros((0, self.shape[1]), self.dtype))
         rows = np.asarray(key, np.int64)
-        out = np.empty((len(rows), self.shape[1]), self.parts[0].dtype)
+        n = len(self)
+        rows = np.where(rows < 0, rows + n, rows)
+        if len(rows) and (rows.min() < 0 or rows.max() >= n):
+            raise IndexError(f'row index out of bounds for length {n}')
+        out = np.empty((len(rows), self.shape[1]), self.dtype)
         for p, s, e in zip(self.parts, self.starts[:-1], self.starts[1:]):
             m = (rows >= s) & (rows < e)
             if m.any():
                 loc = rows[m] - s
                 o = np.argsort(loc)
-                tmp = np.empty((len(loc), self.shape[1]), self.parts[0].dtype)
-                tmp[o] = np.asarray(p[loc[o]])
+                tmp = np.empty((len(loc), self.shape[1]), self.dtype)
+                tmp[o] = np.asarray(p[loc[o]], dtype=self.dtype)
                 out[m] = tmp
         return out
 
@@ -90,6 +105,9 @@ def step_pca(a):
     mean = np.ascontiguousarray(m['mean'], np.float32)
     comps = np.ascontiguousarray(m['components'], np.float32)
     X = np.load(a.input, mmap_mode='r')
+    if X.ndim != 2 or X.shape[1] != mean.shape[0] or comps.shape[0] != mean.shape[0]:
+        raise SystemExit(f'pca: shape mismatch input={X.shape}, mean={mean.shape}, components={comps.shape}')
+    Path(a.output).parent.mkdir(parents=True, exist_ok=True)
     out = np.lib.format.open_memmap(a.output, mode='w+', dtype=np.float16, shape=(len(X), comps.shape[1]))
     ret = []
     for s in range(0, len(X), 65536):
@@ -105,6 +123,8 @@ def step_levels(a):
     mapdir = Path(a.map)
     X = Vectors(a.vectors)
     sizes = sorted(int(s) for s in a.sizes.split(','))
+    if not sizes or len(set(sizes)) != len(sizes) or sizes[0] < 1:
+        raise SystemExit(f'levels: --sizes must be distinct positive integers, got {a.sizes!r}')
     dev = _device(a.device)
     n, d, read_block, gather = array_readers(X)
     for i, k in enumerate(sizes):
@@ -117,10 +137,13 @@ def step_levels(a):
         np.save(out / 'centroids.npy', C)
         (out / 'fit.json').write_text(json.dumps(rec, indent=1))
         log('levels', rec)
-    (mapdir / 'recipe.json').write_text(json.dumps({
+    rec_path = mapdir / 'recipe.json'
+    existing = json.loads(rec_path.read_text()) if rec_path.exists() else {}
+    existing.update({
         'sizes_coarse_to_fine': sizes, 'rows': n, 'dim': d, 'emeans_epochs': a.epochs, 'seed': a.seed,
         'chain_k': cfg.CHAIN_K, 'chain_radius_frac': cfg.CHAIN_RADIUS_FRAC, 'ridge_fraction': cfg.RIDGE_FRACTION,
-    }, indent=1))
+    })
+    rec_path.write_text(json.dumps(existing, indent=1))
 
 
 def step_top(a):
@@ -247,7 +270,7 @@ def step_rooms(a):
     rspaced = space_rooms_numpy(rcen, rrad, scale=cfg.FROZEN_UPDATE_SETTINGS['spacing_scale'], gap=cfg.FROZEN_UPDATE_SETTINGS['spacing_gap'])
     rad = centroid_radii(_centroids(mapdir, fine), k=cfg.CHAIN_K, device=_device(a.device))
     np.savez(mapdir / 'rooms.npz', c_mass=c_mass, node_room=node_room, node_room_display=node_room, rmass=rmass, rcen=rcen, rrad=rrad,
-             rspaced=rspaced, rspaced_home=rspaced, centroid_radii=rad)
+             rrad_home=rrad, rspaced=rspaced, rspaced_home=rspaced, centroid_radii=rad)
     log('rooms', k_rooms, 'rooms; rows per room min/median/max', int(rmass.min()), int(np.median(rmass)), int(rmass.max()))
 
 
@@ -256,6 +279,8 @@ def step_update(a):
     from .update import apply_arrival, update_rooms
     src, out = Path(a.map), Path(a.out)
     assert src.resolve() != out.resolve(), 'update writes a new map directory; the source is not modified'
+    if not (src / 'rooms.npz').exists():
+        raise SystemExit(f"update: {src / 'rooms.npz'} not found; run 'python -m basemap.recipe rooms --map {src}' first")
     rec = _recipe(src)
     sizes = rec['sizes_coarse_to_fine']
     fine, top = sizes[-1], sizes[0]
@@ -269,11 +294,12 @@ def step_update(a):
     W_cur = world['W']
     R_old = np.load(src / 'layer.f32.npy')
     cos1_old = np.load(src / 'cos1.f32.npy')
+    n_rows_t0 = int(rec.get('rows_t0', len(cos1_old)))
     step = int(rec.get('updates', 0)) + 1
     t = time.monotonic()
     res = apply_arrival(
         X_arr, C_cur, W_cur, rooms['centroid_radii'], _centroids(src, top), world[f'l{top}'], rooms['rcen'], rooms['rrad'], frozen,
-        cos1_p01=float(np.percentile(cos1_old, float(frozen['novelty_cos1_percentile']))), seed=a.seed, tag=f'update-{step}',
+        cos1_p01=float(np.percentile(cos1_old[:n_rows_t0], float(frozen['novelty_cos1_percentile']))), seed=a.seed, tag=f'update-{step}',
         device=dev, threads=a.threads,
     )
     c0 = res['I15_app'][:, 0]
@@ -297,10 +323,17 @@ def step_update(a):
     S1 = np.einsum('nd,nd->n', np.asarray(X_arr, np.float32), res['C_next'][c0])
     np.save(out / 'cos1.f32.npy', np.concatenate([cos1_old, S1.astype(np.float32)]))
     n_home = len(rooms['rspaced_home'])
+    rrad_home = rooms['rrad_home'] if 'rrad_home' in rooms else rooms['rrad'][:n_home]
     disp = np.concatenate([rooms['node_room_display'], rm['node_room_display'][len(C_cur):] - rm['new_rooms'][0] + int(rooms['node_room_display'].max()) + 1])
     np.savez(out / 'rooms.npz', c_mass=rm['c_mass'], node_room=rm['node_room'], node_room_display=disp, rmass=rm['rmass'], rcen=rm['rcen'],
-             rrad=rm['rrad'], rspaced=rm['rspaced'], rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'])
-    stab = stability_metrics(R_old, layer[:len(R_old)], rooms['rspaced_home'], rooms['rrad'][:n_home], rm['rspaced'], np.arange(n_home, dtype=np.int32))
+             rrad=rm['rrad'], rrad_home=rrad_home, rspaced=rm['rspaced'], rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'])
+    stab = stability_metrics(R_old, layer[:len(R_old)], rooms['rspaced_home'], rrad_home, rm['rspaced'], np.arange(n_home, dtype=np.int32))
+    settings_used = dict(res['settings_used'])
+    for k in ('spring_weight', 'spacing_scale', 'spacing_gap', 'target_room_size',
+              'new_room_balance_enabled', 'new_room_balance_scope', 'new_room_balance_decoupled_from_obs_spheres',
+              'new_room_balance_dwarf_min_rows', 'new_room_balance_giant_max_rows', 'new_room_balance_giant_part_rows'):
+        if k in frozen:
+            settings_used[k] = frozen[k]
     doc = {
         'step': step, 'rows_before': int(len(R_old)), 'rows_added': int(len(X_arr)), 'centroids_before': int(len(C_cur)),
         'centroids_added': int(len(res['C_nf'])), 'coarse_anchors_added': int(len(res['C_nc'])),
@@ -308,10 +341,11 @@ def step_update(a):
         'display_rooms_added': int(rm['n_rooms_display'] - rm['new_rooms'][0]), 'balance': rm['balance'],
         'meta': res['meta'], 'majority_side': res['maj_side_stats'], 'timings': res['timings'], 'wall_s': round(wall, 2),
         'stability': stab, 'settings_file': str(a.settings) if a.settings else 'built-in FROZEN_UPDATE_SETTINGS',
-        'settings_sha256': sha or cfg.FROZEN_UPDATE_SETTINGS_SHA256, 'settings_used': res['settings_used'], 'seed': a.seed, 'device': dev,
+        'settings_sha256': sha or cfg.FROZEN_UPDATE_SETTINGS_SHA256, 'settings_used': settings_used, 'seed': a.seed, 'device': dev,
     }
     (out / 'update.json').write_text(json.dumps(doc, indent=1))
     rec['updates'] = step
+    rec['rows_t0'] = n_rows_t0
     rec['rows'] = int(len(layer))
     (out / 'recipe.json').write_text(json.dumps(rec, indent=1))
     log('update', json.dumps({k: doc[k] for k in ('rows_added', 'centroids_added', 'rooms_added', 'wall_s')}), 'unmoved', stab['t0_unmoved_share'])

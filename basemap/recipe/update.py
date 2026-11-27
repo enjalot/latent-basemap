@@ -591,6 +591,10 @@ def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur
     Returns a dict: ``c_mass`` int64 ``(K,)``, ``node_room`` int32 ``(K,)``, ``n_rooms``, ``rmass``,
     ``rcen``, ``rrad``, ``rspaced`` (all rooms), ``new_rooms`` ``(first id, end id)``,
     ``node_room_display`` int32 ``(K,)``, ``n_rooms_display`` and ``balance`` (info dict or None).
+    Note: ``node_room_display[:K_prev]`` is copied from ``node_room_cur`` (the unbalanced rooms);
+    callers maintaining display rooms across multiple sequential arrivals should concatenate onto
+    their previous display labels and re-offset ``node_room_display[K_prev:] - new_rooms[0]``
+    (as ``basemap.recipe.__main__.step_update`` does).
 
     Steps 1 to 4 are the loop body of ``run_sequence_one_seed`` in
     experiments/local_surgery_20261123/r4_d1_rerun.py, which that script now calls; step 5 is the call

@@ -219,3 +219,86 @@ def test_experiment_scripts_import_the_package():
     assert r2_b3_placement._start_1c is ru.start_1c
     assert r4_core.compute_fit_all_candidates_stats is ru.compute_fit_all_candidates_stats
     assert r5_sequence_balanced.balance_new_rooms is rr.balance_new_rooms
+
+
+def test_majority_side_with_fewer_than_15_new_centroids():
+    """place_rows_majority_side must work when 7..14 new centroids exist (fewer than K=15)."""
+    from basemap.recipe.update import place_rows_majority_side
+    rng = np.random.default_rng(7)
+    C_old = rng.standard_normal((50, D)).astype(np.float32)
+    C_old /= np.linalg.norm(C_old, axis=1, keepdims=True)
+    C_new = rng.standard_normal((10, D)).astype(np.float32)
+    C_new /= np.linalg.norm(C_new, axis=1, keepdims=True)
+    C_next = np.concatenate([C_old, C_new], axis=0)
+    W_next = rng.standard_normal((60, 3)).astype(np.float64)
+    X_arr = C_new[rng.integers(0, 10, 40)] + 0.05 * rng.standard_normal((40, D)).astype(np.float32)
+    X_arr /= np.linalg.norm(X_arr, axis=1, keepdims=True)
+    I15_app = np.tile(np.concatenate([np.arange(50, 60), np.arange(0, 5)]), (40, 1)).astype(np.int32)
+    I15_old = np.tile(np.arange(0, 15), (40, 1)).astype(np.int32)
+    is_new = np.arange(60) >= 50
+    pos, stats = place_rows_majority_side(I15_app, I15_old, X_arr, C_next, W_next, is_new, tag='small-new', threads=1, device='cpu')
+    assert pos.shape == (40, 3) and np.isfinite(pos).all()
+    assert stats['choose_new_share'] == 1.0
+
+
+def test_place_all_single_thread_and_clears_globals():
+    """threads=1 runs in-process and matches forked execution bitwise; _G is cleared after fork."""
+    import basemap.recipe.place as rp
+    rng = np.random.default_rng(11)
+    C = rng.standard_normal((30, D)).astype(np.float32)
+    C /= np.linalg.norm(C, axis=1, keepdims=True)
+    W = rng.standard_normal((30, 3)).astype(np.float64)
+    X = rng.standard_normal((128, D)).astype(np.float32)
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    I15 = np.argsort(-(X @ C.T), axis=1)[:, :15].astype(np.int32)
+    p1 = rp.place_all(I15, lambda s: X[s], W, C, {}, threads=1)
+    p2 = rp.place_all(I15, lambda s: X[s], W, C, {}, threads=2)
+    assert np.array_equal(p1, p2)
+    assert rp._G == {}
+
+
+def test_score_and_topk_and_vectors_guards(tmp_path):
+    """Input validation guards fail loudly instead of silently returning corrupt results."""
+    from basemap.recipe.__main__ import Vectors
+    from basemap.recipe.rooms import push_outside_spheres, stability_metrics
+    from basemap.recipe.score import compute_truth, score_map
+    from basemap.recipe.topk import centroid_radii, exact_topk
+
+    rng = np.random.default_rng(13)
+    X = rng.standard_normal((20, 8)).astype(np.float32)
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    with pytest.raises(ValueError, match='n_total > ntop'):
+        compute_truth(lambda a, b: X[a:b], 15, np.arange(3), X[:3], device='cpu')
+    truth, _ = compute_truth(lambda a, b: X[a:b], 20, np.arange(3), X[:3], device='cpu')
+    with pytest.raises(ValueError, match='score_map requires n >'):
+        score_map(rng.standard_normal((20, 3)).astype(np.float32), np.arange(3), truth, device='cpu')
+    with pytest.raises(ValueError, match='exact_topk requires'):
+        exact_topk(X, 20, X[:5], k=6, device='cpu')
+    with pytest.raises(ValueError, match='centroid_radii requires'):
+        centroid_radii(X[:5], k=5, device='cpu')
+
+    # push_outside_spheres handles empty inputs
+    pts_out, pushed = push_outside_spheres(np.zeros((0, 3)), np.zeros((2, 3)), np.ones(2))
+    assert pts_out.shape == (0, 3) and pushed == 0
+    pts_out, pushed = push_outside_spheres(np.ones((2, 3)), np.zeros((0, 3)), np.zeros(0))
+    assert pts_out.shape == (2, 3) and pushed == 0
+
+    # Procrustes alignment must stay a proper rotation (det > 0), never a reflection
+    A = rng.standard_normal((12, 3))
+    B = A.copy(); B[:, 0] *= -1  # pure reflection
+    m_refl = stability_metrics(np.zeros((5, 3)), np.zeros((5, 3)), A, np.ones(12), B, np.arange(12), align_procrustes=True)
+    assert m_refl['room_disp_med_radii'] > 0.1
+
+    # Vectors preserves mixed dtypes and rejects mismatched widths or out-of-bounds indices
+    p1 = tmp_path / 'a.f16.npy'; p2 = tmp_path / 'b.f32.npy'; p_bad = tmp_path / 'bad.f32.npy'
+    a = np.full((4, 8), 0.123456, dtype=np.float16)
+    b = np.full((4, 8), 0.123456, dtype=np.float32)
+    np.save(p1, a); np.save(p2, b); np.save(p_bad, np.zeros((4, 6), dtype=np.float32))
+    v = Vectors([p1, p2])
+    assert v.dtype == np.float32
+    got = v[np.array([0, 5, -1])]
+    assert got.dtype == np.float32 and np.allclose(got[1], b[1], atol=0) and np.allclose(got[2], b[-1], atol=0)
+    with pytest.raises(ValueError, match='width'):
+        Vectors([p1, p_bad])
+    with pytest.raises(IndexError):
+        _ = v[np.array([8])]

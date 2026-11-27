@@ -97,13 +97,19 @@ def place(I, x, W, D, tree, K=15, rfrac=.45, center=1):
     similarity-weighted mean of the nearest ``center`` anchors otherwise); radius = ``rfrac`` times the
     distance from that anchor to its nearest other anchor on the map; position = center + radius x
     chart offset. With K = 15 the chart is ``source_chart`` on a float32 packed Gram matrix (bitwise
-    the rule frozen in ruler Part G); with any other K it is ``chart``.
+    the rule frozen in ruler Part G); with any other K (or when I has fewer than 15 columns) it is
+    ``chart``.
     Returns float64 ``(n, 3)``. Processes 2,048 points at a time.
 
     Moved from experiments/ruler_20261109/t3.py. Validated at K=15, rfrac=0.45 by ruler Parts G to N
     (latent-labs research/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md) and held against
     alternatives in t6-local-placement-learning.md.
     """
+    K = min(int(K), I.shape[1])
+    if K < 1:
+        raise ValueError(f'place requires K >= 1, got K={K}')
+    if len(I) != len(x):
+        raise ValueError(f'place length mismatch: len(I)={len(I)} != len(x)={len(x)}')
     out = np.empty((len(I), W.shape[1]))
     for a in range(0, len(I), 2048):
         loc = np.asarray(I[a:a + 2048])[:, :K]; v = x[a:a + 2048]
@@ -137,15 +143,29 @@ def place_all(I, vec, W, D, kw, threads=10):
     I: ``(n, >=K)`` anchor ids (may be a memmap). vec: function taking an array of consecutive row
     numbers and returning their ``(len, d)`` float32 vectors. W, D: anchor positions and vectors.
     kw: extra keyword arguments for ``place`` (``{}`` in the recipe). Returns float64 ``(n, 3)``.
-    Uses the ``fork`` start method (Linux); each worker runs BLAS single-threaded.
+    Uses the ``fork`` start method (Linux) when ``threads > 1``; each worker runs BLAS
+    single-threaded. With ``threads <= 1`` runs in-process without forking.
 
     Moved from experiments/ruler_20261109/t3.py; placed all 103.6M rows of the MONET map in ruler Part N.
     """
     from scipy.spatial import cKDTree
-    _G.update(I=I, vec=vec, W=W, D=D, tree=cKDTree(np.unique(W, axis=0)), kw=kw); n = len(I); out = np.empty((n, W.shape[1]))
-    with get_context('fork').Pool(threads) as pool:
-        for a, v in pool.imap_unordered(_blk, [(a, min(a + 65536, n)) for a in range(0, n, 65536)]):
-            out[a:a + len(v)] = v
+    tree = cKDTree(np.unique(W, axis=0))
+    n = len(I)
+    out = np.empty((n, W.shape[1]))
+    blocks = [(a, min(a + 65536, n)) for a in range(0, n, 65536)]
+    if threads <= 1:
+        from threadpoolctl import threadpool_limits
+        with threadpool_limits(limits=1):
+            for a, b in blocks:
+                out[a:b] = place(I[a:b], vec(np.arange(a, b)), W, D, tree, **kw)
+        return out
+    _G.update(I=I, vec=vec, W=W, D=D, tree=tree, kw=kw)
+    try:
+        with get_context('fork').Pool(threads) as pool:
+            for a, v in pool.imap_unordered(_blk, blocks):
+                out[a:a + len(v)] = v
+    finally:
+        _G.clear()
     return out
 
 

@@ -96,11 +96,10 @@ def fit_spherical_emeans(read_block: Callable, gather: Callable, n: int, d: int,
 
         BLOCK = STREAM_BLOCK
         nblk = (n + BLOCK - 1) // BLOCK
-        rs = np.random.default_rng(seed + 7)
         B = int(em.recipe['batch_size'])
         P = 1 << 18
 
-        def blocks(order, depth=4):
+        def blocks(order, rs, depth=4):
             q = queue.Queue(depth)
             end = object()
             err_tag = object()
@@ -142,7 +141,8 @@ def fit_spherical_emeans(read_block: Callable, gather: Callable, n: int, d: int,
             fed = 0
             inb = 0
             buf = []
-            for x in blocks(rng.permutation(nblk)):
+            rs = np.random.default_rng(seed + 7 + e)
+            for x in blocks(rng.permutation(nblk), rs):
                 buf.append(x)
                 while buf and fed < nrows:
                     cur = np.concatenate(buf) if len(buf) > 1 else buf[0]

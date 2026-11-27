@@ -18,6 +18,11 @@ import numpy as np
 from . import KS
 
 
+def _writable_f32(arr: np.ndarray) -> np.ndarray:
+    out = np.ascontiguousarray(arr, np.float32)
+    return out if out.flags.writeable else out.copy()
+
+
 def compute_truth(X_reader, n_total: int, q_pos: np.ndarray, q_vecs: np.ndarray, device: str = 'cuda',
                   ntop: int | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Exact truth sets: each query's ``ntop`` most similar rows over all ``n_total`` rows, own row excluded.
@@ -35,16 +40,18 @@ def compute_truth(X_reader, n_total: int, q_pos: np.ndarray, q_vecs: np.ndarray,
     nq = len(q_pos)
     if ntop is None:
         ntop = max(15, n_total // 1000)
+    if n_total <= ntop:
+        raise ValueError(f'compute_truth requires n_total > ntop (self excluded), got n_total={n_total}, ntop={ntop}')
     if device != 'cpu':
         torch.backends.cuda.matmul.allow_tf32 = False
-    Qt = torch.from_numpy(np.ascontiguousarray(q_vecs, np.float32)).to(device)
+    Qt = torch.from_numpy(_writable_f32(q_vecs)).to(device)
     qp = torch.from_numpy(np.asarray(q_pos, np.int64)).to(device)
     tv = torch.full((nq, ntop), -9.0, device=device, dtype=torch.float32)
     ti = torch.zeros((nq, ntop), device=device, dtype=torch.int32)
     CH = 1 << 19  # 524,288 rows per chunk
     for a in range(0, n_total, CH):
         b = min(n_total, a + CH)
-        x = torch.from_numpy(np.ascontiguousarray(X_reader(a, b), np.float32)).to(device)
+        x = torch.from_numpy(_writable_f32(X_reader(a, b))).to(device)
         ids = torch.arange(a, b, device=device, dtype=torch.int32)
         for q0 in range(0, nq, 256):
             q1 = min(nq, q0 + 256)
@@ -97,9 +104,11 @@ def score_map(coords3d: np.ndarray, q_pos: np.ndarray, true_top: np.ndarray, dev
     n = len(coords3d)
     nq = len(q_pos)
     K = max(true_top.shape[1], max(KS))
-    R = torch.from_numpy(np.ascontiguousarray(coords3d, np.float32)).to(device)
+    if n <= K:
+        raise ValueError(f'score_map requires n > max(ntop, {max(KS)}) (self excluded), got n={n}, K={K}')
+    R = torch.from_numpy(_writable_f32(coords3d)).to(device)
     qp_t = torch.from_numpy(np.asarray(q_pos, np.int64)).to(device)
-    Q = R[qp_t].clone() if q_coords is None else torch.from_numpy(np.ascontiguousarray(q_coords, np.float32)).to(device)
+    Q = R[qp_t].clone() if q_coords is None else torch.from_numpy(_writable_f32(q_coords)).to(device)
     wide = np.zeros((nq, len(KS)), dtype=np.float32)
     b15 = np.zeros(nq, dtype=np.float32)
     r01 = np.zeros(nq, dtype=np.float32)
