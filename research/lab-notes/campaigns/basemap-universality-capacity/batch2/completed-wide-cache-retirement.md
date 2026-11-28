@@ -1,0 +1,13 @@
+# Completed full-coordinate cache retirement
+
+Completed after all fifteen full-population consumer receipts passed. The immutable ledger records **1.24649 GiB of allocated blocks reclaimed**, compared with the 1.24050-GiB apparent-length estimate. Both wide-3D full-corpus coordinate arrays are now unavailable; retained scientific outcomes and regeneration evidence passed review. This is an operational storage action, not a scientific result.
+
+The two completed wide-3D corpus coordinate arrays are reproducible from retained models, source identities and fixed inference implementations. The proposed four-million window study does not consume either array. The retirement job verifies every full-population profile, per-query array, factorial, density response, source-stream identity and four-million overlap, plus retained weights, query coordinates and smaller coordinate caches. It checks for open file consumers before writing an immutable intent and deleting the arrays.
+
+Expected reclamation is **1.2405 GiB**. This is **not lossless archival**: the original full coordinate bytes become unavailable until a separately registered replay reproduces their original hashes. All existing compute remains charged, and any replay is additional spending. The ledger records the original hashes and conservative replay bounds of 3,000 seconds for OpenAlex and 21,600 seconds for MONET, each with eight CPU threads. No replay is authorized by this action.
+
+The new operation reserves 0.1667 CPU-core hours, zero GPU hours and 0.004 GiB. Its one 180-second attempt depends on all eight original OpenAlex consumer stages and all seven MONET successor stages completing successfully. A missing consumer or inconsistent evidence stops deletion. An interrupted partial transaction requires review under a new execution identity.
+
+[Registration](/data/latent-basemap/sandbox/universality-capacity-batch2-20261029/registrations/operations-completed-wide-density-cache-retirement-v1.json), SHA256 `9207b7ffa77c93a3c5eb49d9e06a99d17e6b8cef424f21e749f07bdfd90dffc1`. [Verified completion ledger](/data/latent-basemap/sandbox/universality-capacity-batch2-20261029/retentions/completed-wide-density-v1/complete.json). The ledger's existence and verified contents, not this proposal, establish reclamation.
+
+The earlier H6 four-million reference-coordinate caches were also explicitly retired. Their exact query/ID members, fits, source truths and profiles survive in the completed-state ledger. H14 therefore charges new source reads, anchor searches and coordinate generation. It does not claim to read or reconstruct the deleted full-cache bytes; all retained old one-million coordinates and query outputs must reproduce exactly.

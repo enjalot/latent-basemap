@@ -1,0 +1,9 @@
+# Round 3 bounded scalar execution
+
+October 30, 2026. The final [script](round3_checks.py) and [receipt](round3-checks.json) are the only computation artifacts of this round. The script uses Python stdlib, one process, nice 19, a 256 MiB address-space limit, empty CUDA visibility and OMP/OpenBLAS/MKL/NumExpr thread limits of one. No tensor framework, model, corpus, source graph, checkpoint, package installation or accelerator was accessed.
+
+The final run completed in about 0.0544 seconds and reported current-process `/proc/self/status` VmHWM 17,124 kB. The raw `getrusage` high-water counter is also preserved: 541,220 KiB, as in prior tool-launched runs. It differs from the current process image's VmHWM; it is not presented as current Python allocation. Both are disclosed rather than replacing the anomalous counter. The script's explicit address-space limit and the current-image measurements remain in the receipt.
+
+There were three short draft-stage executions, totaling under .18 seconds of script-measured work. The first checked the oracle identity/equality cases, exact moments/merges, opposite-best-view fixture, quantization bounds and state arithmetic. The second added the raw residual-gradient formula: 45 central-difference cases passed, maximum absolute error about 1.01e−11. The third strengthened the missing-information fixture so every tested displayed population is collision-free and its nearest-distance ranks are strict; it passed unchanged summary equality and opposite optimal choices. None fitted anything. The final receipt also records 2,187 oracle cases, 1,681 quantization cases and all 24 merge permutations of a four-record fixture.
+
+The checks establish finite arithmetic claims only. They do not qualify the future tensor implementation, inference latency, upstream data roles, statistical power, actual reference-population behavior or source-neighbor quality. Prior frozen round-one/two artifacts were not edited.

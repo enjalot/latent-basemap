@@ -1,0 +1,30 @@
+# F4 scientific registration review
+
+**Passed for prospective scientific execution.** No material scientific objection remains. This review binds [F4-v1](../registrations/F4-v1.json), its [clarification](../registrations/F4-clarification-v1.json) and the new [input manifest](../registrations/F4-input-bindings-v1.json). Full fits are not admitted by this record: the eight native prefixes, completed F3 matrix and measured whole-path forecast still determine affordability.
+
+F4 asks a useful practical question: can one owner-independent residual function preserve the local bank's detail while avoiding owner-dependent placement? The original frozen trunk, source support, owner event streams and 16,384-update horizon remain. All eight fits and 32 new scoring cases are retained. This is a comparison of complete sharing recipes; a pure capacity or optimizer effect is not identified.
+
+The parameter algebra is correct for the 1792→width→width→dimension MLP:
+
+| Output | One width-128 head | Sixteen-head bank | Width-1281 shared head |
+|---|---:|---:|---:|
+| 2D | 246,274 | 3,940,384 | 3,941,639 |
+| 3D | 246,403 | 3,942,448 | 3,942,921 |
+
+The wide head matches resident decoder parameters within approximately 0.032% and 0.012%. It uses roughly sixteen times one local head's active decoder parameters. Neither width matches every cost, and frozen-trunk computation is separate.
+
+The inspected point function adds one constant-scale shared residual to the frozen overview, with a zero third overview coordinate. It takes no owner or reference-population argument. The inherited owner radii appear only in training distance normalization. The geometric-mean residual scale, shared AdamW state, shared clipping, simultaneous owner batches and common-coordinate subtraction are explicit treatment differences. Equal owner loss weights do not imply equal gradient influence. No additional optimizer-control matrix is needed for this practical question, provided those limitations remain in the interpretation.
+
+The inherited event law matches the original L1 source: each step uses one 256-positive-edge pack from each of sixteen owner streams, with five uniform in-owner negatives per positive and the same seeds, order and stable-ID rejection. One full fit therefore uses 262,144 owner packs, 67,108,864 positive pairs, 335,544,320 negative pairs and 469,762,048 packed seven-slot input-row occurrences. These are event counts, not distinct records or families. The original four L1 baselines each completed 16,384 updates in all sixteen windows; their metadata and exact accepted-event identities are retained.
+
+The primary incumbent is **raw common-frame L1 under the same owner restriction**. Aligned L1 remains secondary; native-local arithmetic is not silently substituted. Global versus restricted comparisons use the same coordinates and separate owned from cross-owner recovery, because removing the restriction changes both reachable truth and competitors. Both sources, dimensions, reference populations, widths and candidate views remain. Exact truth/tie arithmetic, exposed query panels, inverse infinities, diagnostic cosine-distance excess and paired family uncertainty remain inherited. The clarification correctly supersedes stale copied L2−L1 wording; those prior treatments are not F4 arms. No new promotion gate is introduced.
+
+The pre-execution input manifest fixes thirty inherited metadata identities per source. Its assets/features, original roles and graph, L1 prefixes/full fits, projections, same-coordinate baselines, truth and path inputs make the comparison reproducible. The registration and clarification mirrors match. Only small metadata/source files were inspected; no model, protected array or candidate outcome was loaded.
+
+The initial worker implements the registered scientific recipe. Its native prefix benchmark is training-only timing. The final serving benchmark now includes deviations from actual saved raw-L1 and flat calibration coordinates as well as its own padded pass. This resolves the earlier missing comparison definition prospectively; parity is not presumed. Its 4096-row case pads 64 real inputs and must not be described as general bulk throughput. The timings cover a loaded warm canonical-input boundary, not process startup or an optimized deployment. Finite FP16/batch arithmetic also prevents a structural owner-independent function from becoming a blanket mathematical continuity claim.
+
+The study is worth testing if the full cost fits. Narrow-head success would show useful sharing at much lower resident decoder storage; wide-only success would establish a capacity-allocation option at higher active cost. If both lose, optimizer coupling, scale gains, initialization, arithmetic and representation remain alternatives. The result would not reject global maps or establish a multiscale-sharing mechanism. Owner-local training relations also remain a limit on interpreting global recovery.
+
+The eight 128-update prefixes have a combined 1,800 GPU-stage-second ceiling and preserve their work for continuation. Full admission requires the completed F3 matrix and a measured forecast for all training, checkpoint/export, projection, 32 scoring cases, attribution, uncertainty, geometry/paths, serving and reporting. Keep the registered 1.35 margin, matched full-population scoring anchors and 1,800 CPU-second closeout reserve. The F4 ceilings of 14,400 GPU-stage and 43,200 CPU seconds remain inside the unchanged 39,600/216,000 global ceilings and the 14:21:06 UTC numerical stop. They are not separate entitlements or proof of affordability. An unaffordable full roster remains cost-limited and unresolved; it is not shortened or treated as a scientific rejection.
+
+The JSON contains exact bindings and the source snapshots inspected. Read, verification and publication CPU is charged once in `/data2/latent-basemap-research/seams-20261105/accounting/F4-registration-review-v1.json`; previous reviews are excluded. Model/tool orchestration, pre-timer startup and the final accounting-publication tail are unmetered, not zero. No numerical work was performed.

@@ -1,0 +1,5 @@
+# Card029 reference-only numerical repair before fresh outcomes
+
+2026-09-12 12:48UTC. The original4096-row GPU forward fails the unchanged2e-4 absolute CPU/GPU canary (T0 max3.1376e-4). Identical-input checks show normalization is not the cause; GPU batch256 reduces max error to1.4591e-4 against CPUFP32 and1.1792e-4 against CPUFP64. All diagnostic arrays are preserved and involve only the original reference rows.
+
+Use HEAD_BATCH=256 consistently for both heads in the canary, all FP32/FP16 production coordinates and the host-normalization/forward/copy benchmark. Raw normalization/truth IO chunks stay8192 and encoder truth is unchanged. This favors meeting the original numerical check; throughput must be reported for the smaller actual forward batches. The original2e-4 canary is NOT relaxed. No model, query, reference, movement radius/fraction, precision ranking or scientific quality gate changes. Fresh queries/truth/quality have not yet been produced by Card029. Mandatory actual canary remains before them; another failure stops. Original failed source/release/receipt/logs and3.367s are preserved, diagnosis3.899s charged,1200s cumulative cap unchanged.

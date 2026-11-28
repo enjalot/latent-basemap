@@ -1,0 +1,13 @@
+# Architecture brief — November 2, 11:42 EST
+
+All admitted numerical specifications are terminal, and the controller and periodic brief timer have stopped. The quiescent snapshot finds no pending jobs, running workers, duplicate task receipt IDs or receipt-binding discrepancies. The campaign goal remains active for final independent review and publication.
+
+**Changed conclusion:** M3's original six fits and all source-truth, profiles, uncertainty, diagnostic and application consumers are complete. MONET O6 beats MLP at B15 by0.965percentage points [0.602,1.330], pointwise95%; the attention difference0.195[-0.166,0.557] remains uncertain. Neither source meets the registered both-controls trigger. Central inverse-budget gains coexist with uncertain tail contrasts; no whole family is rejected. The initial attention overflow diagnostic supports a sampled backward-scaling contribution, with unchanged forward observations and zero updates. [M3 full report](../experiments/B-M3-complete-findings-20261102.md).
+
+**Useful engineering result:** P3 adopted the other agent's cache/algebraic/full-batch speedup. Qualified production was about50× faster;87× belongs to the FP32 sandbox. All four163,840-update fits completed in4.452188fit-only GPU-stage hours. Static decoding won the tested quality comparison on both sources.
+
+**Failures and spending:** two timed-out M3 uncertainty attempts retain2,597.272661CPU seconds; four complete marginals per source were reused and all contrasts finished. The two index metadata failures retain8.744708CPU seconds; repaired full consumers passed. Their repeatable failed-index scratch was retired with hashes and receipts. Final snapshot B spending is18.871107GPU-stage /44.953931recordedCPU-core hours, with final administrative deltas separate. A remains independently fixed at8.497572/13.590042hours. External P3/M3holds total3,300GPU andCPU seconds, unmeasured and not proven bounds. No architecture costs consume controls hours.
+
+**Next work:** complete the narrow M3 report-inclusive review, the final campaign requirement/resource/artifact audit, then the final charge-once administrative reconciliation. No new numerical experiment is admitted. The [final synthesis](../final-synthesis-20261102.md) recommends fixed-feature/window local display comparisons, a shared-representation M3 mechanism contrast, and a bounded changed-implementation P2 cost investigation for future scheduling. P2 quality, R4 equal-time, historical peak-memory gaps and inherited costs remain explicitly unresolved.
+
+[Stable entry](../README.md) · [Resources](../closeout-final-20261102.md) · [Artifacts](../artifact-guide-final-20261102.md).

@@ -1,0 +1,15 @@
+# S7D outcomes: finite training response and fresh-pack transfer
+
+**Saved-result audit complete; authored interpretation awaits separate manager adoption.** No unresolved material source, arithmetic or scientific-scope objection was found. The full [learning record](../experiments/S7D-learning.md) contains the twelve-cell tables and interpretation; the adjacent JSON retains all original component distributions and exact bindings.
+
+The complete registered roster contains 768 pack/state cells and 2,304 restored native policies. The saved before/after, preclip, gradient-dot and update-norm witnesses exactly reconcile to S7B. All native-restoration flags are present. The reviewer checked raw scalar records, 720 univariate summary blocks, paired contrasts and receipt/spec/source joins without rerunning models or reading checkpoint/pack arrays.
+
+The important result is a **relative BASE cost already present on training packs**: CROSS reduces training BASE in all 768 steps, but reduces it less than OWN in 750/768 matched draws. The mean training and fresh relative costs are positive in all twelve cells. CROSS fresh BASE rises in 536/768 steps, compared with 297 OWN and 129 BASE-only steps. These fixed-state counts are descriptive, not independent-model replication or held-out generalization estimates.
+
+Two MONET cells reverse the mean first-order CROSS−OWN ranking after the finite step. Their pack prevalence differs: 2D/CROSS has only 2/64 per-pack reversals and a positive first-order median; 3D/PARENT has 42/64. Neither is an absolute BASE descent-to-ascent reversal. The finite remainder includes native arithmetic and nonlinearity, not an isolated Hessian or optimizer-history effect.
+
+CROSS improves CROSS_ADDED relative to OWN in every training and fresh comparison, but absolute component improvements are not universal. The full BASE/OWN_ADDED/CROSS_ADDED distributions, empirical p05/median/p95 and sign/tie counts remain available. Paired-difference quantiles are computed from paired draws, not differences of marginal quantiles.
+
+No long-run retrieval mediation, convergence, capacity limit, promotion or learning-rate/scale choice follows. Clipping is not necessary for the observed local cost, because it also occurs in four wholly unclipped cells; changing clipping was not tested. The already running learned-scale study supplies a separate application/representation comparison and retains its own scientific scope.
+
+The four producer receipts total **116.696554 CPU seconds and 114.04484914592467 GPU-stage seconds**; these are not charged again here. The reviewer self-charges only new inspection/publication CPU in [the accounting receipt](/data2/latent-basemap-research/seams-20261105/accounting/S7D-outcomes-analysis-v1.json). The successful raw audit's tool output was truncated during one JSON parse; that process CPU is included and the missing cell was recovered from saved records. A later tool quoting error launched no process or writes. Model/tool overhead and final accounting-write tail remain unmetered.

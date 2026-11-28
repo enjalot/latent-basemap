@@ -1,0 +1,15 @@
+# P2 R4 closure — explicit folded initialization
+
+**R4-1 is closed in design. No required documentation repair remains. R4 remains archived and unadmitted.** Runtime qualification and empirical evidence are still open; this closure adds no fit, numerical run or allocation.
+
+I inspected the actual diff, response and manifest for [round4-revised.md](../../tracks/p2-anchor-attention/round4-revised.md), SHA256 `9794d2b4939ad951c122480d971e45848516a1598efe0f197843d5624c6a6555`. The [response](../../tracks/p2-anchor-attention/round4-response.md) has SHA256 `8fee5b4c99e422bd20ecf72d530f3a4794968ccddd10eea490cebaebe6243817`; the revision manifest has SHA256 `0d3d5f43e1161f742c930af7d3f5c2e7ef111d25019962abdbda5ab5acbffc97`. The [independent review](round4-review.md) and all originals remain preserved. The [closure manifest](round4-closure-manifest.json) records verified hashes.
+
+R4-1 was a low-severity omission in G's initialization. Revised section3 now sets `beta_virtual:[16,72]` to exact zero, distinguishes it from A's chart offsets, and writes `zeta_j^(0)=sum_i E_i B_i + e_j sum_i B_i + beta_virtual_j` explicitly. It retains the existing initial a/b/e and one virtual Xavier1280→72 matrix. Folding is in binary64 followed by one binary32 export of the direct coefficients.
+
+The revision also makes the state boundary explicit: serialize/hash the direct initialization, discard all virtual matrices, beta and fold buffers, and train only B,D,zeta,V,eta,W_y,delta. Copied a/b/e are initializer inputs rather than extra G parameters. Its clarification that the original math's “freeze” concerns initial-state evidence, not permanently frozen B/D/zeta, agrees with the proposed training algorithm. The response correctly distinguishes a generic random bias used to demonstrate an algebra identity from the newly bound production initializer.
+
+This closes the actual objection: equal initial outputs with zero outer gate matrices did not determine the controller activation or its first outer-matrix gradient. The explicit zero bias now supplies that missing choice. No further algebra check or fit is needed for this documentary repair.
+
+The diff preserves the two-arm roster,117,203/117,123 trainable counts, full-bank folding/converse,32-direction memory-branch limitation, raw-value bypass, source-memory exposure, exact emitted-frame/scorer contract and fixed timing workload. The three-hour alternative remains inside the existing48-hour portfolio with no automatic continuation. No fresh parent is funded. R2 remains first for attention before compression; R3 remains first for retained-overview local-window utility; R4 remains an explicitly archived source-prior alternative.
+
+Remaining execution gates are the concrete initialization/sampler/optimizer/replay implementation; exact parent/source/role/producer joins; qualified emitted frame, ties and scoring; singleton/batch/order/reload consistency on the timed path; and the complete finite cost/resource pilot. Useful trained geometry, sufficient exposure and robustness remain empirical questions. Passing this design review establishes none of those outcomes and does not authorize GPU work.

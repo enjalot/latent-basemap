@@ -1,0 +1,9 @@
+# Card023: weaken the2M3D local-scale intervention
+
+Issued08:38UTC under the owner24h authority. Card018 completed both400K arms: radius-correlation gain+.10657 but continuity loss.005588 exceeds.005 and sparse guards fail. This is not promotion. One new weaker treatment is warranted because the primary gain has margin above.05 and the continuity miss is small; this is a dose-of-intervention hypothesis, not a guarantee from the earlier2D half-strength failure.
+
+Reuse Card018's valid ordinary3D baseline, exact2M draw/fixed15 graph, same fresh Card0153D initialization,400000 successful updates, constantLR.001, batch16384/positive.1, ranknegative500000, device_fp16 and all remaining recipe settings. New treatment uses sqrt(Card018 actual-radius vector), giving denominator sqrt(r_i*r_j). No warm-start from the full-strength endpoint, no changed seed, no new data. Only one production arm; full-strength018 is a secondary comparator. Fresh reserve remains unopened unless this candidate passes independent development review.
+
+Gate unchanged from018: radius-correlation gain>=.05 versus ordinary and paired95%CI>0; continuity loss<=.005; equal9 B250/B2000 loss<=.005; eachsource<=.01; sparse8–10 aggregate<=.005 and eachsparsedecile<=.01. ExactFP64 low-dimensional scoring with explicit ties, original frozen instrument. Report directhalf-vs-full contrasts; no threshold relaxation or endpoint selection.
+
+GPUcap9000seconds including canary/preflight/allattempts; perarm8500 cumulative; exact400K or incomplete, no automatictruncation. MandatoryCPU sqrt/rowidentity/exactdata canary and actual2M device resume canary. Existing pipeline reused in a NEW frozen worktree; no live018changes. Measured4000step preflight admits ONE fullarm against remainingcap/deadline. Bothleases, globalVRAM<30GiB andRSS<48GiB. Root owns code/admission/launch/scoring;022runnerprep proceeds independently. Hard endSeptember13 01:52:44UTC.

@@ -1,0 +1,25 @@
+# P1 R3: reconstruction feedback has not established better local placement
+
+**Primary-result interim record, 2026-11-02 01:00 EST. Original full descriptive and joint analyses remain in progress; this is not D1 completion.**
+
+The fixed reconstruction-feedback recipe does not deliver its registered approximation-error improvement on this OpenAlex panel. Coverage and displayed B15 effects remain uncertain. These are distinct results: the approximation interval excludes the planned benefit, while the other intervals leave both signs possible. The [independent readiness review](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reviews/p1-r3-completion-readiness-review-v1.md) checked the complete primary inputs and allows these scoped statements.
+
+What we tested: the registered feedback arm (beta 0.25) and zero-feedback control use the fresh P1 R3 producer, hard-selected hierarchy and the same fixed 3D Hadd consumer. The question is whether fixed-rank source-reconstruction feedback improves local approximation without sacrificing canonical-source neighbor eligibility or payload, and whether this improves the displayed map. Both heads completed 81,920 successful updates. The primary panel is 2,048 exposed development query families against 1M clean references; fitted512 against training1M is separate. All 98 registered profile definitions across the two panels are present.
+
+| Registered primary quantity | Point | Registered adjusted interval | Interpretation |
+| --- | ---: | ---: | --- |
+| Feedback/control final approximation error | 0.999444 | [0.991557, 1.007188] | The planned 10% error reduction is excluded within this scope |
+| Final depth4 coverage difference | +0.96354 percentage points | [−0.29297, +2.24609] points | Coverage improvement is unresolved under the registered decision rule |
+| Final leaf displayed B15 difference | −0.07487 percentage points | [−0.48177, +0.34505] points | Utility gate is unmet; material harm is not established |
+
+What changed: completed fitting and saved-model evaluation now replace the earlier cost and implementation-only evidence. The independent audit verified all 196 profile/summary bindings, 18 defined primary endpoints and 31 completed receipt joins. Original serving includes inclusive process-startup observations and all-prefix parity on 4,097 training plus 128 calibration rows. This supports the tested implementation and input boundary; it does not establish a broader application claim.
+
+What we learned: the feedback term did not produce its intended approximation improvement, and the registered coverage and utility decisions do not pass. Payload guards pass at all four depths. All four adjusted coverage intervals include zero. Several broader-budget noninferiority guards remain unproven; a failed guard does not demonstrate the corresponding harm. Neither arm meets its registered half/full continued-improvement flag, which is a finite-horizon observation rather than proof of convergence. No general rejection of feedback, hierarchy or local layouts follows.
+
+How certain: the 18 primary decisions use the original 32,768 shared query-family draws and registered adjustment. Inference conditions on the trained realization, support and exposed evaluation population. It does not include seed, support or architecture-selection uncertainty. The descriptive 95% intervals being computed for thousands of other cells have a different role and cannot replace the primary decisions. Undefined and infinite values remain explicit, with conditional denominators identified.
+
+What remains unanswered: the full descriptive panels (49 quality profiles and four error profiles each, 112 quality and four error contrasts per panel), both 48-by-8 joint error–retrieval panels, and final settled accounting/synthesis are still required. Those saved-artifact consumers run independently without retraining. Promotion readiness is unassessed; protected confirmation and sealed reserves stay closed.
+
+What would distinguish the remaining explanations: the registered joint panels will show whether approximation error and retrieval vary together across the fixed hierarchy, cohorts and density-conditioned comparisons. A weak association would challenge the surrogate's relevance in this tested setting; a strong association combined with an unchanged error ratio would instead point toward failure to move that surrogate. Either result is descriptive and does not by itself establish a causal mechanism. New fitting or changed feedback definitions would require a distinct prospective experiment.
+
+[Frozen scientific registration](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/registrations/p1-round3-scientific-proposal-v3.json) · [Complete primary evidence and obligations](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reviews/p1-r3-completion-readiness-review-v1.json) · [Question learning record](../questions/B-P1.md) · [Resource accounting](../resources.md).

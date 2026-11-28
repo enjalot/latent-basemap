@@ -1,0 +1,5 @@
+# Card081: degree-based noise does not improve the matched uniform recipe
+
+All three2M/3D arms completed60K successful updates with exact-resume validation. Independent numerical audit1,946checksPASS. Degree minus uniform AUC−.000499,95%CI[−.002500,.001503]; degree minus within-source shuffled−.001669,CI[−.003620,.000290]. All three primary conditionsFAIL; every original/uniform retention guardPASS. This is no demonstrated primary benefit, not a claim of statistical equivalence or universal inferiority. Shuffled was an attribution control and is not selected.
+
+Uniform/degree/shuffled AUC .291203/.290704/.292373; radius correlation .644260/.642159/.644286; B250 .774069/.773984/.774902. Source spectrum, q(i)q(j)/(1−q(i)) conditional law, sampler exposure and RNG/resume were checked. Equal successful doses do not guarantee equal attempted pair exposure after AMP skips. Single-seed exposed250K development.3298.128GPU seconds charged (<6000). No mixture-weight sweep or public replacement; Card082 tests inherited band/tanh components with this uniform head reused as control.

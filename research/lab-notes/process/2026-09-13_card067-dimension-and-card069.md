@@ -1,0 +1,15 @@
+# Output dimension result and a controlled route back to3D
+
+**Machine:** GSV. **Assets:** `gsv:/data/latent-basemap/sandbox/overseer-codex/card067-scoring/`, `gsv:/data/latent-basemap/sandbox/card069-code/`, `gsv:/data/latent-basemap/sandbox/card069-train/`.
+
+Card067 is audited and remains a prospective FAIL:8D improves local preservation, but R_NX AUC +0.01885 [0.01513,0.02257] misses +0.03 and global CPD falls0.03627 beyond its0.01 guard. B250 rises72.43%→74.40%, with gains concentrated in sparse deciles; the training-only PCA3 view falls to72.05%. This motivates a trainable compression follow-up, not an8D public replacement. One seed and exposed250K-reference development instrument. See [full result](2026-09-13_card067-dimension-and-card069/card067-result.md).
+
+Card068's engineering test finds approximately equal warm resident-bank projection throughput (1.525M/1.520M rows/s,8D/3D time1.00335); output storage12/32bytes per row. Timings includeCPU output copying but exclude full-corpus storage streaming. GPU charge9.80s. Arithmetic audited; no significance claim for the tiny timing difference.
+
+The06:04 monitor alert reflected a real necessary pause: two inherited3D-only CPU helper guards prevented8D scoring. Both original attempts were preserved. New isolated helpers passed13 projection and9 exact-recall tests, then1,456 independent score checks. Training remained intact and no gates changed.
+
+Card069 freezes two60K continuations: ordinary3D endpoint versus8D hidden state with its training-PCA3 linear map folded into the output layer. Both get constantLR1e-4, fresh AdamW, same300Kgraph/full radii and dose. It tests complete warm-start recipes, not isolated hidden features; PCA scale is retained. Primary compressed-minus-continued R_NX AUC >=.01 with positive paired95%CI and retention guards against both continued and original3D. Original067's gate is unchanged. One-hour cap including device canaries, full-graph preflight and two arms; per-arm1500s, both leases,MemoryMax16G,globalVRAM<30GiB. New runtime branch `card069-compressed-continuation` committed/pushed `ddfb13e`; core unchanged. CPU scorer/audit and completion notification durably queued.
+
+CPU preparation first stopped before outputs because the worktree did not contain its untracked predecessor manifest. Reconstructed the manifest from unchanged inherited files plus new scripts; attempt2 passed. This charged noGPU time. Initial folding passed independent actual-forward checks; five gate controls passed before GPU release. GPU chain launched06:25–06:26UTC, subject to its device and measured-throughput admission. Root owns the next allocation after results. Existing owner deadline23:50:55UTC.
+
+Admission update06:29UTC: all13 device resume/identity checks and seven device initialization checks passed. Actual full-graph500/3500-step fits predict complete arms1156/1157s including serialization reserves, total2433s plus already charged prep below3600s; peak measured globalVRAM11.97GiB. Both full doses admitted. `continued` is training first, then `compressed`; no core/scorer changes during execution.

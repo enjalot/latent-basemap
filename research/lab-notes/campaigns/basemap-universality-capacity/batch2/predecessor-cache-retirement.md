@@ -1,0 +1,11 @@
+# Completed predecessor coordinate-cache retirement
+
+The owner authorized cleanup of repeatable assets no longer directly needed. Only closed full-corpus neural 2D coordinate caches were retired here. Source embeddings, source graphs, fitted models, query coordinates, target identities, original manifests and per-query evaluation outcomes remain.
+
+The MONET width-2048 / four-million-training cache contained 92,722,800 CPU-projected rows. Its exact first one million clean coordinates were copied and every coordinate verified before retirement. A separate existing four-million-point GPU projection of the same model is also retained; it is **not asserted byte-identical to the CPU projection**. Net allocated space reclaimed: 0.684 GiB. [Completed ledger](/data/latent-basemap/sandbox/universality-capacity-batch2-20261029/retentions/completed-predecessor2d-v2/complete.json).
+
+The original MONET retirement version would have retained four million CPU coordinates but never executed: its scratch bound conflicted with the physical 60 GiB floor. That unstarted entry and registration remain in history. The successor prospectively reduced the exact CPU prefix to one million; the floor was unchanged.
+
+Four OpenAlex full-serving caches—training support one/four million crossed with widths 1,024/2,048—each contained 18,275,644 rows. All four exact one-million clean CPU prefixes were copied and verified before any deletion. Predecessor closure, current consumer completion, models/profiles/roles and absence of open consumers were checked. Net allocated space reclaimed: 0.515 GiB. [Completed ledger](/data/latent-basemap/sandbox/universality-capacity-batch2-20261029/retentions/completed-predecessor-openalex-v1/complete.json).
+
+These are **not lossless full-coordinate archives**. Coordinates beyond the retained exact prefixes require a newly admitted replay under the original arithmetic and source/model identities, with original hashes checked before claiming restoration. Each ledger gives prospective regeneration costs; no replay has been authorized or charged as already done. Original computation remains inherited spending, and cleanup work is charged to this batch. Native window-chart projections used by H18–H20 were not retired.

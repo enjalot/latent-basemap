@@ -7,20 +7,20 @@ evaluation workflow.
 
 Do not use these files to infer the published method or reproduce the current
 50M/100M runs. Many GPU launchers are explicitly retired by
-[`basemap/round0005_retirement.py`](../../basemap/round0005_retirement.py) and
+[`basemap/legacy/rounds/round0005_retirement.py`](../../basemap/legacy/rounds/round0005_retirement.py) and
 fail before they can launch work. The remaining files target old Modal volumes,
 demo datasets, or pre-round experiment layouts and are retained only for
 provenance.
 
 Current reader paths are:
 
-- [`README.md`](../../README.md) for the repository map and current result.
-- [`REVIEWER_GUIDE.md`](../../REVIEWER_GUIDE.md) for the short scientific route.
-- [`paper/paper.md`](../../paper/paper.md) for the method and evaluation.
-- [`basemap/round*`](../../basemap/) and [`experiments/round*`](../../experiments/)
+- [`README.md`](../../README.md) for the canonical chained 3D recipe and repository map.
+- [`research/README.md`](../../research/README.md) for historical campaigns and open-sourced lab notes.
+- [`research/paper-2026-08/REVIEWER_GUIDE.md`](../../research/paper-2026-08/REVIEWER_GUIDE.md) and
+  [`research/paper-2026-08/paper.md`](../../research/paper-2026-08/paper.md) for the earlier 2D 100M study.
+- [`basemap/legacy/rounds/`](../../basemap/legacy/rounds/) and
+  [`research/campaigns/2026-07_09_parametric/`](../../research/campaigns/2026-07_09_parametric/)
   for the preregistered execution code.
-- [`experiments/sandbox/`](../../experiments/sandbox/) for treatment-selection
-  experiments.
 
 ## Contents
 

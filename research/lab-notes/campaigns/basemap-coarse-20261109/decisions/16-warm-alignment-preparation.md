@@ -1,0 +1,5 @@
+# Next preparation reason — November 09, 2026, 12:02 AM EST
+
+The existing14.19MB global export remains stronger by common utility than the newly fitted34MB residual, even after longer MSE. A3 now tests whether ranking-bank coverage changes the neighborhood objective's recall loss. While that GPU comparison runs, a small CPU-only preparation can remove an unmeasured coordinate-gauge nuisance from a possible later warm-refinement test. It aligns only the same2M A predictions to the fixed M1 labels, without changing any request function or reading an evaluation array.
+
+This decision admits only the exact W0 producer/audit after independent registration review, root adoption and a local commit. Its1200CPU-second maximum is below the remaining40hour ceiling and consumes noGPUbudget. It does not preselect a warm loss, learning rate or horizon, and admits no fit. The next fitting decision must use completed A3 evidence and a measured cost probe, with initialization/exposure held and reported. No warm result or coordinate-gauge explanation is assumed.

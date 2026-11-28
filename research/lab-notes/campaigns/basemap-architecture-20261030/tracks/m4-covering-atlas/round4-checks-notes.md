@@ -1,0 +1,7 @@
+# Round 4 scalar receipt scope
+
+The script uses only Python standard-library arithmetic, one nice-19 process, CUDA hidden, all numerical-library thread variables set to one, and a 256-MiB address-space limit. It reads no corpus or model and constructs no source graph. Two short executions were used: the first checked the 480-pair two-direction calibration allocation; the second also checked the separate fixed-policy E threshold added during internal review. The first recorded .0133 seconds and 13,256 KiB current-process VmHWM. The final receipt is authoritative for the final script.
+
+Exact integer/Fraction fixtures verify binomial normalization and a finite set of false-declaration probabilities, the n=93/94 zero-error boundary, the E n=76/77 boundary, identical means with different heterogeneity, mean-residual correction becoming a table, actual fallback utility and state/payload arithmetic. A finite grid check is not a proof over all Bernoulli laws; the monotonicity/union-bound derivation supplies that argument under its assumptions.
+
+The receipt preserves both `/proc/self/status` VmHWM and `getrusage`'s raw maximum RSS. As in earlier tiny fixtures, the latter reports an inherited execution-environment high-water counter inconsistent with this process's current address-space limit and VmHWM. It is not silently replaced. No inference about neural throughput, production liveness, calibration provenance or corpus utility follows from this scalar execution.

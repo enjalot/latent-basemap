@@ -1,0 +1,65 @@
+---
+title: "What should a good map preserve?"
+description: "Finding neighbors, interpreting space, and keeping a familiar layout require different measurements."
+series: "Research explorations"
+order: 1
+tags: [research, explorations]
+---
+
+For a reader inspecting images, a useful first question is whether nearby map points resemble the point they selected. For a reader comparing regions, the question is whether the arrangement preserves broader relationships. For a returning reader, familiar positions may matter as well.
+
+Our current measurements cover parts of these tasks. They do not yet amount to a user study, and the thresholds we use to advance experiments are operational choices rather than universal definitions of quality.
+
+## Finding encoder neighbors
+
+For each query, choose its 15 nearest reference points in the original encoder space. B250 is the fraction of those 15 recovered among the closest 250 map points. B2000 allows a larger inspection budget. The encoder supplies a reproducible similarity target; it does not supply human relevance labels.
+
+Earlier notes used **FFR** for a related fixed-fraction neighbor-recall convention. We should treat that abbreviation as project terminology, not present it as an established universal metric. A fixed fraction and a fixed candidate count also ask different questions: 0.1% means 250 candidates in a 250K reference but about 103,816 candidates in our full image corpus.
+
+:::figure{id=exploration-reference-curves}
+### Holding the projector fixed while the reference grows
+Switch between a fixed inspection budget and a fixed fraction. Each tier uses the same 900 source-balanced queries, excludes them from the reference, and computes its own encoder neighbors. Hover a plotted point for its value.
+:::
+
+At full-corpus B250, the existing 12M PCA 3D head recovers 10.44%, compared with 5.54% for its 2D counterpart. Their training histories also differ, so this comparison does not isolate dimensionality. The new 2M and 4M full-encoder heads are now included; their half-strength versus ordinary B250 differences are not established on this panel.
+
+## Distinguishing preservation from interpretation
+
+[Rank-based evaluation](https://perso.uclouvain.be/michel.verleysen/papers/neurocomputing09jl.pdf) distinguishes neighbors introduced by a projection from original neighbors that it separates. We need both directions. A high score averaged over the corpus can also conceal a concentrated failure, such as a collapsed semantic region.
+
+Local-size correlation asks whether relatively sparse and dense encoder neighborhoods remain relatively sparse and dense on the map. It does not validate the distances between distant clusters. A visually thin cloud is not automatically a bad neighborhood; its encoder neighbors may still be recovered accurately.
+
+Global distance correlation and reconstruction scores add other views. We already found that a global reconstruction score near one can coexist with only about 1.5% of encoder variance reconstructed from a map. Even the best rank-three linear reconstruction on that panel captures only 3.71%, so the normalized score has a compressed range.
+
+## What a passing experiment currently means
+
+A pass means that a particular intervention met its recorded improvement threshold and its retention guards on a particular evaluation. It does not automatically mean that the model is ready for public use. The 4M scale experiment passed development screening but failed a fresh-query sparse-neighborhood guard.
+
+The current thresholds are recorded engineering preferences: for example, allowing a 0.5-point aggregate recall loss or requiring a particular radius-correlation gain. The literature does not make those values universal. A point estimate inside a retention margin is also not the same as a confidence interval demonstrating non-inferiority.
+
+We now distinguish three decisions. **Target improvement** asks whether the intervention helped the property it was designed to help. **Retention screening** asks whether its other costs stayed within the recorded limits. **Demo readiness** additionally requires a fresh evaluation, a usable inference path, and qualitative inspection. An experiment can teach us something useful while failing its screen.
+
+## Looking across neighborhood sizes
+
+The new rescore evaluates 13 existing heads on one previously inspected, source-balanced panel of 1,800 points. Each query is compared with the other 1,799. It adds paired Trustworthiness and Continuity curves and a chance-adjusted neighborhood-overlap curve, R_NX. Unlike B250, which searches for 15 encoder neighbors among 250 map points, this curve compares K encoder neighbors with K map neighbors. Trustworthiness is a normalized rank penalty, not the percentage of displayed images that a person would judge relevant. The aggregate weights each neighborhood size by 1/K; it is not a percentage of information preserved. The [reference implementation](https://raw.githubusercontent.com/cran/dimRed/master/R/quality.R) makes that weighting explicit.
+
+:::figure{id=exploration-metric-curves}
+### The answer depends on what we ask the map to preserve
+Compare neighborhood sizes and include the controls. The curves use a small common panel, whereas the earlier inspection-budget figure uses separately defined references up to the full corpus.
+:::
+
+The 2M half-strength map improves the overlap aggregate by 0.0041 and the 4M half-strength endpoint by 0.0054 relative to their matched ordinary maps. Their descriptive paired intervals exclude zero on this panel. The benefit is not uniform across scales: the 4M map also has a small continuity loss at K=500. These are new diagnostics on development data, not fresh confirmation, and the 4M sparse-region failure remains a failure.
+
+A more striking result comes from the controls. A random 3D map has almost zero chance-adjusted neighbor preservation, yet its fitted distance stress is **0.390**, lower than the trained maps' roughly **0.40–0.46**. Even [correcting stress for coordinate scale](https://arxiv.org/html/2408.07724v1) does not make it a sufficient measure of a useful map. We will not promote a head on stress alone.
+
+## Exact piles and misleading averages
+
+When many points have identical coordinates, a nearest-neighbor routine still has to choose an order. A stable sort can make that order depend on row identity. Our new scorer averages over compatible exact-tie rankings instead. We verified it against exhaustive small examples, independent formulas, and random and constant controls. The trained heads happen to have no exact distance ties on this 1,800-point panel; the [full-corpus collapse census](/explorations-collapsed-points) shows why a small average-quality panel cannot replace targeted failure analysis.
+
+High scores also do not certify that visible clusters mean what readers think they mean. [Machado and colleagues](https://diglib.eg.org/items/ade3539c-d3a4-4cf9-857a-d64c26cf6ac6) construct misleading projections with competitive scores. We will keep fixed-identity neighborhood views and thumbnail inspection alongside the numerical comparisons. Source and language labels remain reporting strata, not assumed semantic clusters: [classes need not be clusters](https://arxiv.org/abs/2308.00278).
+
+## What we measure next
+
+A sampled cluster-reliability analysis can test whether apparent groups merge unrelated encoder neighborhoods or split related ones. [Steadiness and Cohesiveness](https://arxiv.org/abs/2107.07859) address that question more directly than point-neighbor averages. Their assumptions and cost need validation on our sampled image neighborhoods before their scores become decision criteria.
+
+For stable updates, we will continue to report movement and neighbor quality together, distinguishing anchored, held-out, and wholly unseen points. A motion bound protects coordinates; it does not guarantee useful neighborhoods. Reused development queries and single training seeds remain explicit limitations rather than hidden inside a pass label.

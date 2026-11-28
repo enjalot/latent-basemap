@@ -1,0 +1,7 @@
+# CPU band tangent-transport diagnostic
+
+Frozen before calculations, September12 ~05:00UTC. Reuse the96 fixed gym core/flank IDs and their original full-D encoder nearest60 neighbors from the fixed200K reference; no reselection, no new training or reserve access. First test the exact12M PCA7682D head. CPU2threads/4GiB/20min limit.
+
+For k15/30/60, compare: encoder-neighborhood covariance/effective rank; normalizedPCA input covariance; actual projected covariance; covariance predicted by the query Jacobian J C J^T; isotropic tangent-input Jacobian ratio. Record all eigenvalues, trace, largest-eigenvalue fraction and finite-neighborhood linearization error. Compute actual versus first-order displacements along normalized interpolation toward those same neighbors at fractions.01/.05/.25/1. The small-fraction check distinguishes a derivative implementation error from genuine finite-scale nonlinearity.
+
+This is a selected-case descriptive diagnostic, not a causal decomposition or a corpus-prevalence estimate. Existing map-nearest-neighbor line shapes and encoder-nearest-neighbor transported shapes describe different populations and must be labeled separately. Sampling coverage is limited to the fixed200K reference; results do not claim full-corpus tangent geometry. No changed training gates. Persist IDs, exact inputs, neighbors, outputs, Jacobians and per-query metrics; independent CPU audit before interpretation.

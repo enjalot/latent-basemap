@@ -1,0 +1,7 @@
+# Card052 canary retry — 2026-09-12 23:21 UTC
+
+Original attempt stopped before any production arm, charged20.415950485s. The failing assertion compared endpoint loader_rank_of_node/node_at_rank as if they were RNG state. The core explicitly recomputes these rankings from each current model at epoch boundaries, so equal rankings across different trained losses are not a valid required invariant. The log shows zero AMP skips in the tiny fits; it did not record which individual field differed. No quality verdict exists.
+
+The revised canary records every field comparison, requires all RNG/permutation/ranking fields to match at step2 before the first learned-rank refresh, and requires genuine RNG states plus edge permutation to match at the endpoint. Model-dependent endpoint rankings are reported separately. All within-arm mid/epoch full-state resume twins and wrong-admission checks remain required. Only the canary changes, in a new isolated worktree; core, trainer, optimizer, coefficients, data and60K doses stay unchanged. The original052 worktree is preserved because054's off-path control depends on it.
+
+Retry is queued after active055 and before053. Both actualGPU checks and full-dose throughput admission must pass again. Original4500s cap retains the first-attempt20.416s charge; original ownerdeadline2026-09-13T01:52:44Z is unchanged. CPU input checks are rerun; GPU diagnosis remains pending, so the precise cause is not yet claimed proven.

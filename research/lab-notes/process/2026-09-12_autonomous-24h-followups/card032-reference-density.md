@@ -1,0 +1,23 @@
+# Card032 — exact reference-size audit of large-corpus maps
+
+Issued by root under the existing 24-hour autonomous authority, 2026-09-12. GPU-stage cap 3600 seconds, memory below 30 GiB global VRAM and 32 GiB process RSS, hard window end 2026-09-13T01:52:44Z. No training; CPU scoring is separate. Queue after Card030 once mandatory canaries and measured full-work cost admission pass.
+
+## Question and fixed comparisons
+
+Does inspection-budget recall measured against 250K references predict retrieval among the complete 103.8M corpus? Evaluate the existing 6M and 12M PCA768 DINO heads in both 2D and 3D, plus the already fresh-confirmed 12M 2D output repair T+.01*(leaky−T). This compares actual deployed artifacts, not an isolated causal test of training size or dimension. Each head receives its original saved PCA preprocessing; encoder truth uses original full1536 vectors cast FP32 and L2 normalized. The PCA-versus-full encoder distinction is explicit.
+
+Freeze 900 previously uninspected complementary-corpus queries, 100 per nine sources, seed32032. Exclude all recorded recent training/support/inspection sets, the entire200K band survey, Card021 probe and confirmation, Card029 and Card031 fresh panels and the abandoned Card028 reserve. Query identities are frozen before model outputs. The complete reference excludes these900 queries; no self-match. Other support rows remain legitimate reference competitors.
+
+Build an independent uniform random permutation of all103816750 row IDs excluding these queries, seed32033. Its first250K,1M,4M,16M and all103815850 form NESTED references. Persist ordered membership/ranks before encoder truth. Do not reuse the old250K reference as the smallest tier: this is a newly drawn density experiment, not a direct score revision. Per-tier nearest15 encoder truth is recomputed, since the target neighbors themselves change with reference size.
+
+## Execution and measurement
+
+Stream original pool and complement arrays in global-ID order; never load all encoder vectors or construct a full pairwise matrix. Strict FP32 neural inference and encoder dot products, TF32 off; direct FP64 low-dimensional scoring. Save fresh full-corpus coordinates for the five fixed arms, preserving historical projections. The repair has already passed fresh-query and GPU engineering checks; its full projection is a comparison artifact and does not replace the public default.
+
+Mandatory device canaries: saved-PCA CPU/GPU equivalence, finite correctly dimensioned outputs, exact blend arithmetic, row-order check against historical coordinate samples with explicit tolerance, exhaustive streamed top15 versus an independently computed small brute-force fixture, nested truth consistency, and interrupted/resumed chunk-output identity. Model/runtime/source hashes and ordered selection bind resume; mismatches fail closed. Persist processed-row progress only after flushed outputs and a saved top-neighbor state. Resume begins from that exact cursor; attempts and setup count toward the card cap.
+
+Preflight measures multiple production-sized sequential chunks with every model, all900 encoder queries and all reference tiers active, including output flush/checkpoint. Require the conservative measured estimate for full corpus plus preparation and a 20% reserve to fit3600s and remaining window. Otherwise stop admission honestly; do not silently shrink the corpus or query panel. CPU scorer uses one head/reference tier at a time and a new bounded-memory retrieval helper; do not modify the shared frozen scorer used by active cards.
+
+Primary reporting: equal-nine mean inspection recall at B15/50/100/250/500/1000/2000 for every head and reference tier, plus paired head differences at full-corpus B250 with source-stratified95% intervals. Also report B=ceil(.001*N_reference), corresponding to B250 at250K, to distinguish fixed inspection cost from fixed corpus fraction. Natural full-corpus source weights and each source are secondary. Report tie-aware expected/min/max recall, projected radii, required projected ranks of encoder neighbors where available, and encoder-neighbor turnover between tiers. No arbitrary promotion threshold is introduced for this measurement study.
+
+The expected value under random independent retrieval is B/N_reference for a query outside the reference; report it as a reference baseline, not evidence of meaningful semantics. No method claim, significance-based winner selection or full-band-removal claim follows automatically. All comparisons and tie policies are fixed before outcomes. Independent source/row/truth/distance auditing precedes a public comparison page or any training allocation based on the findings.

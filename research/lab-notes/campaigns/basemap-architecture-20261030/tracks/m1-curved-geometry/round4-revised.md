@@ -1,0 +1,15 @@
+# M1 round 4 acceptance and scope addendum
+
+The [independent R4 review](../../reviews/m1-curved-geometry/round4-review.md) found no required design repair. This addendum accepts R4-1–R4-5 without changing the frozen proposal, math, source ledger, fixture or receipt. No architecture, fit, scorer profile, primary endpoint, query selection, precision policy, resource ceiling or earlier utility gate changes.
+
+The interval-box lower and upper bounds are sharp for each target separately. Their extrema need not be simultaneously realizable by one Euclidean embedding; the weighted lower bound does not require that stronger claim. All eligible competitors, complete source and map cutoff ties, and target-self subtraction remain mandatory. Population-fraction budgets use the inherited conversion to integer candidate counts before applying the full-retrieval condition.
+
+R1's factor-separated chart bound and the exact all-prototype Euclidean routing radius retain their stated domains. The routing radius applies equally to unchanged, bounded and free coordinates. Neither gives the missing source-to-code or final 3D lower bound. Vacuous sufficient bounds do not reject a representation with good measured source recovery.
+
+The finite native audit verifies containment of the actual score values used for ranking. It is an a posteriori statement about the complete scored population, not an unseen-input certificate or a faster retrieval procedure. Tightened-minus-worst bound mass is nonnegative by construction and measures certificate informativeness, not a geometry treatment effect. Integer rational comparisons and directed rounding remain necessary for the corresponding rigorous labels. Native tensor/device qualification, trained-weight certification, actual corpus utility and complete measured cost remain open.
+
+The optional implementation aid in R4-4 is accepted as a name for already required future qualification cases: widened `[0,+∞]` intervals, complete source-boundary ties and target-self subtraction in streamed counts. It authorizes no additional current experiment or fit. The reviewer's independent 96,000-case exact-rational enumeration validates the finite formula on its stated synthetic domain; it does not qualify our native implementation or population margins.
+
+The coordinator retains **R1 in breadth for its distinct nonflat question**. My R3 preference on forecast cost and interpretability remains an alternative, not an override of that selection. The R4 analysis is useful only if the complete R3 comparison is independently selected and qualified; fitting R3 merely to obtain a certificate is not recommended. The .15-hour analysis request, 1.95-hour standalone package and 1.50-hour exact-E32-reuse alternative remain unallocated forecasts inside the existing 48-hour ceiling. No reserve transfer, diagnostic entitlement, follow-up, deployment or numerical execution is authorized by this acceptance.
+
+All original artifacts remain frozen. This response performs document and metadata work only, with no new numerical check, fit, GPU query, corpus/checkpoint load, graph, runtime/queue change or child agent.

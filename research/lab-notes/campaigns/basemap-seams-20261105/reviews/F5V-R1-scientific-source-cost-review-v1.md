@@ -1,0 +1,13 @@
+F5V-R1 passes this narrow prospective source and complete-cost review. No material scientific or implementation mismatch remains in the exact packet. The original F5V recipe, full roster and ceilings remain unchanged; numerical completion is still prospective.
+
+The original MONET task stopped normally after all 6,656 query rows and one complete 16,384-row reference block. Its measured remaining forecast was **407.9276 seconds**, above the remaining portion of its 356-second envelope. The receipt records **33.502369 CPU / 34.016681 GPU-stage seconds**. Those costs and the complete original checkpoint directory remain preserved.
+
+The new worker copies all bound checkpoint files into a distinct output and verifies their identities, without hardlinks. It replaces only the copied terminal/refusal records, then invokes the unchanged projection function under a **600-second complete task bound**. The new result names the original receipt and continuation admission. Final producer timing alone is not the total attempt cost; both receipts remain part of the study settlement.
+
+The v2 source changes are limited to explicit projection-result selection: one serving read and three analysis reads. Four score tasks point to the continued level manifest. All ten original consumers are still unstarted with absent outputs; their ten successors preserve the original operations, quality contrasts, roles, budgets and downstream output paths. The new projection makes eleven replacement tasks. The original figures task can retain its dependency on the same final complete output.
+
+At **10:16:40 UTC**, paid F5V cost plus every unfinished full bound and the retained 450 CPU / 120 GPU reserve totals **3,827.579566 CPU / 1,166.113614 GPU-stage seconds**, below **5,518 / 1,216**. The global bound, including other pending work and named reserves, is **204,227.951940 CPU / 30,505.454255 GPU-stage seconds**, below **216,000 / 39,600**. The conservative 6,137-second remaining wall bound fits the unchanged deadline. The actor refreshes these quantities immediately before adoption.
+
+This is a resource continuation of the same computation. The first-block forecast does not guarantee completion, and this review grants no automatic further retry. A finite incomplete result would remain unresolved, with its original evidence and charges retained.
+
+The review uses small-file metadata/source inspection and scalar arithmetic only. Large checkpoint arrays were neither loaded nor independently rehashed; admission/copy code authenticates their bound identities. Incremental measured review CPU, including publication, is charged once in the adjacent accounting record. Waiting, model/tool overhead and the final accounting-write tail are excluded and disclosed.

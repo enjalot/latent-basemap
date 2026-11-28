@@ -1,0 +1,19 @@
+# Card013 review — September12 00:43 UTC
+
+## Training
+The one-second first attempt failed BEFORE training because `_sha` returns a 16-character prefix but the comparison used the complete SHA256. The full actual edge SHA matches the expected frozen graph. Corrected baseline is active from00:41:20, original warm589895f037d406ae, constantLR.001, 300K1536D, device_fp16. Keep this baseline running; no scientific recipe change or new allocation.
+
+Independent CPU review PASS in card013-independent-cpu-audit.json: full radius formula exact, per-source shuffled distribution exact, no floor rows, independent scalar q/BCE gradient at unit and nonunit scales for attraction/repulsion, endpoint-swap invariance, graph identity. Existing GPU canary establishes unit-radius endpoint equality and nonunit divergence. Codex additionally verified CPU small-sampler sentinel-ID identity for positive/negative pairs with rank-window sampling, both with and without endpoint reuse; a wrong-pair control fails as intended (24 checks PASS). No duplicate GPU canary needed for checks already covered. No resume claimed without binding radius identity; trainer currently offers no resume, keep unsupported resume fail-closed.
+
+The ledger at00:43 still records only1second. Charge the actual GPU canary/preflight occupancy to card/tranche BEFORE admitting the next arms, retaining abandoned attempt. Freeze runtime source hashes and verify per-arm input/init/radius hashes before training; record hashes of loaded runtime files. Source copies alone are provenance, not isolated execution. Do not change core/sampler underneath these arms.
+
+## BLOCK current scorer until repaired; training continues
+The draft score_card013.py changes the reference from original eval-common-v2 250K to the300K TRAINING draw, while intersecting resulting neighbor row indices with ORIGINAL truth_val indices. Those index namespaces are different. Recall is invalid, and the primary radius correlation also violates the fixed common-reference contract. Repair BEFORE scoring; no owner permission or retraining required.
+
+1. Load ORIGINAL ref_hd.f16.npy/ref_idx.npy and val/truth/source IDs from eval-common-v2. Project that SAME reference and queries through every head with symmetric normalized-input rules from the established helper. Compute encoder/map RMS radii against that original reference, each space ownk15. Require heldout-query exclusions and same self/tie rules; retain all9 cohorts. Do not regenerate truth on the training draw. Persist query/ref IDs, truth, coordinates/radii, bootstrap provenance.
+2. Add missing prereg continuity AND severe-false-join guards, each within.005 of baseline, using established instrument definitions with populations explicit. A degenerate0/0 metric is uninformative, never an improvement. Preserve recall aggregate/every-source guards and report source plus encoder-radius deciles.
+3. Add exact-dose/snapshot/loadable-state/full finite/admission/init/input/radius and source-provenance pre-scoring validation. Invalid/missing outputs must exit nonzero before a verdict. Valid gate=false is honest DONE.
+4. Matched-time claim requires measured per-arm throughput and snapshot time context. Report60Kmatched-dose comparisons separately; use retained30Kbaseline/20K40K60Ksnapshots as permitted. Do not call a slower arm's equal-step gain a matched-time gain or add selective extra training.
+5. Use paired source-stratified uncertainty where the shared instrument specifies it; bind numerical thresholds to production gates with direct regression checks. Freeze corrected scorer contract before inspecting quality outputs. Single-seed development caveat remains.
+
+Codex owns canonical record and independent audit; runner owns scorer repair/run and Card013 progression. Card012 reporting corrections remain in card012-result-overseer-review.md. No acknowledgement loop needed.

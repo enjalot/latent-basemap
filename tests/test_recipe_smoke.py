@@ -139,7 +139,10 @@ def test_update_keeps_existing_rows_and_finds_new_material(built, data):
     cli(['rooms', '--map', str(built), '--device', 'cpu', '--target-room-size', '1500'])
     rooms0 = np.load(built / 'rooms.npz')
     n_rooms0 = len(rooms0['rcen'])
-    assert n_rooms0 == N_BASE // 1500
+    assert 'node_container' in rooms0 and 'balance_thresholds' in rooms0
+    assert int(rooms0['node_container'].max()) + 1 >= 2
+    assert n_rooms0 >= 10
+    assert int(rooms0['node_room_display'].max()) + 1 <= n_rooms0
 
     out = data['dir'] / 'map-updated'
     before = {f: (built / f).read_bytes() for f in ('layer.f32.npy', 'world.npz', 'rooms.npz')}
@@ -173,6 +176,7 @@ def test_update_keeps_existing_rows_and_finds_new_material(built, data):
     rooms1 = np.load(out / 'rooms.npz')
     assert doc['rooms_added'] == len(rooms1['rcen']) - n_rooms0 >= 1
     assert np.array_equal(rooms1['node_room'][:len(C_old)], rooms0['node_room'])
+    assert np.array_equal(rooms1['node_container'][:len(C_old)], rooms0['node_container'])
     assert np.array_equal(rooms1['rspaced_home'], rooms0['rspaced_home'])
     assert rooms1['c_mass'].sum() == N_BASE + n_arr
     # new coarse anchors were pushed out of the existing rooms' spheres
@@ -204,21 +208,52 @@ def test_frozen_settings_guard(tmp_path):
         assert sha == cfg.FROZEN_UPDATE_SETTINGS_SHA256
 
 
-def test_experiment_scripts_import_the_package():
-    """The scripts that produced the reported numbers now take these functions from the package."""
-    pytest.importorskip('sklearn')
-    import basemap.recipe.place as rp
-    import basemap.recipe.rooms as rr
-    import basemap.recipe.update as ru
-    from experiments.ruler_20261109 import t3
-    from experiments.local_surgery_20261123 import surgery_core
-    assert t3.place is rp.place and t3.chart is rp.chart
-    assert surgery_core.cut_rooms_kmeans is rr.cut_rooms_kmeans and surgery_core.room_stats is rr.room_stats
-    assert surgery_core.push_outside_spheres is rr.push_outside_spheres
-    from experiments.local_surgery_20261123 import r2_b3_placement, r4_core, r5_sequence_balanced
-    assert r2_b3_placement._start_1c is ru.start_1c
-    assert r4_core.compute_fit_all_candidates_stats is ru.compute_fit_all_candidates_stats
-    assert r5_sequence_balanced.balance_new_rooms is rr.balance_new_rooms
+def test_recipe_is_self_contained_and_models_roundtrip(tmp_path):
+    """basemap.recipe has zero imports from basemap.legacy, research, or experiments; models round-trip."""
+    import ast
+    import torch
+    from basemap.recipe.models import MLP, ResidualBottleneckMLP, forward_global, global_checkpoint
+
+    recipe_dir = ROOT / 'basemap' / 'recipe'
+    for py in sorted(recipe_dir.glob('*.py')):
+        tree = ast.parse(py.read_text(encoding='utf-8'))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not alias.name.startswith(('basemap.legacy', 'experiments', 'research')), f'{py.name} imports {alias.name}'
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                assert not node.module.startswith(('basemap.legacy', 'experiments', 'research')), f'{py.name} imports {node.module}'
+
+    # ResidualBottleneckMLP and MLP checkpoint round-trip
+    rng = np.random.default_rng(19)
+    X = rng.standard_normal((16, 32)).astype(np.float32)
+    for name, mod in (('res', ResidualBottleneckMLP(32, 64, 3, num_layers=3, neck_fraction=0.75)), ('mlp', MLP(32, 64, 3, num_layers=2))):
+        ckpt = tmp_path / f'{name}.pt'
+        torch.save({'model_state_dict': mod.state_dict()}, ckpt)
+        loaded, info = global_checkpoint(str(ckpt), 'cpu')
+        assert info['input_dim'] == 32 and info['dimension'] == 3
+        out = forward_global(loaded, X, batch=8)
+        assert out.shape == (16, 3) and np.isfinite(out).all()
+
+
+def test_hierarchical_rooms_nesting_and_micro_cells(tmp_path):
+    """cut_rooms_hierarchical nests rooms inside containers, handles zero-mass nodes, and works with micro-cells."""
+    from basemap.recipe.rooms import cut_rooms_hierarchical
+    rng = np.random.default_rng(23)
+    pos = rng.standard_normal((600, 3)).astype(np.float64)
+    mass = rng.integers(5, 80, size=600).astype(np.float64)
+    mass[:15] = 0.0  # zero-mass centroids must still get valid non-negative ids
+    # Exercise both direct path and micro-cell path
+    for mc in (0, 128):
+        res = cut_rooms_hierarchical(pos, mass, target_rooms=40, target_containers=6, micro_cells=mc, seed=0, workers=1)
+        nc, nr, nd = res['node_container'], res['node_room_raw'], res['node_room_display']
+        assert nc.shape == (600,) and nr.shape == (600,) and nd.shape == (600,)
+        assert nc.min() >= 0 and nr.min() >= 0 and nd.min() >= 0
+        # Every display room belongs to exactly one container (strict nesting)
+        for r in range(res['n_rooms_display']):
+            c_ids = np.unique(nc[nd == r])
+            assert len(c_ids) == 1
+        assert res['thresholds']['dwarf_min_rows'] > 0 and res['thresholds']['giant_max_rows'] > res['thresholds']['dwarf_min_rows']
 
 
 def test_majority_side_with_fewer_than_15_new_centroids():

@@ -1,0 +1,7 @@
+# Partial 3D tangent follow-up after full-panel precision stop
+
+Registered 2026-09-12 23:41 UTC, before any tangent outcomes. CPU only, 12 GiB, producer/auditor each 1800 s. The original all-nine-head job remains FAILED_CLOSED; its files, numerical bound and result absence are preserved.
+
+Read-only all900×16-point×two-tier diagnosis finds savedGPU/CPU32 coordinate discrepancies outside 2e-4 + 2e-5*abs(saved) in the three PCA2D/repair heads (2–4 components/head/tier). CPU64 does not universally resolve them. All six 3D heads satisfy the original bound on every coordinate. This is a numerical-fidelity-based restriction, not a favorable tangent-outcome selection. Excluded heads require separate numerical investigation; no claim that their stored maps or underlying neighborhood shape audit failed follows automatically.
+
+Run the unchanged derivative/finite-neighborhood transport for all900 fixed queries and both tiers on these SIX 3D heads only: dino6m3d,dino12m3d,ordinary2m,half2m,ordinary4m,half4m. Keep the original coordinate bounds, inputs, fractions, source summaries, per-query arrays, source-bootstrap seeds and eligible original contrasts. Independent JVP/SVD/forward checks remain. No 2D-vs-3D causal comparison, no completed-all-head claim, no training or promotion. Exact-zero neighborhoods remain undefined, with counts. The separate fullcloud shape analysis and viewer still use all nine stored maps.

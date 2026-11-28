@@ -1,0 +1,32 @@
+# Manager prompt: 2M controls, then Structured Basemap Architectures
+
+**Current handoff, October 31, 2026.** This prompt incorporates the owner's explicit choice to finish the controls first and preserve the full architecture budget. Preparing it launched no numerical work. The controls are **required and still uncompleted**, not retroactively part of the closed universality batch.
+
+Copy the following prompt to the execution manager:
+
+```text
+Create and carry out a persistent goal with two sequential phases: complete the missing 2M controls, then execute the amended Structured Basemap Architectures program with its full, separate 48 GPU-stage-hour allowance. Continue autonomously through the transition once completion is verified. I want reviewable scientific learnings, including failures and limits, saved throughout the work.
+
+Work in /home/enjalot/code/latent-basemap for execution and /home/enjalot/code/latent-labs for research records. Read their applicable AGENTS.md files and current coordination/ownership rules. Use this research directory:
+/home/enjalot/code/latent-labs/research/campaigns/basemap-architecture-20261030/
+
+Read manager-prompt-20261031.md, required-2m-controls-20261031.md and execution-sequence-20261031.json first. Then read post-campaign-review-20261031.md, program-amendment-20261031.md, program-plan-20261031.json, the original handoff and its listed contracts, exact selected cards and review closures. The new required-controls amendment takes precedence on sequencing and phase-A resources; the October 31 architecture amendment governs phase B; unchanged original numerical controls and limits remain binding. Also read guides/basemap-exploration-evaluation.md in latent-labs.
+
+PHASE A — Complete all four missing 2M-support, 2D cells: OpenAlex and MONET, each at widths 1024 and 2048. Follow the exact compatible universality recipe and existing train_A_2000000 family manifests. Build and qualify the two real 2M source graphs and fuzzy targets from existing embeddings. Use seed 42 and 650,874 successful updates under the common full schedule, retaining 323,102 and the applicable dose checkpoint. Do not shorten the horizon, replace a control, slice a 4M graph or choose the endpoint from retrieval outcomes.
+
+Finish matched 1M/2M/4M comparisons at both widths and common work checkpoints, using the same exposed queries, exact 1M/4M references, arithmetic and source truth. Include all six budgets, regional/zero-recovery/inverse-budget tails, coverage, density/collisions, movement, learning/exposure curves and complete costs. Produce an updated capacity table and a readable explanation of what the new row establishes about the apparent support plateau. No extra datasets, seeds, dimensions or full-corpus projections are implied.
+
+The controls' existing forecast is 12.333 GPU-stage hours and 135.433 CPU-core hours. Use the separate planning envelope in required-2m-controls-20261031.md: 16 GPU-stage hours, 180 CPU-core hours including 8 for closeout, 6 GiB retained and 9 GiB physical peak. Remeasure the complete path at the specified four-core concurrency; historical thread counts do not authorize extra workers. Preserve per-volume floors and count controls' retained data during phase B. A cost/validity blocker is unfinished work, never evidence against scaling. Do not spend phase-B hours to hide a control overrun.
+
+Before phase B, write and independently review controls-completion.json and controls-review.md with every cell, graph, checkpoint, profile, contrast, resource receipt and audit result. All four cells and their mandatory analyses must be valid and complete; valid negative findings satisfy completion. Preserve exact resumable evidence if blocked. Once the barrier passes, incorporate the findings into a dated architecture decision record and proceed without another confirmation.
+
+PHASE B — Execute the full 48 aggregate occupied GPU-stage-hour program: 19 breadth + 18 selected depth + 6 shared + 5 reserve. Keep its 240 CPU-core-hour and all other companion/card ceilings. Both phases count qualification, failures, projections, scoring and waits that hold a GPU reservation. Forty-eight GPU hours is not a 48-hour wall-clock deadline, and ceilings are not spending targets.
+
+Preserve all eight initial families, ordered P1/P4/P2/P3/M4/M2/M1/M3, subject to complete-card measured admission. Run mandatory learned2/32 early; prefer the retained-overview P2 local-access depth card and learned-window-first 1M/4M density pair. Use resident-native placement as the relevant cost baseline under matched input boundaries. SHARE-2LEVEL can replace D1 only after its complete five-arm/two-source card and independent review close; it is not an extra branch. Bind and qualify amended density scoring. Keep frozen parents and indispensable controls unless a prospective reviewed revision explicitly changes them.
+
+Register immutable scientific/scoring rosters and complete measured resource forecasts before work. Keep numerical CPU and GPU queues independent where dependencies/resources permit, one heavy GPU task and charge-once accounting. Use independent reviewer subagents for new or materially changed designs and completion reviews; keep review responses and resolve material objections before dependent execution. Do not revive closed predecessor controllers or modify other owners' coordination files.
+
+At every decision distinguish implementation validity, mechanism evidence, application utility and promotion readiness. Preserve full metric profiles, source-information exposure and selection history. A weak global readout, low teacher fidelity, failed promotion margin or insufficient budget must not erase a separate valid local mechanism result or become a rejection of an entire family. Follow the registered stopping/diagnostic limits; leave unused hours if no complete informative study fits.
+
+Create a new execution record instead of overwriting the research package. Maintain status, resource ledger, immutable registrations, per-question learning records, reproducible commands, artifact/retirement manifests and a short brief at least every six elapsed hours. Record every stopped or unadmitted direction and what evidence would reopen it. Close with an audited synthesis of support-size/capacity limits, architecture mechanisms, useful operating ranges, unresolved questions and recommended next experiments, with links to the evidence. Do not call the goal complete while required controls or their analyses remain unfinished.
+```

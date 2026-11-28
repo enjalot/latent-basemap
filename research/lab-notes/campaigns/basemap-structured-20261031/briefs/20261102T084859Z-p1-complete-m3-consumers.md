@@ -1,0 +1,13 @@
+# Research brief — 2026-11-02 03:48 EST
+
+P3's other-agent speedup is adopted and used for all four completed fits: approximately50× production speed with the qualified FP64 field core, versus87× in the separate FP32 sandbox. Each arm reached163,840updates with zero skips; combined training cost4.452188GPU-stage hours. Static S leads the tested learned field L at all six budgets on both datasets. [P3 evidence](../experiments/B-P3-audited-completion-20261102.md).
+
+P1 R3/D1 is now independently complete. Feedback missed the registered error and tight-budget benefit gates; smaller gains remain compatible with intervals. Local heads lose tight-budget recovery against their own restricted overview while gaining at B2000. Final review preserves all98profiles,18adjustedendpoints,32,768family draws and undefined/cohort limitations. A prose objection was corrected in an immutable successor, including prospective MONET dependencies. [Corrected synthesis](../experiments/B-P1-R3-audited-completion-20261102-v2.md).
+
+M3 OpenAlex O6 completed its59,626-update horizon. At this snapshot MONET O6 has56,300successful updates/56,320attempts, with20AMP skips. CPU truth has retained6,656/8,192calibration queries alongside the GPU fit. Full scientific and application consumers are now queued: all original profiles, cohorts, tails, exposure, uncertainty, collisions, actual complete-boundary payloads, indexes and CPU/CUDA serving checks. These are saved-artifact analyses; implementation completion and AST checks are not final scientific or numerical findings.
+
+The revised complete M3 forecast is6.808500GPU-stage hours and19.169594CPU-core hours, within7/24. It includes the original final serving work; actual full-shape CPU serving timing is still unmeasured under a bounded task limit. Existing extra CPU allowance has515.100027seconds left for review/publication/repairs. [Forecast and bounds](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/registrations/m3-original-index-serving-consumers-v1.json). No cap, gate or stop changed.
+
+At the live queue's2026-11-02T08:48:52.854918+00:00snapshot, settled B costs are15.204358GPU-stage hours and32.927742CPU-core hours. Active work is not yet settled; external M3/P3 benchmark holds and unknown inherited costs remain separate. Free space is327.54GiB on/data and616.03GiB on/data2, above both60GiB floors. Controls remain separately closed.
+
+Next: finish original M3 fits and consumers, repair any serving/scoring defects without blocking independent fitting, review the complete comparison, and publish the audited cross-question synthesis. No whole-family rejection follows from a failed gate, implementation issue or budget-limited comparison.

@@ -1,0 +1,9 @@
+# Coordinator response to final portfolio audit
+
+October 30, 2026. Both required findings are accepted. These are prospective planning repairs; no experiment, fitted result, resource reservation or actual charge was created.
+
+**F1 — explicit P1 allocation and correct producer.** `program-48h.md`, `effective-roster-limits.md` and `program-plan.json` now state a whole-P1 maximum of8.75 GPU-stage hours and64 CPU-core hours across R1(2/16), complete fresh R3(4/24), fresh R4 dimension(2/16), and optionalK64(.75/8). This prospectively supersedes the older mutually exclusive six-hour P1 allocation schedules, while preserving every individual card's cap, scientific recipe and stricter resource limit. The existing19/18/6/5 buckets and48/240 aggregate limits are unchanged. Exact-qualified R4 reuse can reduce its request to1.25h; no extra work follows automatically. D1 now identifies R3's own fresh PCA64→128→32 producer/common warm start and explicitly excludes presumed reuse of the R1 full-source learned32 encoder.
+
+**F2 — incomplete P4 alternative.** The optional≤5h fixed-window follow-up is now explicitly **design pending**, with existing R1/addendum only context. Selection and admission require a new complete local-fit roster, scientific event schedule, controls, scorer/cost card and independent closure. The routing addendum is included in the JSON bindings. R1 closure is not represented as closing an unchosen local experiment.
+
+The primary selected breadth cards remain unchanged. The independently reviewed dimension card and complete fresh P1 R3 remain available under the explicit revised allocation. Empty admission/actual-charge lists and null measured forecasts/endpoints remain accurate. The final closure should bind the repaired documents and confirm these changes; runtime and corpus efficacy are still future work.

@@ -1,0 +1,11 @@
+# Card054 — fixed landmark correlation reserve, 2026-09-12 22:38 UTC
+
+**Machine:** GSV. **Assets:** [frozen protocol and receipts](2026-09-12_autonomous-24h-followups/card054-readiness/), runtime `gsv:/data/latent-basemap/sandbox/card054-code/` at pushed commit `4b4399e`, bank `gsv:/data/latent-basemap/substrates/card054-landmark/`, [literature note](../../research/markdowns/0262-landmark-mantel-correlation.md).
+
+Two matched 30K continuations from the original 300K/full-scale 3D parent compare ordinary UMAP with a fixed landmark-distance Pearson penalty. A 200K training pool and 64 disjoint training landmarks supply cached exact-input high-dimensional distances. Each step samples 256 pool rows with a stateless successful-step seed, projects both sides through the student, and adds -0.02 times centered Pearson correlation in strict FP32. The coefficient is fixed before outcomes; the old global-correlation branch stays off. This is a parametric adaptation of landmark correlation, not replication of the paper's detached inverse-correlation weighting.
+
+All 23 CPU checks pass, including independent full-cache distances, gradients, degenerate-variance handling and sampler identity. On the actual parent, initial correlation is .269884 and weighted parameter-gradient norm .006759; neither was used to retune the coefficient. GPU checks remain mandatory: original052 off-path equivalence, real mid/epoch resume twins, wrong-admission rejection and measured throughput. No GPU or quality result yet.
+
+The primary gate requires CPD gain >=.03 against the matched continuation and a positive paired 95% interval on 900 preselected disjoint pairs, plus local recall, source, sparse, continuity and scale guards against both continuation and original parent. These are development queries already used in the program, not fresh confirmation. Full-pair global scores are descriptive.
+
+Queue position is after Card053. Caps are 2400s total and 1000s/arm, with no shortened dose; measured full work must fit the original autonomous deadline 2026-09-13 01:52:44 UTC. Input/teacher hashes, isolated runtime files and all scoring sources are frozen. If time does not fit, record an admission stop instead of launching partial work.

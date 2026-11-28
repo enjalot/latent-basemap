@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "latent-basemap"
 version = "0.1.0"
-description = "Chained 3D embedding maps, wider-neighbourhood scoring, and local surgery updates"
+description = "Chained 3D embedding maps, wider-neighbourhood scoring, hierarchical rooms, and local surgery updates"
 requires-python = ">=3.10"
 dependencies = ["numpy", "torch", "scipy", "threadpoolctl"]
 
@@ -15,11 +15,20 @@ coarse-figures = ["matplotlib"]
 reference-codec = ["numba"]
 
 [tool.setuptools]
-packages = ["basemap.recipe", "basemap.coarse", "basemap.composite_lens", "basemap.reference_codec", "basemap.residual_projector", "basemap.affine_projector"]
+packages = [
+    "basemap.recipe",
+    "basemap.legacy.coarse",
+    "basemap.legacy.lens.composite_lens",
+    "basemap.legacy.lens.reference_codec",
+    "basemap.legacy.lens.residual_projector",
+    "basemap.legacy.lens.affine_projector",
+]
 
 [tool.setuptools.package-data]
-"basemap.reference_codec" = ["runtime-pins.json"]
+"basemap.legacy.lens.reference_codec" = ["runtime-pins.json"]
+"basemap.legacy.lens.residual_projector" = ["runtime-pins.json", "model-profiles.json"]
+"basemap.legacy.lens.affine_projector" = ["runtime-pins.json", "model-profiles.json"]
 
-"basemap.residual_projector" = ["runtime-pins.json", "model-profiles.json"]
-
-"basemap.affine_projector" = ["runtime-pins.json", "model-profiles.json"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["tests/legacy", "research", "archive"]

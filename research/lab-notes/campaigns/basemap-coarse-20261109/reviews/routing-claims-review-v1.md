@@ -1,0 +1,13 @@
+# R1 independent scalar claims review
+
+November 08, 2026, 11:21 PM EST. **PASS after publication of the registered boundary census.**
+
+Scope: routing learning/interpretation, scalar evidence, verification metadata, the added `routing-census-scalar-evidence-v1.json`, and post-main completion metadata, against the R1 registration. This is a saved-scalar scientific review, not an implementation audit or independent numerical replication. No code, model, coordinate/mask array or bootstrap sample was inspected or recomputed.
+
+All twelve nonbaseline paired comparisons support the reported conclusions. Blend minus hard has beneficial intervals for both primary recalls and Tail10% in all four source/tier cells at held fitted weights. Against the selected global control, blend improves OpenAlex R0.1%, leaves its R1% changes unresolved and worsens its tails; MONET worsens on all three metrics. Global common utility 0.689665 exceeds blend 0.685078 and hard 0.680284. These utility rankings do not imply a global advantage on every metric. No arm achieves the fixed strict practical-win criterion.
+
+The global-versus-routed comparison retains allocation, width and initialization-shape confounding. Both queries and references change under blending, so unchanged nonboundary query coordinates cannot establish unchanged interior recovery. The interpretation correctly avoids conditional boundary-quality or isolated routing-mechanism claims.
+
+The initial packet omitted the registered descriptive boundary census. Root published the existing scalars without recomputation. I checked the added table against its packet: all query panels, full 6,656-query set, 2M training population and 2M/4M reference prefixes have explicit count denominators and fractions for both sources. Full-query boundary counts are 1,984 OpenAlex and 1,608 MONET; the supplied routing audit reports 4,672 and 5,048 unchanged nonboundary query coordinates, respectively. These are census/check metadata, with no population interval or conditional-quality claim.
+
+The saved package size is 8,574,143 bytes for both sources, supporting the promised match to the 8,580,181-byte control. Warm CUDA singleton medians and exact replay flags agree with the table. The published global mass-15 units, six-budget coverage, paired pointwise development intervals, exposed selection and encoder/PCA/runtime exclusions preserve the intended scope. Root metadata reports verification passed; cumulative post-main failures remain E1's separately recorded tolerance failures. No further scientific correction is required, and this claims review admits no new fits.

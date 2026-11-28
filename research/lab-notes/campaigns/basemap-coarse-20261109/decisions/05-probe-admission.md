@@ -1,0 +1,9 @@
+# Admit eight useful cost probes
+
+November8,2026,7:58p.m.EST. The reviewed CPU comparison selects a global3D map with substantially better broad recovery and tail behavior than the window layouts. The next uncertainty is whether a compact global student can retain or improve that quality, and whether source100–2000 relationships help beyond coordinate fitting. Eight full32768-update fits cross two sizes and two objectives in both sources; every probe retains quality, serving and model artifacts. Their measured costs determine the next horizon. No unchanged repeat or throwaway GPU timing fit is admitted.
+
+M1 is locally committed: latent-labs d9b82616a40acd381cd8f703172968bc47ec8b52; latent-basemap5437abf1e28aaeb7ec544d8c0e3917cdefcda875. Independent M1 claims and probe registration reviews passed and are adopted. The probe roster's maximum admitted GPU-stage total is3.8hours, including preparation and consumers, with1200-second fit,900-second graph,180-second target/projection and60-second serving bounds. Actual costs and the first cells' progress will be observed before the later main-round forecast. The campaign's8GPU-stage/40CPU-core ceilings remain binding.
+
+The same systemd service enforces nice19, single-thread libraries, affinity0–7, one GPU child and three CPU workers. A fresh coordination read found no competing GPU jobs; RTX5090 had31.35GiB free. Both data volumes exceeded326GiB free. GPU work uses an exclusive lease and checks unknown compute PIDs before launch. Requests carry only model weights/frame and canonical vectors; source neighbors are training-only. Protected populations stay closed. Any failed numerical attempt is charged, corrected and kept separate from scientific results.
+
+See [registration](../registrations/probes-v1.md), [exact roster](../registrations/probes-roster-v1.json) and [independent review](../reviews/probes-registration-review-v1.md).

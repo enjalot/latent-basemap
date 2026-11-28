@@ -1,0 +1,17 @@
+# Strong-window coordinate lookup
+
+Registered as H28 on October 30, 2026. This is a CPU performance investigation of existing persistent maps. It does not fit or select a new map.
+
+The question is whether the stronger 262,144-support window maps can answer coordinate-neighbor requests cheaply once points have been placed. H24 measures the separate, more expensive path from a source embedding to its new coordinates. H28 measures loading, index construction and lookup after that placement has happened.
+
+Both OpenAlex and MONET use native 3D coordinates and the existing 1,024 calibration queries. The fixed roster is 16 windows at one million references, 64 windows at one million, and 64 windows at four million. The two one-million cells allow a matched population comparison. The old strong 16-window four-million cache has already been retired, so this study cannot identify a matched 16-versus-64 timing effect at four million.
+
+The index is the existing per-window cKDTree implementation. It returns exact Euclidean coordinate neighbors under the registered explicit FP64 distance arithmetic and stable-ID tie order. It performs no source-space reranking and changes no coordinates. New synthetic tests cover 16 and 64 owners, duplicate coordinates, complete ties, near-ULP boundaries and request order. Every real cell checks each represented calibration owner against the complete eligible-window dense oracle at budgets 15, 250 and 2,000. Queries are disjoint from the reference pool; clicked-point self-exclusion is outside this contract.
+
+We report archive/decompression and identity verification separately from index construction, then three ordered observations for batches of 1, 32, 256 and 1,024 at all three budgets. These observations describe this shared workstation; they are not independent scientific replications or latency percentiles. The first 1,024-query budget-2,000 timing counts as one observation and gates the remaining work using `3 × pilot seconds × 35 + 60`. A failed forecast leaves the unmeasured cells unresolved. Peak process memory and explicit array sizes have different scopes and will be labeled separately.
+
+The full bound is **1.65 CPU-core hours, zero GPU-stage hours and 0.019 GiB**, including metadata allowance. One 120-second qualification and two 900-second dataset workers use the existing scheduler. All pending reservations, closeout reserves, physical floors and the original 36-hour deadline remain binding. New-point placement, source encoding, rendering, network delivery, index updates and a full 69.7-million-point index are excluded from this timing claim.
+
+H28 directly consumes the H24 four-million-point cache. Before exposing its jobs, the registration preserves the previous H25 retirement-admission queue record and adds all H28 terminal receipts as artifact-closure dependencies. The retirement job's identity, source, arguments, bounds and scientific follow-up remain unchanged. H25 still depends on resource and artifact closure, never on whether H28 timings are favorable.
+
+Sources and receipts: `gsv:/data/latent-basemap/sandbox/universality-capacity-batch2-20261029/registrations/hierarchy-strong-window-lookup-v1.json`, `gsv:/home/enjalot/code/latent-basemap/experiments/universality_capacity_20261029/strong_window_lookup.py`, and `gsv:/home/enjalot/code/latent-basemap/experiments/universality_capacity_20261029/strong_window_lookup_register.py`.

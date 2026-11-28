@@ -1,0 +1,17 @@
+# Card091 conditional full-reference queue approved
+
+**Machine:** GSV. **Assets:** `gsv:/data/latent-basemap/sandbox/overseer-codex/`; [frozen source, review and controller evidence](2026-09-13_card091-final-queue/).
+
+At21:32:48UTC, root approved the frozen implementation and installed the durable queue after all four090 endpoints. Root source approvalSHA24b508eaaf88d0cf8242ce72309aaa512ff982287826339b11def9ff0c24df49 binds675 files, including runtime, reference/truth inputs, CPU code and actual service definitions. This is conditional source approval: no final endpoint selection or GPU release exists yet, and no091projection has run.
+
+Runtime26b36048d7e45738f3ee40f24dcf73f0d08833fc2befa40ec9e1baefc00b0afb is commitf8c739fc61ce69c2cfd67d39bb9c60e0dfca7864, pushed to `https://github.com/enjalot/latent-basemap/tree/basemap-card091-full-reference-seeds`. All107 basemap source files match090; the full final manifest contains120 files. Some earlier readiness counts predate the timing-test addition; current root manifest verification is authoritative.
+
+The four fixed seed43/44 ranked/uniform heads are eligible only after canonical090 validation, independent of090scientificPASS. Selection binds all snapshots and retained checkpoints; missing pairs stop. Actual original-loader equality, reference-only FP64 fidelity, sensor and buffering parity, resume, all103.8M raw-chunk identities and measured full-four-head admission remain mandatory. Final CPU audit adds predetermined original090 FP64 coordinate forwards and independently recomputes full low-dimensional distances for three queries/head at each of five tiers. Synthetic actual-auditor fixture6616 checks and six corruption controls pass; this is not actual-corpus evidence.
+
+The review fixed four engineering gaps before release: recurring resource-monitor subprocess costs now lie inside measured preflight windows; CPU templates inherit every GPU input binding and runtime; eligible queue/preparation operations reserve and settle time in one locked ledger, including failures; service shutdown bounds fit their reserved durations. Preparation holds620seconds against610+5service seconds; eligible queue holds120 against110+5. Both remain inside the SAME1200CPU allowance. Earlier CPU preparation debits reduce one final deadline, which includes090CPU waiting, final hashing, scoring, audit and closeout. Unresolved holds stop final scoring. Twenty-four handoff,16 preparation and14 launcher controls pass. Normal transient launch/notification errors do not falsely erase an already-started GPU job.
+
+Limits stay3600GPU occupancy,1200CPU total,32GiB GPU tree plus16GiB CPU/no swap,30GiBVRAM and23:50:55UTC. Actual GPU preflight reserves the full1200 after max(projection estimate, remaining090CPU bound). No partial-corpus trimming or best-seed selection. Timers were inspected active; GPU service remains inactive while090trains. All bound sources and units are frozen.
+
+The research measurement article now reports089's negative result and delivered exposure;182 claim checks and content validation pass. Article commit e07c8d7 at `gsv:/home/enjalot/.agent/moonshine/basemap-research-arcs/`; working route `http://gsv.local:5194/explorations-measuring-quality`.
+
+At21:36UTC a real browser confirmed the measurement route and reload retain the current089 result:2,992 audit checks,36.58% control exposure and52 retention checks visible, zero page errors. [Browser receipt](2026-09-13_card091-final-queue/card089-article-browser-review.json).

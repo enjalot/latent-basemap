@@ -251,7 +251,7 @@ def step_score(a):
 
 
 def step_rooms(a):
-    from .rooms import cut_rooms_kmeans, room_stats, space_rooms_numpy
+    from .rooms import cut_rooms_hierarchical, cut_rooms_kmeans, room_stats, space_rooms_numpy
     from .topk import centroid_radii
     mapdir = Path(a.map)
     rec = _recipe(mapdir)
@@ -259,19 +259,48 @@ def step_rooms(a):
     W = np.load(mapdir / 'world.npz')['W']
     I15 = np.load(mapdir / 'top15.i32.npy', mmap_mode='r')
     c_mass = np.bincount(np.asarray(I15[:, 0]), minlength=len(W)).astype(np.int64)
+    node_container = None
+    thresholds = None
     if a.labels:
         node_room = np.load(a.labels).astype(np.int32)
+        node_room_display = node_room
         k_rooms = int(node_room.max()) + 1
-    else:
+    elif a.flat:
         k_rooms = max(1, int(round(len(I15) / a.target_room_size)))
         node_room, _ = cut_rooms_kmeans(W, c_mass, k_rooms, seed=a.seed)
+        node_room_display = node_room
         k_rooms = int(node_room.max()) + 1
+    else:
+        cut = cut_rooms_hierarchical(
+            W, c_mass,
+            target_room_size=a.target_room_size,
+            target_containers=a.containers,
+            seed=a.seed,
+        )
+        node_container = cut['node_container']
+        node_room = cut['node_room_raw']
+        node_room_display = cut['node_room_display']
+        k_rooms = cut['n_rooms_raw']
+        thresholds = cut['thresholds']
     rmass, rcen, rrad = room_stats(W, c_mass, node_room, k_rooms)
     rspaced = space_rooms_numpy(rcen, rrad, scale=cfg.FROZEN_UPDATE_SETTINGS['spacing_scale'], gap=cfg.FROZEN_UPDATE_SETTINGS['spacing_gap'])
     rad = centroid_radii(_centroids(mapdir, fine), k=cfg.CHAIN_K, device=_device(a.device))
-    np.savez(mapdir / 'rooms.npz', c_mass=c_mass, node_room=node_room, node_room_display=node_room, rmass=rmass, rcen=rcen, rrad=rrad,
-             rrad_home=rrad, rspaced=rspaced, rspaced_home=rspaced, centroid_radii=rad)
-    log('rooms', k_rooms, 'rooms; rows per room min/median/max', int(rmass.min()), int(np.median(rmass)), int(rmass.max()))
+    save_kw = dict(
+        c_mass=c_mass, node_room=node_room, node_room_display=node_room_display,
+        rmass=rmass, rcen=rcen, rrad=rrad, rrad_home=rrad,
+        rspaced=rspaced, rspaced_home=rspaced, centroid_radii=rad,
+    )
+    if node_container is not None:
+        save_kw['node_container'] = node_container
+    if thresholds is not None:
+        save_kw['balance_thresholds'] = np.array(
+            [thresholds['dwarf_min_rows'], thresholds['giant_max_rows'], thresholds['giant_part_rows']],
+            dtype=np.int64,
+        )
+    np.savez(mapdir / 'rooms.npz', **save_kw)
+    dmass = np.bincount(node_room_display, weights=c_mass)
+    extra = f'; {int(node_container.max()) + 1} containers, {len(dmass)} display rooms' if node_container is not None else ''
+    log('rooms', k_rooms, f'obstacle rooms{extra}; display rows min/median/max', int(dmass.min()), int(np.median(dmass)), int(dmass.max()))
 
 
 def step_update(a):
@@ -325,8 +354,19 @@ def step_update(a):
     n_home = len(rooms['rspaced_home'])
     rrad_home = rooms['rrad_home'] if 'rrad_home' in rooms else rooms['rrad'][:n_home]
     disp = np.concatenate([rooms['node_room_display'], rm['node_room_display'][len(C_cur):] - rm['new_rooms'][0] + int(rooms['node_room_display'].max()) + 1])
-    np.savez(out / 'rooms.npz', c_mass=rm['c_mass'], node_room=rm['node_room'], node_room_display=disp, rmass=rm['rmass'], rcen=rm['rcen'],
-             rrad=rm['rrad'], rrad_home=rrad_home, rspaced=rm['rspaced'], rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'])
+    out_rooms = dict(
+        c_mass=rm['c_mass'], node_room=rm['node_room'], node_room_display=disp, rmass=rm['rmass'], rcen=rm['rcen'],
+        rrad=rm['rrad'], rrad_home=rrad_home, rspaced=rm['rspaced'], rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'],
+    )
+    if 'node_container' in rooms:
+        nc_next = np.full(len(res['W_next']), -1, dtype=np.int32)
+        nc_next[:len(C_cur)] = rooms['node_container']
+        if len(res['W_next']) > len(C_cur):
+            nc_next[len(C_cur):] = int(rooms['node_container'].max()) + 1
+        out_rooms['node_container'] = nc_next
+    if 'balance_thresholds' in rooms:
+        out_rooms['balance_thresholds'] = rooms['balance_thresholds']
+    np.savez(out / 'rooms.npz', **out_rooms)
     stab = stability_metrics(R_old, layer[:len(R_old)], rooms['rspaced_home'], rrad_home, rm['rspaced'], np.arange(n_home, dtype=np.int32))
     settings_used = dict(res['settings_used'])
     for k in ('spring_weight', 'spacing_scale', 'spacing_gap', 'target_room_size',
@@ -393,8 +433,10 @@ def main(argv=None):
     q.add_argument('--new-queries', action='store_true', help='resample even if queries-pos.npy exists')
     q.add_argument('--groups', help='row boundaries, comma separated, to report scores per row range (e.g. rows before and after an update)')
     q.set_defaults(fn=step_score)
-    q = sub.add_parser('rooms', help='base room cut, room spheres and spacing'); common(q)
+    q = sub.add_parser('rooms', help='base room cut (unified hierarchical e3dbal by default), spheres and spacing'); common(q)
     q.add_argument('--target-room-size', type=int, default=cfg.FROZEN_UPDATE_SETTINGS['target_room_size'])
+    q.add_argument('--containers', type=int, default=None, help='target Level-1 container count (default: auto from room count, 150 at scale)')
+    q.add_argument('--flat', action='store_true', help='use legacy flat 1-level k-means cut instead of hierarchical containers + balanced rooms')
     q.add_argument('--labels', help='.npy room id per finest centroid, to use rooms cut elsewhere'); q.add_argument('--seed', type=int, default=0)
     q.set_defaults(fn=step_rooms)
     q = sub.add_parser('update', help='local surgery: add rows without moving existing ones'); common(q, vectors=True)

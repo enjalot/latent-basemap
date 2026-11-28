@@ -1,0 +1,30 @@
+S1 scientific registration review v2 — passed
+
+Reviewed the prospective S1 registration at SHA256 `3f9c23698a34648e8a840bb3f619c3ea6ef6beb9d6049ffcb4fe907682eb1ad9`; its data-artifact mirror is byte-identical. This review resolves S1-SCI-01/02/03 in the preserved [v1 review](S1-registration-review-v1.md). It covers scientific definitions, not numerical outcomes or implementation qualification. The manager and registration state that no S1 transforms were fitted and no S1 outcomes were read before these clarifications.
+
+S1 asks a useful next question: how much alternate-chart disagreement a fixed calibration transform removes, and what that costs or gains in global retrieval and overview geometry. Earlier window experiments already showed that lower disagreement can accompany worse overview utility. S1 adds an empirical test on the new 2M heads with global search; rank invariance and transform-cycle closure are not new scientific achievements.
+
+The original roster remains: both sources, inherited L1 heads, separate 2D/3D conclusions, five variants, 2M/4M references, six budgets and all original query panels. There are 40 transformed source/dimension/variant/reference cells and four unique global-L0 cells. Only the 1024 calibration queries fit transforms; the 4096 exposed development families evaluate them, with the declared fitted A/B/C supplements. Calibration results are in-sample. L1 was selected after E1; this is a conditional follow-up, not a new blind comparison of objectives.
+
+All three findings close:
+
+- **S1-SCI-01:** Every variant now has a global-L0 contrast. Displacement, fixed query-pair distortion and full-reference centroid separation have explicit populations, normalization, sampling and undefined handling. The added visibility decomposition uses complete source-truth weights and rank intervals: newly recovered outside-owner mass plus the change in owned-target recovery equals GLOBAL-minus-owned recall at each budget. This separates available mass from recovered mass and permits a measured access/competition account at unchanged geometry. Its 8192 paired family draws are frozen.
+- **S1-SCI-02:** The rank tolerance, deterministic prior-rotation fallback, nonunique reflection handling and zero-variance similarity policy are explicit. Proper 3D rank2 fits remain allowed. All charts and fallbacks remain reported, with per-chart/per-edge support, spectra, connected components and one fixed gauge per component. Relative placement between disconnected components is an inherited convention, not evidence supplied by seam pairs.
+- **S1-SCI-03:** The automatic global-transform cycle endpoint is removed. The seam screen requires both a relative mean reduction of at least 10% and an upper paired 95% difference bound below zero, on the original 514 OpenAlex/441 MONET band families. Its 8192 draws and order statistics are fixed; a zero baseline is undefined/no pass. The fixed 100-pass alignment trace does not certify convergence.
+
+The visibility identity uses fractional budget credit `clip((B - strictly_closer)/tie_count, 0, 1)`, source-target weights and the original target mass 15. Complete cutoff ties and fixed owner identities remain part of the definition. A successful sum check is validity evidence; the measured term sizes and global profiles supply the scientific result.
+
+The following limits remain material to interpretation:
+
+- Alternate-chart disagreement on a near-boundary band is not an exact-boundary limiting jump. Reducing it does not establish continuity or reliable extrapolation.
+- Off-window predictions mix gauge and extrapolation. Sparse calibration, weak edges and disconnected components can leave transforms poorly identified; the development bootstrap conditions on the fitted calibration solution.
+- Rigid alignment preserves within-chart distances but can overlap charts or distort their global arrangement. Similarity can contract or expand them. Lower seam error alone does not establish useful geometry; overview and all global utility guards must remain visible.
+- The inherited heads receive frozen 1024D features plus rounded 768D source information. Successful stitching would not show recovery of local detail from the 2D overview alone.
+- The 2M/4M comparison changes source truth, competitors and proportional budgets. The known information boundary remains 2M OpenAlex and 8M MONET PCA/trunk support, with upstream encoder exposure unknown.
+- Retrieval intervals are original pointwise 95% intervals from 65536 shared family draws, not simultaneous or seed/support-robustness evidence. Seam quantiles are descriptive unless separately bootstrapped. A seam pass is not utility; B15 benefit and the broad-budget/zero-recovery guards remain separate. No promotion or family rejection follows.
+
+If alignment repeats the older tradeoff—lower disagreement but worse global/overview utility—the next informative study is a prospectively fixed training-time constraint, not another exposed-outcome alignment-weight search. Such a study should keep matched unconstrained and anchor-only controls when attributing a seam term, freeze training-only correspondences and objective/exposure conventions, and evaluate global retrieval, overview geometry, tails, arrivals, finite boundary behavior and costs together. This review neither registers nor predicts that follow-up.
+
+No material scientific registration objection remains. The current 18-hour owner tranche, 11 GPU-hour/60 CPU-hour ceilings and deadline 2026-11-06T15:06:06Z are unchanged; this review introduces no allocation or independent F3 restriction.
+
+Review work used small JSON/source metadata only, nice19, single-thread environment and the first eight allowed CPU cores. No model/array reads, numerical experiments, GPU work, source/runtime/queue edits or commits occurred. The final once-only incremental CPU total, including measured publication, is recorded in `/data2/latent-basemap-research/seams-20261105/accounting/S1-registration-review-v2.json`. The prior 0.117906557-second S1 review is excluded. Model/tool overhead, outer startup and the final accounting-write tail remain unmetered.

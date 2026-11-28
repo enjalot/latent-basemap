@@ -1,0 +1,13 @@
+# Card040 root source review — September12 20:17UTC
+
+The runner's additional review is unavailable: its terminal reports a weekly limit untilSeptember17 07:00UTC. Root reviewed the pending runtime directly; no billing route was changed. No040GPU has run, so this is source review plus the previously recorded182CPUcontrols, not certification of actual device behavior.
+
+Runtime4339ea4 and release hashes still match. The teacher's final ReLU is non-inplace, so the hook on the preceding Linear retains negative preactivations. Both feature arms use the same frozen body, targets and sampled row sequence. `post` receivesReLU(pre), with independent train-only per-dimension normalization; `pre` retains negative values. Inactive post rows are identical after normalization, while distinct pre rows can still be distinguished. Source code does not establish actual treatment exposure; the queued bank/canary must do so.
+
+Targets are(C-F)/targetRMS, whereC=T+.01(L-T) andF is the unchanged teacher with final slope.0001; deployed composition isF+targetRMS×readout. Initialization gives exactlyF because the readout's final Linear is zero. The correction is unbounded, intentionally subject to reception/native movement/continuity guards. This is a retained-backbone residual readout, not an entirely compact map head; speed and quality must both pass.
+
+Teacher/continuation are eval-only with requires_gradFalse. Bank hashes bind raw inputs, rows, target scale, precision, normalizations and source manifests into the resume identity. Full readoutAdam/RNG/exposure state is saved; wrong basis/bank/normalization/dose is checked before restore. Devicecanary uses actual mixed inactive/active bank rows, replayed targets, full-state resume and independent centered normalization checks. Corruption controls copy the two mutated files; other bank files are hardlinked read-only and are not mutated. The actual tests remain pending.
+
+Evaluation compares matchingFP32/TF32-off outputs. Benchmark includes host output copies, fixed100Ktrain inputs, one warm and five alternating measured passes. It compares the actual saved composition with teacher and two-head controls; the pre/post route still evaluates the original final projection before its replacement, an implementation overhead included in its timing. It does not measure raw embedding preprocessing, full103.8M wall time or memory savings of eliminating the backbone.
+
+No new concrete blocking source defect was found in this pass. Caps/deadline, actual device/cost admission, frozen gates and independent CPU result audit remain mandatory. No runtime/release change or quality promotion is made by this note.

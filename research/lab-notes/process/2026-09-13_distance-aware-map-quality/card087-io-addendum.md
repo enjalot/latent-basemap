@@ -1,0 +1,1 @@
+Before any completed distance scores, attempt1 stopped after37.77GB physical reads exposed default sparse mmap read-ahead. Raw sparse maps now request MADV_RANDOM; shape, IDs, arithmetic, cohorts and scientific scope unchanged. Attempt1 source/release/log/candidate stage preserved. Restart repeats candidate extraction under a new immutable CPU release; no GPU action.

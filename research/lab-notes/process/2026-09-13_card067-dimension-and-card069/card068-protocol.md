@@ -1,0 +1,7 @@
+# Card068: paired warm FP32 projection cost, 3D versus8D
+
+Engineering measurement registered before timings. Compare Card065random3D and Card067eight8D frozen endpoints on the common250K reference. This reuses exposed inputs, does not train or select a quality model, and does not include disk/normalization/model-load time in warm throughput.
+
+One resident FP32normalized GPU bank, batch8192, TF32 off, highest matmul precision, output copied to CPU on every timed pass. Warm each head three passes;20alternating paired passes, reverse order each repeat. Report every time, medians,p10/p90, parameters, bytes/output,8D/3D duration ratio. No speed promotion threshold: observed engineering tradeoff only. Validate shapes/finite results and deterministic fixed-schedule repeated output checksums; verify 256fixedreference rows against independentCPUFP64 forward componentwise2e-4+2e-5abs(reference), plus forcedallinactive outputs equalbias. No tolerance relaxation.
+
+Use isolated067runtime; hash all imported files before/after, immutable model/input identities. GlobalVRAM<30GiB,hostMemoryMax8GiB,twoCPUthreads,bothGPUleases,180s totalexclusive cap includingsetup/canaries/failedattempts/controller; record to068 and rollingwindow ledgers. Deadline2026-09-13T23:50:55Z. Failclosed on numeric/resource issue. No whole-corpus wallclock estimate, quality conclusion, public replacement or extraGPUauthority.

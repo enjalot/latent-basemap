@@ -1,0 +1,23 @@
+# Adaptive capacity probe — pre-outcome registration
+
+Written November 07, 2026, 12:59 PM EST. This admits only two fresh MSE fits: P64_U1 on OpenAlex and MONET. Larger horizons remain undecided and require a new measured forecast, written reason and review before launch.
+
+The original ladder's fixed-U4 P16−P4 contrast raises both B15 and teacher retention with positive lower bounds at both MONET tiers. The P16 U16−U4 B15 intervals include zero in every source/tier cell, while the completed pair recipe has no resolved tight-detail gain against its MSE control. Capacity beyond P16 therefore remains a live question. A P64_U1 probe also measures its actual cost before committing to longer horizons. The original-conditioned head readout is interpretation only and is not used to select this fit.
+
+## Fixed design and roster
+
+P64 uses width2558 in both hidden layers: 136,618,336 coordinate-head parameters plus the unchanged 279,104-parameter C2 router, total136,897,440 (63.98990352× P1's2,139,360). This changes only head capacity against P16_U1. It is independently initialized with the same seed42/142 policy, runs32,768 original cyclic event updates, and uses the same full-horizon cosine0.001→0.00001, Adam betas0.9/0.999, epsilon1e-8, no decay and clip5. All16 parent heads, child tokens, alternating coarse/fine tasks, per-parent anchor counts, targets, frames and training-versus-serving conditioning are unchanged. No warm start, early stopping, source-neighbor lookup or route retraining.
+
+Keep both sources, exact2M support,2M/4M reference prefixes, all6,656 exposed queries and six budgets, both levels16/64 and global/owned profiles. Inherit population, original teacher-neighbor targets, mass15 denominators, category semantics and bootstrap draws from ladder-v1.md/inputs-v1.json. Sealed rows255000+, confirmation sets and predecessor reserves stay closed. Persist model.pt, heads, frames, standalone package and all query/train/reference coordinates; measure request bytes and latency. Apply the already registered original-conditioning readout for interpretation only. Run first and perform the existing post-run saved-model, full-reference rank witnesses and serving checks afterward; harness faults are charged and repaired, not counted as scientific results.
+
+Primary contrast: P64_U1−P16_U1 on fine64/global/development, reporting true B15, teacher B15 retention and B2000, with all six budgets. P64_U1−P1_U1 is a secondary baseline contrast. Reuse completed controls without refitting them. Report every source/tier, including damage. A joint improvement in a particular cell requires strictly positive pointwise95% lower bounds for both B15 and teacher retention; a four-cell claim requires this in all four. Intervals are conditional on one seed and exposed adaptive data, not multiplicity-adjusted, equivalence, causal mechanism, seed-robustness or confirmation evidence.
+
+## Resource admission and next decision
+
+The measured P16_U1 loops are137.604s (OpenAlex) and137.101s (MONET). Scaling by the coordinate-parameter ratio predicts approximately1129.4s combined fitting, but throughput at this width is not measured yet. Reserve900s per fit plus600s total for projection, serving, head readouts and contingency; timeout1100s per fit. This gives a total-GPU upper projection of4.037h from the paid snapshot and keeps an additional5 CPU-core-hour allowance within40h. Numerical work stays in the current systemd cgroup, nice19, single-thread BLAS, at most8cores, GPU lease and live storage/GPU/CPU guards. /data and /data2 must remain above60GiB. No commits or pushes.
+
+After both full fits and required quality consumers, replace the width cost forecast with measured stage/loop times and inspect the primary contrasts. A longer P64 horizon is eligible if an affordable full pair can resolve the width/training interaction left by the short probe; a loss variant is eligible if new evidence makes capacity extension less informative. Neither is admitted here. Record its reason, exact recipe, both-source roster and conservative aggregate cost before launch. The campaign still targets5–7 useful fitting hours; reaching a time target alone is not a scientific reason for an unchanged fit. No early-stop forecast is asserted here.
+
+## Pre-launch timeout clarification A1
+
+The900s per-fit figure is a conservative planning allowance, not a runtime guarantee. The separate1,100s timeout is the local fit stop. Paying both full timeouts instead gives a total-GPU projection of4.148528h including the600s consumer reserve, still within8h. Any overrun is charged; live aggregate guards prevail. This clarification changes neither the scientific recipe nor the two admitted fits.

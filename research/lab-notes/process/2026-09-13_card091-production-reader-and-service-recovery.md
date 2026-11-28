@@ -1,0 +1,21 @@
+# Card091 production-reader timing and unloaded-service recovery
+
+**Machine:** GSV. **Assets:** `gsv:/data/latent-basemap/sandbox/overseer-codex/card091-phase-profiler/`, `gsv:/data/latent-basemap/sandbox/card091-stream-code/`, and the [preserved source receipts](2026-09-13_card091-production-reader-and-service-recovery/sources.json).
+
+Card091's first full-corpus admission stopped at an estimated 6069.48 seconds, above its unchanged 3600-second cumulative occupancy cap and joint deadline. No full output arrays were allocated. A charged phase profiler subsequently compared the two readers at the same six positions, with four fixed heads and two prescribed alternating repetitions. All 12 paired inputs, coordinates and activation counts matched exactly. Production-path median and maximum window times were .43221 and .43542 seconds; legacy-path median and maximum were .44447 and .57112 seconds. Cache state and concurrent work differed from the original timing run. These measurements do not explain its slow windows or establish production admission.
+
+A prospective engineering addendum makes preflight use the exact contiguous slice/copy/DONTNEED reader used by production. It retains all six original locations and adds six predetermined locations. The worst of all twelve still drives the unchanged full-corpus estimate, safety factor, checkpoint reserve and deadline. All four heads and all 103.8M rows remain required. A second measured admission miss ends this repair path.
+
+The revised chain started at 22:32:16 UTC but stopped before any device or timing work. Its service-state query rejected return code 4 after systemd had unloaded the completed transient Card090 scoring service. Card090 already has a matching audited terminal receipt. The stop consumed 4.355595 seconds, retained in the same ledger. Root assigned a narrowly scoped service-state fix: positively establish absence/inactivity and require the matching completion evidence; keep errors and unconfirmed states blocked. This stop is not a second measured admission result. The original and revised attempts remain preserved.
+
+The article overview now reports Card090's audited failure of the conjunction: both seeds improved overlap, but one missed the required practical gain. Real browser navigation and reload passed on `/explorations`, `/explorations-overview` and `/explorations-measuring-quality`, with no page errors or root redirects. Article commit `1ae4fe8`; no map default changed.
+
+## 22:41 UTC — corrected admission passed; full projection running
+
+Isolated runtime `f7f3c4a` / `1cad81d2` accepts an unloaded service only after a successful independent systemd query establishes not-found/inactive/MainPID0 and the canonical fresh Card090 successful terminal matches its launch/release/runtime. Nineteen focused controls passed. Root then ran the actual read-only service/receipt assembly, reproducing a zero remaining Card090 CPU bound. The producer and controller use the same helper. The prior pre-device stop, selection and release are archived under `gsv:/data/latent-basemap/sandbox/overseer-codex/card091-stream-predevice-archive/`; ledgers stayed cumulative.
+
+All twelve preflight positions and the fresh device gates passed after regenerated selection and release. The maximum complete window was .448533 seconds. Root independently recomputed `max × 3169 × 1.2 + 240 = 1945.681376` seconds, or 2043.038142 seconds including then-settled equivalent costs. Card cap, rolling window, joint deadline and disk checks all passed. The four-head full103.8M projection is running. This is admission evidence, not a quality result; completion validation and the frozen CPU score/audit remain required.
+
+## 22:53 UTC — current series and legacy links verified
+
+Actual browser navigation plus reload passed for the series index and all seven research chapters, with no page errors. The old `band-clouds.htm` and `band-review.html` links both reached the neighborhood-shape article. The overview and measurement chapter now explicitly state that corrected timing admission passed and full projection is running; no quality result is implied. All18 local evidence links in the provisional synthesis resolve. [Browser receipt](2026-09-13_card091-production-reader-and-service-recovery/series-browser-current.json).

@@ -1,0 +1,15 @@
+# M2 startup measurement complete
+
+**November 2, 07:08 EST. Original M2 application gap independently closed.**
+
+The nine final C/A/U products, each at requested levels 1, 2 and 3, completed fresh-process placement of the original 128 calibration inputs. Every product reproduced the saved selected-view coordinates, routing paths and parent normalization. The [independent review](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reviews/m2-original-cold-start-completion-review-v1.md) closes CAMPAIGN-M2-COLD-01 with no material objection. Earlier scientific findings, registered gates and the documented historical prose correction are unchanged.
+
+Time from parent launch to the first checked output ranged from **2.220 to 2.632 seconds**. The clock includes interpreter/imports, identity checks, parent/books/head loading, CUDA graphs, initial routing compilation, canonical-cache reading and the first placement. It ends inside the child before publication of new artifacts. These are one observation per product with uncontrolled OS cache, not latency distributions, controlled cold-disk measurements or a supported ranking of head speeds. The boundary is canonical 768D FP32 input; raw-text encoding, external transport, indexing/search and browser rendering are excluded.
+
+This fills the missing startup component alongside the original warm-serving measurements. The [shared stored-source cost attribution](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reports/m2-shared-source-cost-attribution-v1.json) reuses exactly matching R3 source/calibration evidence. Its component timings are separately attributed, not added to unrelated warm measurements and relabeled a measured complete request.
+
+The numerical task used **31.102745300 GPU-stage seconds and 30.323973 CPU seconds**, already charged by its receipt. Independent review used **0.039855587 CPU seconds**, including its failed ancestry assumption and publication, charged once. The reviewer resolved that assumption by verifying the exact scientific-v1 to v2 lineage and unchanged source definitions; it was a metadata check error, not a model failure. Tool/model orchestration and untimed process startup remain unmetered rather than zero.
+
+What remains unanswered is deployment latency across repeated cache states and workloads, plus the previously reported scientific limitations. This bounded measurement establishes the original application observation without changing map quality or promotion readiness. A prospective repeated serving study with defined cache and request conditions would distinguish initialization overhead from steady placement cost. No such extension is admitted. M3 and the final campaign resource/artifact/synthesis audit remain outstanding.
+
+[Completion successor](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reports/m2-initial-r2-audited-completion-v3.json) · [Original scientific synthesis](B-M2-synthesis-20261101.md) · [Documentary correction](B-M2-documentary-correction-20261102.md).

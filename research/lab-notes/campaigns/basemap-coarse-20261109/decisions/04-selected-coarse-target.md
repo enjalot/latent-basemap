@@ -1,0 +1,11 @@
+# Select the global3D target after CPU measurement
+
+Written November 08, 2026, 07:52 PM EST. M1's fixed utility selects UC_W2048_D3 for both sources. The selected family has certified zero development training-ID/family overlap and zero reference training-family overlap. Its utility is0.837241, versus0.663334 for the dense16-window layouts and0.629865 for compact2 P64_U8 at16 windows. The benchmark families with development overlap remain reported and ineligible. The OpenAlex-only benchmark3D utility is context, not a common four-cell candidate.
+
+Use the selected global checkpoint's displayed3D coordinates as the coarse target, retaining2M direct student support. Fit one global coarse output with no windows or fine head at approximately8.6MB and34.1MB. Compare coordinate MSE with the registered source100–2000 ranking recipe. The teacher's4M exposure carries into distillation; this does not become a matched-support comparison. The existing width1024 global map is already about14.2MB, so it remains a practical alternative if the new compression attempts fail.
+
+The full CPU study finished96 successful tasks,54 scored profiles and108 exhaustive4M rank witnesses across27 maps. The numerical snapshot is2.302676 CPU-core hours and zero GPU-stage time. Scientific intervals are pointwise and conditional on the exposed selection. R1% differences between width2048 3D and2D remain unresolved; target choice does not assert uniform dominance over all global maps.
+
+Before GPU preparation or fitting, complete independent M1 scalar review and root adoption, then local commits of the measurement record and promoted code in both repositories. A separately reviewed exact probe roster will bind target projection, A-only graph construction, all eight full32768-update probes and their complete consumers. GPU admission must record the two measurement commit hashes. The main-round horizon will then be chosen from measured costs, with explicit consumer/routing/adaptive reserves. This decision alone does not admit a GPU task.
+
+See [measurement interpretation](../experiments/measurement-interpretation.md), [complete map comparison](../experiments/measurement-learning.md) and [prospective probe protocol](03-probe-protocol-draft.md).

@@ -1,9 +1,14 @@
-"""Rooms: cutting centroids into rooms, room spheres, pushing, spacing, balancing, stability.
+"""Rooms: hierarchical container/room cuts, room spheres, pushing, spacing, balancing, stability.
 
-A room is a set of finest-level centroids (and the rows assigned to them). The functions here are the
-ones the update step uses for the rooms of arriving data and for keeping existing rooms in place.
-The cut of the base world's rooms (containers, then rooms inside each) is not in this repository; see
-the README section "What is not in this repository".
+A room is a set of finest-level centroids (and the rows assigned to them). This module unifies the
+hierarchical two-level room cut from the E3 world builds (``cut_rooms_hierarchical``: map-aware
+balanced 3D k-means containers followed by within-container 3D k-means rooms with 3D kNN dwarf
+merging, matching ``world-monet-v1-e3dbal``) with the obstacle-sphere and local-surgery room tools
+(``cut_rooms_kmeans``, ``room_stats``, ``push_outside_spheres``, ``space_rooms``,
+``balance_new_rooms``, ``stability_metrics``).
+
+Obstacle spheres used for pushing new anchors and home-spring spacing are kept on the compact
+pre-merge rooms (Round 5 decoupling invariant), while display rooms use the balanced cut.
 """
 from __future__ import annotations
 
@@ -13,6 +18,303 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.stats import spearmanr
 from sklearn.cluster import KMeans
+
+
+def _map_knn_graph(pos: np.ndarray, k: int = 15, workers: int = -1) -> tuple[np.ndarray, np.ndarray, float]:
+    """Directed 3D k-nearest-neighbour edge list ``(e, distances, median_length)``."""
+    n = len(pos)
+    k_eff = min(int(k), max(n - 1, 0))
+    if k_eff == 0:
+        return np.zeros((0, 2), dtype=np.int64), np.zeros(0, dtype=np.float64), 1.0
+    d, idx = cKDTree(pos).query(pos, k=k_eff + 1, workers=workers)
+    d, idx = np.asarray(d[:, 1:], np.float64), np.asarray(idx[:, 1:], np.int64)
+    edges = np.c_[np.repeat(np.arange(n, dtype=np.int64), k_eff), idx.ravel()]
+    dd = d.ravel()
+    sigma = float(np.median(dd)) if len(dd) else 1.0
+    return edges, dd, max(sigma, 1e-12)
+
+
+def _dedup_undirected(edges: np.ndarray, weights: np.ndarray, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Deduplicate directed edges into undirected pairs, keeping max edge weight."""
+    if len(edges) == 0:
+        return np.zeros((0, 2), dtype=np.int64), np.zeros(0, dtype=np.float64)
+    a = np.minimum(edges[:, 0], edges[:, 1])
+    b = np.maximum(edges[:, 0], edges[:, 1])
+    keep = a != b
+    a, b, w = a[keep], b[keep], weights[keep]
+    if len(a) == 0:
+        return np.zeros((0, 2), dtype=np.int64), np.zeros(0, dtype=np.float64)
+    u, inv = np.unique(a * n + b, return_inverse=True)
+    wu = np.zeros(len(u), dtype=np.float64)
+    np.maximum.at(wu, inv, w)
+    return np.c_[u // n, u % n], wu
+
+
+def balance_map_containers(
+    lab: np.ndarray,
+    mass: np.ndarray,
+    pos: np.ndarray,
+    edges: np.ndarray,
+    edge_weights: np.ndarray,
+    min_ratio: float = 0.3,
+    max_ratio: float = 2.5,
+    part_ratio: float = 1.5,
+    seed: int = 0,
+) -> tuple[np.ndarray, dict[str, int]]:
+    """Map-aware size balancing for Level-1 containers (the ``D-map-bal`` rule from E3).
+
+    Dwarfs (``size < min_ratio * mean``) merge into the surviving container sharing the highest
+    3D-kNN Gaussian edge weight (nearest surviving 3D center if disconnected). Giants
+    (``size > max_ratio * median``) split by mass-weighted 3D k-means into
+    ``ceil(size / (part_ratio * median))`` parts.
+
+    Promoted from ``latent-hunt-lab`` ``pipeline/cluster/regroup_c18.py`` (``balance_map``;
+    validated in ``research/lab-notes/campaigns/hunt-tiles-20261122/e3-c18-cuts.md``).
+    """
+    pos = np.asarray(pos, np.float64)
+    w = np.asarray(mass, np.float64)
+    lab = np.unique(lab, return_inverse=True)[1].astype(np.int64)
+    K = int(lab.max()) + 1
+    sizes = np.bincount(lab, weights=w, minlength=K)
+    mean = float(sizes.mean()) if K else 0.0
+    dw = np.flatnonzero(sizes < min_ratio * mean)
+    dwarfs = int(len(dw))
+    if 0 < len(dw) < K:
+        surv = np.setdiff1d(np.arange(K), dw)
+        isd = np.zeros(K, dtype=bool)
+        isd[dw] = True
+        cen = np.stack([np.bincount(lab, weights=pos[:, j] * w, minlength=K) for j in range(3)], axis=1) / np.maximum(sizes, 1e-9)[:, None]
+        tree = cKDTree(cen[surv])
+        target: dict[int, tuple[float, int]] = {}
+        if len(edges):
+            la_, lb_ = lab[edges[:, 0]], lab[edges[:, 1]]
+            for x, y, ww in ((la_, lb_, edge_weights), (lb_, la_, edge_weights)):
+                m = isd[x] & ~isd[y]
+                if m.any():
+                    kk, inv = np.unique(x[m] * K + y[m], return_inverse=True)
+                    s = np.bincount(inv, weights=ww[m])
+                    for key, val in zip(kk, s):
+                        d_, t_ = divmod(int(key), K)
+                        if float(val) > target.get(d_, (0.0, -1))[0]:
+                            target[d_] = (float(val), t_)
+        remap = np.arange(K, dtype=np.int64)
+        for d_ in dw:
+            d_int = int(d_)
+            remap[d_int] = target[d_int][1] if d_int in target else int(surv[tree.query(cen[d_int])[1]])
+        lab = np.unique(remap[lab], return_inverse=True)[1]
+
+    sizes = np.bincount(lab, weights=w)
+    med = float(np.median(sizes)) if len(sizes) else 0.0
+    nxt = len(sizes)
+    giants = 0
+    if med > 0:
+        for c in np.flatnonzero(sizes > max_ratio * med):
+            m = np.flatnonzero(lab == c)
+            parts = min(int(np.ceil(sizes[c] / (part_ratio * med))), len(m))
+            if parts < 2:
+                continue
+            km = KMeans(n_clusters=parts, n_init=2, random_state=seed).fit(pos[m], sample_weight=np.maximum(w[m], 1e-9))
+            a = km.labels_.astype(np.int64)
+            lab[m[a > 0]] = nxt + a[a > 0] - 1
+            nxt += int(a.max())
+            giants += 1
+    return np.unique(lab, return_inverse=True)[1].astype(np.int32), {'dwarfs_merged': dwarfs, 'giants_split': giants}
+
+
+def cut_rooms_hierarchical(
+    node_pos: np.ndarray,
+    node_mass: np.ndarray,
+    target_rooms: int | None = None,
+    target_room_size: int = 10000,
+    target_containers: int | None = None,
+    micro_cells: int = 16384,
+    min_ratio: float = 0.3,
+    max_ratio: float = 2.5,
+    part_ratio: float = 1.5,
+    knn_k: int = 15,
+    seed: int = 0,
+    workers: int = -1,
+) -> dict[str, Any]:
+    """Unified two-level hierarchical room cut over finest centroids (``e3dbal``).
+
+    Matches the published ``world-monet-v1-e3dbal`` hierarchy:
+      1. **Micro-cells (when live centroids > ``micro_cells``):** mass-weighted 3D k-means
+         (``n_init=1``) groups live centroids into ``micro_cells`` (16,384) cells so Level-1
+         clustering and 3D kNN balancing stay fast at 2^18–2^20 centroids.
+      2. **Level-1 containers (``D-map-bal``):** mass-weighted 3D k-means (``n_init=4``) into
+         ``target_containers`` (default ``150`` at full scale, or ``max(1, round(target_rooms / 14))``
+         on smaller maps), followed by ``balance_map_containers`` (merge ``< 0.3 x mean`` by 3D
+         15-NN Gaussian contact; split ``> 2.5 x median`` into ``ceil(size / (1.5 x median))`` parts).
+      3. **Level-2 rooms inside each container:** mass-weighted 3D k-means (``n_init=2``) inside
+         every container into ``round(target_rooms * mass_c / total)`` rooms (minimum 2 when the
+         target supports it), giving compact pre-merge rooms ``node_room_raw`` (used for obstacle
+         spheres to preserve Round 5's decoupling invariant).
+      4. **Level-2 dwarf merge:** rooms below ``min_ratio * mean`` merge smallest-first into the
+         non-dwarf room of the *same* container sharing the most 3D 15-NN centroid edges (else
+         nearest non-dwarf center in the same container), producing ``node_room_display``.
+
+    Zero-mass centroids inherit the container and room of their nearest live centroid on the map.
+    Returns a dict with ``node_container``, ``node_room_raw``, ``node_room_display`` (all int32
+    ``(m,)``), ``n_containers``, ``n_rooms_raw``, ``n_rooms_display``, ``thresholds`` (the world's
+    derived ``dwarf_min_rows``, ``giant_max_rows``, ``giant_part_rows``), and ``info``.
+
+    Unified from ``latent-hunt-lab`` ``pipeline/cluster/regroup_c18.py`` and
+    ``e3_world_labels.py`` (validated in ``research/lab-notes/campaigns/hunt-tiles-20261122/e3-c18-cuts.md``).
+    """
+    pos = np.asarray(node_pos, np.float64)
+    mass = np.asarray(node_mass, np.float64)
+    n_nodes = len(pos)
+    live = np.flatnonzero(mass > 0)
+    total_mass = float(mass[live].sum()) if len(live) else 0.0
+    if n_nodes == 0 or len(live) == 0:
+        z = np.zeros(n_nodes, dtype=np.int32)
+        return {
+            'node_container': z, 'node_room_raw': z.copy(), 'node_room_display': z.copy(),
+            'n_containers': int(n_nodes > 0), 'n_rooms_raw': int(n_nodes > 0), 'n_rooms_display': int(n_nodes > 0),
+            'thresholds': {'dwarf_min_rows': 0, 'giant_max_rows': 0, 'giant_part_rows': 0},
+            'info': {'micro_cells': 0, 'l1_balance': {'dwarfs_merged': 0, 'giants_split': 0}, 'l2_dwarfs_merged': 0},
+        }
+
+    k_rooms = max(1, int(round(total_mass / max(target_room_size, 1)))) if target_rooms is None else max(1, int(target_rooms))
+    k_rooms = min(k_rooms, len(live))
+    if target_containers is None:
+        if k_rooms <= 4:
+            k_cont = 1
+        elif k_rooms >= 1500:
+            k_cont = 150
+        else:
+            k_cont = max(2, min(150, int(round(k_rooms / 14.0))))
+    else:
+        k_cont = max(1, min(int(target_containers), len(live)))
+
+    live_pos = pos[live]
+    live_mass = mass[live]
+
+    # 1 & 2. Level-1 containers (via micro-cells when live centroids exceed micro_cells)
+    if k_cont == 1:
+        l1_live = np.zeros(len(live), dtype=np.int32)
+        l1_info = {'dwarfs_merged': 0, 'giants_split': 0}
+        used_micro = 0
+    else:
+        if micro_cells > 0 and len(live) > micro_cells and micro_cells > k_cont:
+            km_m = KMeans(n_clusters=micro_cells, n_init=1, random_state=seed).fit(live_pos, sample_weight=live_mass)
+            cell = np.unique(km_m.labels_, return_inverse=True)[1].astype(np.int64)
+            kc = int(cell.max()) + 1
+            c_mass = np.bincount(cell, weights=live_mass, minlength=kc)
+            c_pos = np.stack([np.bincount(cell, weights=live_pos[:, j] * live_mass, minlength=kc) for j in range(3)], axis=1) / np.maximum(c_mass, 1e-9)[:, None]
+            used_micro = kc
+        else:
+            cell = None
+            c_pos, c_mass = live_pos, live_mass
+            used_micro = 0
+
+        km_l1 = KMeans(n_clusters=min(k_cont, len(c_pos)), n_init=4, random_state=seed).fit(c_pos, sample_weight=c_mass)
+        e1, d1, s1 = _map_knn_graph(c_pos, k=knn_k, workers=workers)
+        e1, ew1 = _dedup_undirected(e1, np.exp(-(d1 / s1) ** 2), len(c_pos))
+        l1_cells, l1_info = balance_map_containers(
+            km_l1.labels_, c_mass, c_pos, e1, ew1,
+            min_ratio=min_ratio, max_ratio=max_ratio, part_ratio=part_ratio, seed=seed,
+        )
+        l1_live = l1_cells[cell] if cell is not None else l1_cells
+
+    n_cont = int(l1_live.max()) + 1
+    min_per_cont = 2 if k_rooms >= 2 * n_cont else 1
+
+    # 3. Level-2 rooms inside each container (pre-merge compact rooms)
+    l2_raw_live = np.full(len(live), -1, dtype=np.int32)
+    parent: list[int] = []
+    nxt = 0
+    for c in range(n_cont):
+        m = np.flatnonzero(l1_live == c)
+        kc = min(len(m), max(min_per_cont, int(round(k_rooms * float(live_mass[m].sum()) / total_mass))))
+        if kc <= 1:
+            a = np.zeros(len(m), dtype=np.int32)
+        else:
+            a = KMeans(n_clusters=kc, n_init=2, random_state=seed, max_iter=100).fit_predict(live_pos[m], sample_weight=live_mass[m])
+            a = np.unique(a, return_inverse=True)[1].astype(np.int32)
+        k_here = int(a.max()) + 1
+        l2_raw_live[m] = nxt + a
+        parent.extend([c] * k_here)
+        nxt += k_here
+    parent_arr = np.asarray(parent, dtype=np.int32)
+    k2_raw = nxt
+
+    # 4. Level-2 dwarf merge within the same container by 3D 15-NN boundary contact
+    sizes = np.bincount(l2_raw_live, weights=live_mass, minlength=k2_raw)
+    thr = min_ratio * float(sizes.mean()) if k2_raw else 0.0
+    dw = [int(s) for s in np.argsort(sizes) if sizes[s] < thr]
+    l2_disp_live = l2_raw_live.copy()
+    merged = 0
+    if 0 < len(dw) < k2_raw:
+        isd = np.zeros(k2_raw, dtype=bool)
+        isd[dw] = True
+        e2, _, _ = _map_knn_graph(live_pos, k=knn_k, workers=workers)
+        if len(e2):
+            same = l1_live[e2[:, 0]] == l1_live[e2[:, 1]]
+            e2 = e2[same]
+        cen = np.stack([np.bincount(l2_raw_live, weights=live_pos[:, j] * live_mass, minlength=k2_raw) for j in range(3)], axis=1) / np.maximum(sizes, 1e-9)[:, None]
+        contact: dict[int, tuple[int, int]] = {}
+        if len(e2):
+            a_, b_ = l2_raw_live[e2[:, 0]], l2_raw_live[e2[:, 1]]
+            for x, y in ((a_, b_), (b_, a_)):
+                mk = isd[x] & ~isd[y]
+                if mk.any():
+                    kk, cnt = np.unique(x[mk].astype(np.int64) * k2_raw + y[mk].astype(np.int64), return_counts=True)
+                    for key, val in zip(kk, cnt):
+                        d_, tg = divmod(int(key), k2_raw)
+                        if int(val) > contact.get(d_, (0, -1))[0]:
+                            contact[d_] = (int(val), tg)
+        remap = np.arange(k2_raw, dtype=np.int32)
+        for d_ in dw:
+            cands = np.flatnonzero((parent_arr == parent_arr[d_]) & ~isd)
+            if d_ in contact:
+                remap[d_] = contact[d_][1]
+            elif len(cands):
+                remap[d_] = int(cands[int(np.argmin(np.linalg.norm(cen[cands] - cen[d_], axis=1)))])
+            else:
+                continue
+            merged += 1
+        l2_disp_live = np.unique(remap[l2_raw_live], return_inverse=True)[1].astype(np.int32)
+
+    k2_disp = int(l2_disp_live.max()) + 1
+    disp_sizes = np.bincount(l2_disp_live, weights=live_mass, minlength=k2_disp)
+    med_disp = float(np.median(disp_sizes)) if len(disp_sizes) else 0.0
+
+    # Assign empty (zero-mass) centroids to their nearest live centroid's labels
+    node_cont = np.empty(n_nodes, dtype=np.int32)
+    node_raw = np.empty(n_nodes, dtype=np.int32)
+    node_disp = np.empty(n_nodes, dtype=np.int32)
+    node_cont[live] = l1_live
+    node_raw[live] = l2_raw_live
+    node_disp[live] = l2_disp_live
+    dead = np.flatnonzero(mass <= 0)
+    if len(dead):
+        nn = cKDTree(live_pos).query(pos[dead], k=1, workers=workers)[1]
+        node_cont[dead] = l1_live[nn]
+        node_raw[dead] = l2_raw_live[nn]
+        node_disp[dead] = l2_disp_live[nn]
+
+    return {
+        'node_container': node_cont,
+        'node_room_raw': node_raw,
+        'node_room_display': node_disp,
+        'n_containers': int(n_cont),
+        'n_rooms_raw': int(k2_raw),
+        'n_rooms_display': int(k2_disp),
+        'thresholds': {
+            'dwarf_min_rows': int(round(thr)),
+            'giant_max_rows': int(round(max_ratio * med_disp)),
+            'giant_part_rows': int(round(part_ratio * med_disp)),
+        },
+        'info': {
+            'micro_cells': int(used_micro),
+            'l1_balance': l1_info,
+            'l2_dwarfs_merged': int(merged),
+            'display_min': int(round(float(disp_sizes.min()))),
+            'display_median': int(round(med_disp)),
+            'display_max': int(round(float(disp_sizes.max()))),
+        },
+    }
 
 def cut_rooms_kmeans(node_pos: np.ndarray, node_mass: np.ndarray, k_rooms: int, seed: int = 0, init_centers: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Cut centroids into rooms by mass-weighted 3D k-means on their map positions.

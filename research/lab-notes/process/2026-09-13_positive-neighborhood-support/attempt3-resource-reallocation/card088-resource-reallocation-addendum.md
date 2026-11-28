@@ -1,0 +1,7 @@
+# Card088 resource reallocation before production training
+
+Root research allocation at 2026-09-13T17:59:05.869131+00:00, under the owner authorization through 2026-09-13T23:50:55Z. No production arm has trained. Original protocol and prior limits remain preserved.
+
+Total cumulative card occupancy stays **4800 seconds**. The per-arm ceiling changes from1600 to1800 seconds and the shared graph/preparation ceiling from1500 to1800 seconds, subordinate to the same4800-second total. This reallocates headroom; it does not add to the total GPU allocation. Prior1207.487393 seconds remain charged. The observed original15 full-dose estimate was1451.33 seconds; a preflight's active240-second reservation caused a conservative stop even though its actual settled cost was139.50 seconds. A new preflight now reports numerical/memory/dose measurements, with joint budget admission performed by the chain after stage settlement. Every fresh device check and both full-data preflights will rerun.
+
+The original audited graph is reused with its original producer manifest. Original15 versus mixture6/0 versus3/1 weights, logical epoch cadence, random seeds, original023 warm start, two60K doses, optimizer and learning rate, scorer, query/reference instruments, and all scientific gates remain unchanged. Both real leases,32GiB GPU process tree plus16GiB CPU scoring partition,30GiB global VRAM, cumulative rolling ledger and owner deadline remain mandatory. If measured complete-dose admission fails, stop without shortened arms.

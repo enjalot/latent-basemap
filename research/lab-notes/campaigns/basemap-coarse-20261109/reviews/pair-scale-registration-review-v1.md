@@ -1,0 +1,17 @@
+# W3 independent registration review
+
+November 09, 2026, 03:20 AM EST. **PASS.**
+
+Scope: pair-scale registration, exact metadata roster and decision 20, with the separately reviewed W2 scalar claims as context. No implementation, model contents, coordinates, raw pair witnesses or numerical recomputation were inspected or performed. No numerical work was launched.
+
+The exact roster selects the common W2 SELF control by the disclosed exposed point utility and fixes one new 458,752-update fit per source. Each starts from unchanged E1 rather than W2's trained state. The intended perturbation is explicit: uniformly sample only stored positive columns 0/1, representing ranks 100/250, while retaining the same full bank and negatives, self labels, loss frame, initialization, optimizer, horizon, ramp and numerical coefficient. The bank, anchor, transform, source model and coefficient bindings agree with the named controls in the reviewed records.
+
+This identifies the positive-scale/sampling recipe effect at held coefficient. It does not hold induced gradient strength fixed. The same seeds and draw shapes do not warrant claiming identical complete realized streams after changing the categorical range, and the card explicitly avoids that claim. The final 32 gradient batches follow the new sampling law and are appropriately described as sampled diagnostics rather than matched-gradient events or exhaustive averages.
+
+The first 16 actual update-zero triples are prospective execution witnesses with specified bank-row, column and endpoint checks. They do not establish uniformity or exhaustive sampling correctness. Keeping raw endpoints in artifacts and exposing only count/status to independent review preserves the agreed review boundary. Exact initial tensors, fixed coefficient, zero-warmup state and bank identity against the selected W2 control are required separately; there is no demand for equal fresh gradient norms.
+
+The roster preserves both sources, 2M direct support, both reference tiers, all approved panels and six budgets. Primary contrasts against the selected same-source W2 control, unchanged E1 and fixed M1 are clear. Exposed selection, one fitted instance, pointwise paired-family intervals and the unchanged strict practical-win rule remain explicit. Historical support and teacher exposure are retained in the claims, and protected populations remain closed. The request frame and package exclude the training transform, graph and anchors; actual bytes and canonical-input CUDA latency remain required.
+
+The supplied cost metadata declares 0.817581 expected new fitting hours, 0.981097 hours with the 20% margin, and 1.098056 hours of maximum new GPU stages after per-fit guards and consumers. The 60/30-second projection/serving bounds exceed twice each named control's supplied measurements. Paid plus maxima are 7.415336 GPU-stage hours, below the 7.5-hour planning and 8-hour hard ceilings; expected cumulative fitting is 6.431290 hours. These are forecasts, with little remaining planning headroom, not guarantees or permission to exceed live caps. The separate 2 CPU-core-hour reserve, charged failures and free-space gates remain necessary.
+
+No scientific amendments are required. Approval is limited to these two registered fits and consumers, conditional on root adoption, the preceding-round local commits and live resource admission. No later fit, extension, confirmation opening or unique-mechanism conclusion is authorized.

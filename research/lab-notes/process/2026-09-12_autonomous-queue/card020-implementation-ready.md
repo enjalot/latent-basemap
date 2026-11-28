@@ -1,0 +1,17 @@
+# Card020 implementation ready for root review
+
+Commit `ef43bcd` on `basemap-100m/card020-l1-continuation`, isolated worktree `/data/latent-basemap/sandbox/card020-code` from `2dceca6`. Existing Card016/Card019 code and outputs were not edited. No GPU work was launched.
+
+`run_card020.py` admits only the frozen original compact-L1 20K checkpoint for parent migration. It binds the complete file, model tensors, Adam state, batch/CPU/CUDA RNG, original identity, data manifest, and complete stored-feature-file SHA. Later child resume requires exact new identity and a step strictly above20K and at most80K. Model, optimizer, LR=.001, batch8192, objective, input rows/targets, and batch stream are preserved. Full40K/80K optimizer/RNG checkpoints and a native-conversion endpoint are saved. Device features are copied in bounded chunks.
+
+`card020_canary.py cpu` passes12 checks. Its CPU algebra test uses original parent model/Adam but a separate CPU generator and synthetic inputs, since CUDA RNG state is device-specific. The mandatory CUDA canary uses the actual full fixed input bank and inherited parent CUDA generator; it compares240 uninterrupted steps to a genuine120-step child checkpoint followed by120 resumed steps, including model/Adam/batch-RNG equality and wrong-config/parent/child rejection. The last120 steps supply measured throughput.
+
+`run_card020_chain.py` enforces300s cumulative card occupancy, the owner deadline and root window ledger. It admits production only when `1.25 * 60000 / measured_updates_per_second + 30s` fits the remaining budget. Setup, canary, continuation and closeout are charged. Root must launch it under both GPU locks and its resource-limited systemd wrapper. It does not launch itself or alter any queue.
+
+`card020_validator_canary.py` passes9 CPU checks: valid synthetic fixture and wrong dose, nonfinite weights, wrong identity, wrong Adam dose, wrong snapshot payload, stale and missing snapshot rejection. These fixtures are temporary CPU data, not trained heads.
+
+`score_card020.py` is a candidate CPU scorer for the unchanged original instrument and teacher/20K/40K/80K endpoints. It persists IDs, truth, coordinates and per-query arrays; applies original source/sparse/continuity and separate native frame gates; reports paired source-stratified CIs and both fixed checkpoints. The reserved10K is untouched. Projection speed is clearly inherited from the measured same-architecture20K result, not relabeled a new40K/80K benchmark. The copied instrument passes23 parity checks against complete existing teacher/20K recall and continuity arrays and original quality guards.
+
+Pending root admission review: verify wrapper/ledger ownership, run the CUDA canary, and freeze before training. All requested final hardening is applied: endpoint center/span are bound in the validator, global CPU/CUDA RNG equality is explicit in the canary, loaded local helper paths must be under the worktree, bank admission leaves six GiB device headroom, global used VRAM must remain below30GiB at recorded checks, exhausted deadlines fail before subprocess launch, and ledger admission failures record a nonzero status. The scorer explicitly selects only80K;40K is descriptive and cannot promote through selected_candidate_pass.
+
+Machine-readable receipt: `card020-implementation-ready.json`. The runtime and input hash manifests live at the worktree root. CPU receipt files are `card020-cpu-canary.json`, `card020-validator-canary.json`, and `card020-scorer-canary.json` in overseer-codex.

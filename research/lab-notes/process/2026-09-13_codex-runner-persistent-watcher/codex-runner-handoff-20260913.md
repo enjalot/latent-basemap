@@ -1,0 +1,35 @@
+# Codex runner replaces Claude runner — owner-directed handoff
+
+Owner explicitly requested at about13:00 UTC September13: the Claude runner is out of credits; use the new Codex session displayed as `basemap-runner` (owner called it `basemap runner`) instead from now on. This document is an overseer delegation within existing authority, not a new owner budget.
+
+## Roles and communication
+
+You are the implementation/execution runner. Root Codex remains research overseer, owns experiment selection, GPU admission/release, canonical latent-labs logs, CPU scoring/audit unless explicitly delegated. Do not duplicate existing jobs or modify frozen runtimes, scorers or releases. Use native `codex queue`, never terminal composer insertion. Reply once with your stable session UUID and receipt confirming handoff; thereafter report meaningful readiness/results only. Route back: `/data/latent-basemap/sandbox/overseer-codex/queue-route.json` (root UUID01a06e1e-403b-7670-a3ba-561d8015293d). `notify.py post basemap-runner <receipt> <summary>` persists events and queues root. Do not ACK routine ACKs or generate loops. Old Claude runner is superseded; do not wake it.
+
+## Authority/resources
+
+Owner autonomy until2026-09-13T23:50:55Z. Sole rolling ledger `/data/latent-basemap/sandbox/overseer-codex/cards-24h-window-ledger.json`, cap165491seconds, lock `window-ledger-write.lock`. All GPU preparation, aborted attempts, training and controller occupancy charged. CPU reporting separate. Root allocates useful admitted work; no filler merely to raise utilization. Both GPU leases `/data/latent-basemap/.gpu_lease` and `/data/latent-basemap/sandbox/.gpu.lock`; globalVRAM<30GiB, ordinary job RSS<=32GiB, host123GiB with joint CPU/GPU checks. Use checkpointed durable systemd jobs, measured full-dose preflight, exact successful positive-LR updates, bound resumable identities and isolated runtime with loaded-source hashes. No public default replacement from training or development scores.
+
+Paths: O=/data/latent-basemap/sandbox/overseer-codex; SB=/data/latent-basemap/sandbox; L=/home/enjalot/code/latent-labs; PY=/home/enjalot/code/latent-basemap/.venv/bin/python. Read L/AGENTS.md and logs/README.md before L edits; root owns canonical entries. Native article: http://gsv.local:5194/explorations-measuring-quality (no raw HTML URLs).
+
+## Current state
+
+Card083 completed and is SCORED_AUDITED. GPU currently idle because root is reviewing and preparing useful next work; do NOT restart083. Cards081/082/083 are all single-seed development negatives, no promoted model.
+
+081 degree-probability proposal vs matched inverse-CDF uniform: AUC−.000499CI[-.002500,.001503], all guards pass, no benefit over within-source shuffled. No degree-mixture sweep.
+082: same original023half-scale2M3D parent, 60K LR1e-4; removes band extra weighting or tanh loss cap separately, compares081uniform. no_band AUC+.002569 adjusted97.5%CI[.000232,.004889] but below.005; no_cap+.000852CI[-.001217,.002843]. All original/uniform point guards pass.1,976-check audit passed. GPU2301.188s includes old repaired short-preflight reporting assertion. Original failure notifications are stale.
+083: both_off60K, same parent/graph/radii/sampler. AUC+.002997CI[.000978,.005102], below.005; all other guards pass. Diagnostic interaction both_off−no_band−no_cap+uniform=−.000423CI[-.002835,.001914], no established interaction. Root final closeout/logging in progress. Runtime SB/card083-code @909e291 pushed,139-file manifest; no core edits. Do not modify.
+
+Important prior evidence: 075/077 uniform-policy2M gains; full103.8M078 B250 advantage uncertain. 0764M failed radius retention.079 lower negative weight failed sparse recall.080 sampling/weight interaction confirms no weight-only explanation. Many tiny metric gains fail multi-aspect quality; avoid optimizing a single score or post-hoc relaxing gates. Query bootstraps measure uncertainty conditional on trained heads, not seed replication.
+
+## Your first bounded task: attraction-family CPU readiness proposal
+
+Root wants a different mechanism after modest repulsion-component effects. Own CPU-only preparation in a NEW isolated `card084-code` worktree/branch from909e291 (first check it is free). Reserve084 for this task; root will not duplicate its implementation. No GPU work or training until root release.
+
+Review L/research/markdowns/0220-shape-of-attraction-umap.md and primary https://arxiv.org/html/2503.09101v3 appendixA.6. Direct-coordinate force theory does not transfer verbatim to Adam neural heads. Existing O/attraction-shape-training-diagnostic/{receipt.json,independent-audit.json,training-pairs.npz} uses5,000 TRAINING positive graph edges, no evaluation selection. The longest1% contribute48.25% of hypothetical cubic native-coordinate force vs.154% existing; longest10%99.59% vs5.65%. These are per-pair coordinate forces, NOT neural parameter gradients or semantic errors. Do not blindly transplant cubic coefficient. The paper's cubic penalty differs from quadratic attraction.
+
+Develop a concise prospective protocol and CPU scalar/gradient tests for a bounded-attraction pilot, comparing a smooth pseudo-Huber attraction to a quadratic extra-attraction control at matched initial neural-gradient scale. Proposed shapes in the SAME effective distance zeta=||y_i-y_j||/sqrt(r_i*r_j): quadratic=zeta²/2; pseudo-Huber=delta²*(sqrt(1+zeta²/delta²)-1), stably evaluated without zero-distance sqrt gradients. Delta fixed from training-only p90 effective distance, never query tuning. Positive graph edges only; no new negatives or evaluation feedback. Explain whether to reuse the current production pair forward via one default-off stateless hook or add a separately sampled training-edge bank; prefer minimal added runtime and honest sampler/RNG/resume identity. Compare against081uniform's both-on recipe from original023parent, not a selected083endpoint. Root will freeze final arms, calibration and gates after reviewing proposal. Do not implement a broad sweep.
+
+CPU deliverables: exact formulas and finite zero/near/far gradients, rotation/translation invariance, no teacher gradients, coefficient0 branch off-path identity contract, calibration plan at a FIXED original head using 8 prespecified training-only batches (10% of baseline pairwise global parameter-gradient norm; all finite positive or STOP; record spread, not assumed equal later under Adam/clipping). Root decides GPU calibration/admission. Recommend a sparse-tail/quality guard and explain which physical claim is testable. A new training-only bank or diagnostic is allowed but preserve input identity/exclusions and cap CPU RAM. All code default-off, no changes to081–083 or other active runtimes. Root owns final scoring/instrument; do not fork an incompatible metric bundle.
+
+Send a consolidated readiness/protocol receipt with code paths/commit, limitations and blockers. This is delegated CPU work while root logs083 and reviews next GPU admission; not a new owner budget request.

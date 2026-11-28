@@ -1,0 +1,5 @@
+# Next fit decision — November 08, 2026, 11:20 PM EST
+
+A1 changed the answer: matched residual packages gained20–39percentage points of R0.1%over shallow probes, while34MB improved both recalls over8.6MB. Their remaining gap to M1is about4.6–7.1points R0.1% and1.0–1.6points R1%. More residual training can still change the conclusion. A2therefore spends its next fit budget on131072-update MSE and32768-update ranking probes for both sources. Each cell's reason and measured cost forecast are in the exact roster. D2also showed the old small ranking bank generalizes poorly at long horizons and can improve its own surrogate while hurting coarse recall; do not extrapolate a long residual ranking run without its probe outcomes.
+
+R1blending helped held routing weights but did not beat the global control. E1establishes a14.19MB unchanged historical package as a stronger practical existing option, with inherited4Msupport explicitly disclosed. Keep the M1target and global function for A2. Further source-pair coverage or loss variants require a separate registration and measured budget, not an implicit extension of A2.

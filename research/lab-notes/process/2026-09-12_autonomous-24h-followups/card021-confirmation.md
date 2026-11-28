@@ -1,0 +1,17 @@
+# Card021 independent-row confirmation before any projection recommendation
+
+Freeze after the independently audited fixed1% development PASS, before sampling or scoring the new rows. CPU-only, no new model fit. Keep Card018's reserved10K untouched.
+
+Candidate remains the exactFP64-arithmetic thenFP32 output blend T+.01*(L-T); controls T and T+.01*(R-T), with the same frozen model files and alpha. No coefficient/architecture/dose selection. Primary evidence remains the chosen operational example, not a universal method claim.
+
+Draw250000 distinct full-corpus rows uniformly from the complement corpus (full IDs19344847..103816749), excluding the original12M teacher training IDs, Card019 update IDs, original fixed200K survey/reference and all recorded band query panels, plus common evaluation reference/queries. Freeze seed21021021, eligibility recipe and actual IDs before model projection. This population is newly sampled and outside the participating heads' training graphs; it is not a new data source or proof that no person has ever viewed an image. Use the first10000 rows in the original random draw order as the general confirmation panel. Do not reselect based on outputs.
+
+Project T on the entire fixed250K probe draw. The new failure cohort is EVERY row with no positive final preactivation under the deployment FP32 input/model path. Freeze this cohort based on T alone, before loading either continuation. At least40 such rows are required for the targeted confirmation; fewer is inconclusive with no adaptive extra draw. ReportFP64 activation sensitivity descriptively; it does not change membership. Project both frozen continuations only for the10000 general queries plus the failure cohort.
+
+Use the original200K full-corpus reference, fixed full-D cosine encoder-k15 truth and exactFP64 low-dimensional search with explicit boundary ties/identity exclusion. The reference includes training members as before; query identity is excluded and all new queries are outside reference. Newly compute encoder truth against the SAME reference, preserving IDs and precision. Compare unmodifiedreference or corresponding blendedreference consistently for each arm.
+
+Targeted confirmation gates: expectedB15 candidate-minus-matched-blend >=.03 and paired95%CI lower>0; expectedB250 loss<=.005 againstBOTH matchedblend and T. General confirmation: natural-query-mean B250/B2000 candidate-minus-T paired95%CI lower>=-.005, native movement mean<=.01/p99<=.05 at the ORIGINAL teacherRMS radius, and every source with>=100 general queries point-estimate recall loss<=.01 atbothbudgets. Report smaller source cohorts without declaring them validated. Report matched-blend contrasts too. Source counts are a fixed eligibility consequence, not an opportunity to drop bad outcomes.2000 paired query bootstraps, seed21021022; no new gate tuning.
+
+This confirms local rank repair and measured retention/frame behavior on new query rows. It cannot establish universal stability, a visible global-band repair, or end-to-end efficiency. Persist all IDs, teacher-only selection, exact inputs/targets or reconstructible hashes, truth, three heads' nativecoordinates, all per-query scores and paired intervals. Inspect fresh failure-cohort thumbnails only after scoring; no semantic filtering.
+
+CPU4threads,8GiB,45minute cap. NoGPU and no reservedCard018confirmation access. Independent review before any full-corpus projection or public replacement recommendation.

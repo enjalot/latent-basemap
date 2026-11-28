@@ -1,0 +1,35 @@
+# Compositional chart context: compact heads, limited tight-budget gain
+
+Updated 2026-11-01T18:46:50.091501+00:00. OpenAlex, three fresh 65,536-update heads, fixed quarter snapshots at 16,384; 4,096 exposed development families and a clean 1M reference population. All 27 registered profiles and 5,000 shared family resamples are complete. [Claims review](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reviews/m2-profile-uncertainty-review-v1.md) and [serving addendum](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reviews/m2-profile-uncertainty-review-v1-serving-addendum-v1.md).
+
+The shared compositional head is 53.4% smaller in incremental tensor state than the independent context head. It improves medium-budget recovery relative to the unconditioned and same-window root controls, but none of the three primary level-2 comparisons clears its full registered gate. The tight-budget gain is uncertain and small; the zero-recovery retention bounds remain too wide.
+
+**What did we test?** C shares chart-context tokens across three frozen residual-code levels, A uses independent packed prefix contexts, and U removes explicit chart context while retaining a similar parameter count. All use the same frozen parents, memberships, events and requested views. These controls separate context factorization, head capacity, routing, and useful geometry. This tests sharing of context parameters across frozen levels; sharing across learned encoder scales is a separate question.
+
+**Validity.** All three registered horizons completed; half was not substituted for the quarter snapshot. Saved-coordinate export and the complete 128 training plus 128 calibration panel passed ordinary eager-singleton, mixed batch, duplicate, reordered and cross-block checks for all six heads and three actual depths. The final pipeline includes both parent models, FP64 normalization, frozen CPU routing, fallback and head. A scoring implementation initially repeated whole-reference validation for every chart; the compact consumer was checked against the full-view rank/profile operator and reused completed depth profiles without retraining. A separate serving memory-lifetime bug was repaired by owning input copies before closing their mapped source. Both attempts remain charged.
+
+Recovery percentages at the primary requested level 2:
+
+| Map | B15 | B100 | B250 | B1000 | B2000 | B10000 |
+|---|---:|---:|---:|---:|---:|---:|
+| Shared C | 3.530 | 17.173 | 30.146 | 51.027 | 58.288 | 66.893 |
+| Independent A | 3.617 | 17.337 | 30.184 | 51.009 | 58.268 | 66.895 |
+| Unconditioned U | 3.473 | 16.763 | 29.561 | 50.623 | 57.957 | 66.878 |
+| Same-window root | 3.402 | 16.128 | 28.849 | 50.436 | 57.936 | 66.849 |
+| Whole root | 2.682 | 14.149 | 26.916 | 50.960 | 60.765 | 73.931 |
+
+**Mechanism evidence.** C−U at B15 is +0.057 percentage points, marginal 95% interval [−0.106,+0.218]. C−same-window-root is +0.129 [−0.029,+0.290] points. Both miss the registered +0.5-point useful margin and positive lower bound. At B250 the corresponding gains are +0.586 [+0.275,+0.894] and +1.297 [+0.999,+1.595] points. C−A at B15 is −0.086 [−0.223,+0.047] points. These are conditional estimates from the same exposed families and fixed single fits.
+
+All six recall retention bounds pass for each primary contrast, but the separately registered seven-endpoint bounds on the change in zero-B15 recovery extend above +1 point: C/A +2.319, C/U +2.298, C/root +2.323 points. A failed retention bound does not establish harm. Each primary retention family uses its own seven-endpoint Bonferroni allocation; diagnostic intervals are marginal.
+
+**Routing and tails.** The shared level-2 eligible set covers 67.896% of source target mass; 116/4,096 queries have zero coverage. Its mean legal payload is 9,574.84 references. C has zero B15 recovery for 68.31% of queries. The minimum budget for 50% target recovery is unreachable for 1,128/4,096 queries, and its full-population median is 908. For 90% recovery, 2,760/4,096 are unreachable and the median is infinite. Full per-budget tails, conditional R/C, excluded and eligible-but-missed mass, source-distance severity and calibration-frozen strata remain in the linked profiles.
+
+Residual routing improves coverage at a cost: RQ2 versus the overview depth-8 tree reduces excluded mass by 26.85%, while mean payload rises to 2.416 times and p95 payload to 3.967 times. RQ2 versus untied routing reduces excluded mass by only 3.95% with 1.444 times mean payload. None of the separate point routing screens passes. These tradeoffs cannot be credited as pure improvements in coordinate geometry.
+
+**Application utility.** C's incremental tensor state is 96,537 bytes versus A's 207,105, including persistent buffers: a 53.39% reduction. This passes the storage part of C/A only. Common parents, books, indexes and source dependencies are outside that incremental count. At level 2, five warm trials give median canonical-input placement of 5.77 ms for one row and 92.28 ms for 1,024. The measurements include both parents, normalization, routing and head transfers; they exclude raw-input canonicalization, index/search/display work, imports and controlled disk-cold loading. Five-trial p95 values are descriptive.
+
+**Promotion readiness.** None of the three primary gates passes. No confirmation, seed robustness or family rejection follows. Complete deployment dependency accounting, footprint/navigation diagnostics and several registered exposure/edge-cut/collision strata remain open. Development families are excluded from training, so a training-seen/unseen dev split is degenerate; positive graph edges exist in the training population, and query edge labels must not be fabricated.
+
+**What remains unanswered?** Whether the shared parameterization saves meaningful whole-service cost, and whether more recoverable target mass or a different independently registered objective would improve tight-budget utility. Complete the saved-artifact diagnostics first. A future test that holds memberships and actual head state budget fixed while changing context capacity would separate factorization from remaining capacity limitations; an improved router at matched legal payload would isolate exclusion from coordinate learning. No such follow-up is silently admitted here.
+
+[Scientific registration](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/registrations/openalex-m2-r2-scientific-v2.json) · [Fits](/data2/latent-basemap-research/structured-basemap-20261031/phase-b/owner-m2/heads-full-v1/result.json) · [All profiles and tails](/data2/latent-basemap-research/structured-basemap-20261031/phase-b/owner-m2/profiles-v2/result.json) · [Uncertainty and original gates](/data2/latent-basemap-research/structured-basemap-20261031/phase-b/owner-m2/uncertainty-v1/result.json) · [Serving and head state](/data2/latent-basemap-research/structured-basemap-20261031/phase-b/owner-m2/serving-v2/result.json) · [Resources](../resources.md).

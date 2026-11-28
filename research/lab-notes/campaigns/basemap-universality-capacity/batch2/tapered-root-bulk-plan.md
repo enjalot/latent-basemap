@@ -1,0 +1,11 @@
+# H48 — Can stream batches make the fixed root repair affordable?
+
+Registered continuation of [H47](tapered-root-pipeline-plan.md), with a new cost hypothesis and unchanged numerical map. Both H47 forecasts exceeded their original 1,800-second limits before quality evaluation: 2,578 seconds for MONET and 2,342 for OpenAlex. Those attempts remain unresolved; their gates are not amended.
+
+Small requests may pay excessive overhead from per-owner fixed GPU batches. Before obtaining new timings, freeze three 20,000-row batches at offsets 0, 480,000 and 980,000 of the same one-million-reference roster in stable physical-row order. Measure source access separately from mapping. Use four times the **slowest** bulk mapping time per row, twice the larger source-I/O estimate, and 120 seconds of overhead to forecast the full projection. The original 1,800-second execution bound remains. No batch-size search or fastest-observation selection.
+
+Every sampled original overview coordinate and unchanged-owner local coordinate must equal the retained canonical output. Save candidate hashes; a full projection must reproduce every sampled candidate exactly. The diagnostic computes no source-quality outcomes. If admitted, the unchanged H47 analysis measures full quality profiles, tails, visibility, density, changed owners, aligned movement and complete source-to-coordinate request costs separately for the 16- and 64-window maps on both datasets. Quality preservation gates and exposed development roles are unchanged.
+
+All fifteen stages are reserved prospectively: 1.2333 GPU-stage hours, 9.2167 CPU-core hours and 0.111 GiB, including queue allowances. Protect another 0.037 GiB for temporary projection materialization and the existing 0.2 GiB closeout reserve. Each dataset is independent. A failed cost check remains resource-limited, with no automatic retry or extension. No new fit, replication, data, embedding, confirmation or reserve access.
+
+The frozen source registration and receipts are under `gsv:/data/latent-basemap/sandbox/universality-capacity-batch2-20261029/registrations/hierarchy-tapered-root-bulk-v1.json`; implementation is `gsv:/home/enjalot/code/latent-basemap/experiments/universality_capacity_20261029/tapered_root_bulk.py`.

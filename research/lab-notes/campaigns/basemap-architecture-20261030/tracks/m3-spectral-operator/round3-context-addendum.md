@@ -1,0 +1,9 @@
+# M3 later context addendum — 06:45 published evidence
+
+Read October30,2026 at06:48UTC, after the round-three proposal and recipe were drafted. This addendum does not change their architecture, producer, primary contrasts, exposure, costs or recommendation. It records the coordinator's separately frozen [06:45 evidence refresh](../../evidence/context-update-0645.md), not new work by this researcher.
+
+The native support study separates larger fitted layouts from denser insertion anchors. At1M clean references, larger fits with the old insertion anchors reduce B250 in all four source/output contrasts, while denser insertion anchors on the same large geometry improve it. The overview-window study separately identifies filtering, a restricted-anchor insertion rule and additional local geometry; the latter contribution differs by source and budget. These are native support-based insertion studies with their own training populations and work, not our finite-memory operator results.
+
+This strengthens the reason to compare O and A2 with exactly the same64 source anchors, query attachment, reference population and producer accounting. A gain from added source support must not be credited to iterative computation. The registered four-arm interaction tests relation alignment within that matched information; it does not compare64 anchors with a larger insertion index. Because memberships differ across the four trained arms, their primary is a selected-view pipeline effect and does not isolate local coordinate geometry. No chart-local coordinate head or extra insertion rule is introduced.
+
+The published campaign's resource charges do not forecast this card or become reusable producer credit. Future execution still needs refreshed final evidence, byte-compatible inputs and measured complete-cost admission.

@@ -1,0 +1,17 @@
+# P4: locating the inactive display gradient
+
+November 1, 2026, 19:56 UTC. This is an exploratory mechanism continuation on existing artifacts, independently reviewed. The [full comparison](B-P4-complete-findings-20261101.md) retains its original quality results and gates.
+
+We tested whether the late loss-to-code attenuation comes from tanh saturation, an inactive decoder before tanh, or an already negligible output-loss derivative. The bounded CPU pass loaded J, C and the full-input R_HX at updates 0, 80,000 and 161,551. It used exactly the first 16 frozen training-calibration rows and the first original diagnostic event pack. There was no fitting or new data.
+
+The additional observation locates the attenuation at tanh on these late J/C rows. All 48 sampled component derivatives are exactly zero at both late checkpoints, as are all 16 post-tanh interface Jacobians. The decoder before tanh remains active: its final median Jacobian Frobenius norm is 3.158 for J and 3.826 for C. The output-loss derivative remains about 4.54e-5 RMS on the fixed pack. J's final pack derivative through tanh is zero; C retains 12 nonzero entries out of 53,559, with RMS 4.89e-13. R_HX retains nonzero tanh and display derivatives.
+
+The CPU recomputation differs slightly from the saved GPU values: maximum coordinate difference across these checks is 3.82e-6. Original GPU observer evidence remains authoritative for the actual training computation. C was reconnected only for the diagnostic; R_HX uses its native 179-dimensional interface, so its Jacobian norm is not a capacity-matched magnitude comparison. Model and RNG witnesses were unchanged, with no parameter gradients accumulated.
+
+This makes the mechanism explanation more specific without improving the application-quality verdict. The common displacement is approximately (-10.1878, -10.1878, -10.1878) on these 16 rows, with rounding-scale variation. A nonzero loss derivative for individual coordinates does **not** mean changing that common translation would improve a translation-invariant pair objective.
+
+We still do not know when saturation began or which training dynamics caused it. The next experiment that would distinguish causes is a newly registered, matched intervention that keeps the decoder in a measurable derivative range while holding data, event exposure and the latent objective fixed. This continuation does not authorize such a fit, establish convergence, or reject feedback and multiscale architectures as families. One switched residual still does not test genuine sharing across learned scales.
+
+The continuation completed all nine loads, costing **7.068425 measured CPU seconds and no GPU time**. Independent review cost 0.045545223 CPU seconds, charged separately once. No further diagnostic continuation is requested.
+
+[Registration](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/registrations/p4-saved-derivative-attribution-v1.json) · [All observations and source artifacts](/data2/latent-basemap-research/structured-basemap-20261031/phase-b/owner-p4/saved-derivative-attribution-v1/result.json) · [Measured receipt](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/jobs/p4-saved-derivative-attribution-v1/receipt.json) · [Independent scientific review](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reviews/p4-saved-derivative-attribution-review-v1.md)

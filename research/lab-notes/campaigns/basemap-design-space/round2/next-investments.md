@@ -1,0 +1,19 @@
+# Next investments after the four-direction exploration
+
+**Status: based on the completed four-direction round.** These are new scientific or workload questions, not a replication phase. Forecasts below are planning envelopes for a separately frozen roster; they do not admit jobs or extend the original campaign clock.
+
+**Machine:** GSV
+**Assets:** `gsv:/data2/latent-basemap-research/basemap-design-space-20261027/round2`
+
+| Direction | What the completed evidence supports | Next distinguishing observation | Initial local forecast |
+|---|---|---|---|
+| Hard-anchored growth | Useful new-row recovery across the completed arrival comparisons, exact old immobility, and small old-rank changes. Compact state alone does not establish speed. | Increase the arrival fraction using existing support and separate total-work matching from equal lifetime exposure. Does new-point gain survive while old tail/density profiles remain acceptable? Carry the warmed gather prototype only after its parity and cost checks. | 2–4 GPU-stage h, 12–30 CPU-core h, 1–3 GiB; source-cache staging and full-reference scoring included. |
+| Compact retrieval with native display | Quantization preserves far more quality than a small IVF candidate budget; native display can stay unchanged. | Measure the actual query path, including PCA, requested candidate count, ID lookup and display-coordinate fetch. Do savings survive the intended batch/concurrency workload and a larger existing reference population? | 0–1 GPU-stage h, 2–8 CPU-core h, 0.5–2 GiB; qualify index construction and truth costs before scaling. |
+| Teacher target compatibility | Local teachers help locally but compete poorly with outside references. Frame students nearly attain their constrained coordinate-error floors on all three datasets. | Before another large student fit, compare a globally compatible teacher target with an explicit context-conditioned view. Can either preserve local gain when every outside reference remains eligible, without hiding disagreement in a trivial consistency loss? | First oracle stage: 0–1 GPU-stage h, 6–12 CPU-core h, under 0.5 GiB. Admit at most one matched student comparison only if that stage establishes useful target geometry. |
+| Propagation target utility and pair generalization | Calibration, insertion, target ranking and neural fitting are separate. Free coordinates lower fitted pair KL while source recovery remains poor; short-time ID bias is now directly testable. | First score fixed models on a frozen set of previously unseen pairs between the same fitted nodes. If the fit gap is mainly memorization, change the pair/objective design. Otherwise test one changed signature/geometry hypothesis using direct target profiles before training students. | Pair readout: no GPU, 1–3 CPU-core h, under 0.05 GiB. One subsequent signature contrast: no GPU or at most 1 GPU-stage h, 4–12 CPU-core h, under 1 GiB. |
+
+The teacher and propagation questions remain worth investigating, but their current failure does not justify more unchanged training. A smaller coordinate MSE or pair KL is useful mechanism evidence only when it is kept separate from source retrieval. A free coordinate table also leaves unseen-row inference unanswered.
+
+The growth and retrieval directions have the clearest route to practical value. Their next work should test a changed operating condition, not merely increase the number of fits. Growth needs larger arrival fractions and a fair exposure/cost contrast; retrieval needs the query path and workload that would actually be served.
+
+None of these proposals needs the predecessor's fresh numerical outcomes or sealed reserve. Keep those closed. Reuse existing data and graphs, freeze any new exploratory roles before outcomes, and keep new costs separate from inherited models, graphs and embeddings. No recommendation here changes an original gate or upgrades exploratory evidence into promotion.

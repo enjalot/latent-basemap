@@ -1,0 +1,16 @@
+# Mandatory 2M controls before the full architecture program
+
+**Machine:** GSV
+**Assets:** `gsv:/home/enjalot/code/latent-labs/research/campaigns/basemap-architecture-20261030/required-2m-controls-20261031.md`, `gsv:/home/enjalot/code/latent-labs/research/campaigns/basemap-architecture-20261030/manager-prompt-20261031.md`, `gsv:/home/enjalot/code/latent-labs/research/campaigns/basemap-architecture-20261030/execution-sequence-20261031.json`.
+
+The owner asked to ensure the four missing 2M controls are completed and to prepare a manager prompt for the amended 48-hour architecture goal. After the budget distinction was made explicit, the owner selected: **complete the controls first, then run the full 48 GPU-hour architecture program**.
+
+The new handoff makes OpenAlex/MONET × width 1024/2048 × 2D at 2M support a mandatory prerequisite. All four full-horizon fits, the two actual source graphs/fuzzy targets, matched 1M/2M/4M analyses, complete profiles and an independently reviewed completion receipt must finish before architecture numerical work starts. A valid negative finding satisfies completion; a checkpoint alone, invalid comparison or stopped job does not. The old closed batch remains closed.
+
+The existing controls-only forecast is 12.333 GPU-stage hours and 135.433 CPU-core hours. A separate manager planning envelope of 16 GPU-stage / 180 CPU-core hours includes qualification/failure allowance and 8 CPU-core hours protected for closeout. It needs measured admission at four-core concurrency; some old stage forecasts assume five or nine allocated cores. Controls retain at most 6 GiB and peak at 9 GiB newly owned physical storage. Architecture limits remain 48 GPU-stage / 240 CPU-core hours, 4 GiB retained and 6 GiB physical. Combined retained and physical ceilings are 10/12 GiB, preserving controls' assets across the transition. Both data-volume floors remain 60 GiB. These handoff choices are planning allocations, not measurements or additional owner-specified limits.
+
+Architecture keeps 19 breadth + 18 selected depth + 6 shared + 5 reserve, all eight families and the earlier October 31 evidence amendments. The genuine two-learned-level sharing alternative still needs design closure; mandatory dimension and learned-window density work remain. The two-phase execution has separate charges and no automatic transfer from architecture to controls. A six-hour brief and per-question learning records make later review independent of chat history.
+
+Read-only checks reconfirmed the preceding batch's complete status, empty live-job list and absent new 2M jobs/graphs in the recorded execution directories. Fresh filesystem metadata showed about 329.37 GiB free on `/data` and 299.51 GiB on `/data2`; prior near-floor observations are stale and new admission must check again. No existing artifact was removed or moved.
+
+This work prepared documentation and a machine-readable handoff only. No GPU job, numerical experiment, runtime controller or reservation was started. The original completion manifest and the prior October 31 evidence amendment remain preserved. The new handoff has coordinator consistency validation; future independent numerical/design/completion reviews remain explicit requirements.

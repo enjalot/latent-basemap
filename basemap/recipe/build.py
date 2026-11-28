@@ -39,18 +39,17 @@ def apply_frozen_pca(X: np.ndarray, mean: np.ndarray, comps: np.ndarray) -> tupl
 def project_net(model_path: Path | str, V: np.ndarray, threads: int = 8) -> np.ndarray:
     """Positions of vectors under a trained top network, on CPU.
 
-    model_path: a checkpoint readable by ``basemap.coarse.models.global_checkpoint`` (a residual
+    model_path: a checkpoint readable by ``basemap.recipe.models.global_checkpoint`` (a residual
     bottleneck MLP or a plain MLP; the MONET network "N6" is 768 -> 2048 wide, depth 3, bottleneck
     1536, 3 outputs, 12.6M parameters, trained on a 6M-row sample for 650,874 updates).
     V ``(m, d)`` float. Returns float64 ``(m, 3)``. In the recipe V is the coarsest centroid level.
-    Training the network is not part of this package (experiments/ruler_20261109/t2.py ``fit``).
+    Training the network is not part of this package (``research/campaigns/2026-11_recipe/ruler_20261109/t2.py`` ``fit``).
 
     Moved from experiments/local_surgery_20261123/common.py; the same call as ``net_cpu`` in
-    experiments/ruler_20261109/n1.py and h2.py (latent-labs research/campaigns/basemap-ruler-20261109,
-    Parts G to N).
+    experiments/ruler_20261109/n1.py and h2.py (research/lab-notes/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md).
     """
     import torch
-    from basemap.coarse.models import global_checkpoint, forward_global
+    from .models import forward_global, global_checkpoint
     torch.set_num_threads(threads)
     net = global_checkpoint(str(model_path), 'cpu')[0]
     V = np.asarray(V, np.float32)

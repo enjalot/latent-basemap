@@ -1,0 +1,99 @@
+# Round 2 learning journal
+
+## 2026-10-27 — all four directions reopened
+
+What changed: the owner requested execution of all four next investigations. Cross-dataset idea tests take precedence over seed replication. We retain the original clock and charge phase1 first. No new scientific conclusions yet. The next observation is whether existing public roles and source/model identities support comparable experiments without exceeding storage.
+
+## 2026-10-27 — propagation calibration exposes an insertion mismatch
+
+We tested fixed-temperature diffusion targets and a training-only logit offset on OpenAlex, FineWeb and MONET/DINO, using each existing 2M training graph. The mean of raw training t1 targets is approximately 0.00004, while t16 means are 0.817, 0.656 and 0.563. Calibrating both to 0.10 preserves their ordering but does not equalize entropy.
+
+The same t1 calibration applied after the registered source-neighbor insertion produces dev means 0.983, 0.980 and 0.976. This is deterministic evidence about these targets and insertion recipe, not evidence that a student has generalized or failed. Averaging neighbor signatures changes the target population. Fitted KL and source retrieval remain informative; inserted-target KL cannot by itself identify student generalization. A matched-time extension of the lazy operator would distinguish target-transfer mismatch from student optimization. That continuation requires its own identity before execution.
+
+The first teacher scorer stopped at the strict reference-identity check because local source truth cannot be relabeled as full-reference truth. No result from that attempt is admitted. Version 2 computes complete local and full-reference source truth separately, preserving cutoff ties. Failed attempts remain charged; teacher recipe, rosters and hypotheses are unchanged. GPU propagation students run independently of CPU teacher construction.
+
+## 2026-10-27 — local teacher interference and an index tradeoff
+
+The teacher experiment now separates local fitted quality from outside-reference interference. Across OpenAlex, FineWeb and MONET, the512fitted-anchor contexts gain roughly3.53,2.45 and4.69percentagepointsB15 locally. Aligning those teachers into the native frame and admitting all65,536training references sharply reduces retrieval; approximately75–81% of the fitted anchors' returned top15 positions are outside the teacher context in the text datasets. These are query-conditioned oracle placements, not a globally consistent map. Training context coverage is77–82%; overlap-coordinate disagreement is31–37% of the native coordinate RMS. The registered frame/dense-anchor factorial will test whether either issue is recoverable by a pointwise student. Dev anchors inserted with source-IDW remain separately reported.
+
+The initial actual-index results separate quantization from candidate restriction. On FineWeb96, exhaustiveFP32B250 is0.9796 versusIVFSQ8/nprobe32at0.9613, while exactSQ8 is0.9794. The fast index measured approximately1.14ms p95 versus47.2ms for exhaustiveFP32 in its own run; latency is subject to this machine/thread/load protocol. Both32/96widths and allthree datasets remain in the roster. A separately registered fixed nprobe128 continuation tests candidate-list coverage, retaining the original gates and failures. No codec, PCA, query roster or fit seed changes.
+
+## 2026-10-27 — matching propagation time explains most of the target shift
+
+Holding the graph, hash groups, query neighbors, pair roster and training calibration fixed, we replaced neighbor averaging at time t with the registered lazy extension from each query's own initial group. The calibrated dev t1 means change from0.976–0.983 to0.078–0.082 across all three datasets. Training signatures replay within the numerical tolerance. This is strong evidence that the original insertion convention caused most of this prevalence mismatch; it says nothing yet about whether the fitted two-dimensional students recover useful neighbors. The selected-support neighbor approximation remains unchanged, so its contribution is unresolved. Existing fitted models will be scored against both target conventions; source retrieval outcomes are unchanged.
+
+Growth preparation closes identity families over the full source universe. FineWeb has382,385families shared between the old and nominally new4M-minus2M support; those families are excluded before sampling65,536new families. MONET has one such shared family. These counts describe exclusions, not rejected datasets. Each simulated arrival is one representative from a genuinely new identity component. OpenAlex preparation required a metadata-only repair to the completed phase1 closure artifact'sv2filename; no change to roles, graphs, selection rules or scientific gates.
+
+## 2026-10-27 19:36 UTC — source-truth I/O repair and comparison scope
+
+The first MONET growth truth attempt spent 843.74 GPU-stage seconds, with mean sampled GPU utilization 0.27%, repeatedly gathering wide source rows. It was interrupted; its conservative failure charge remains 4,218.70 CPU seconds. A registered execution repair stages the exact selected FP16 rows once in bounded RAM, verifies every decoded block against the source, and retains the original truth arithmetic, query/reference tiles, roles and arrival orders. No new source gather is saved to disk. The two unstarted original projections have explicit superseded receipts. Numerical results from this repair remain pending.
+
+Synthesis also found that the student registration did not select a unique primary reference population among its two development panels. Both will be reported with the original gates. Supplementary intervals cover the larger set of comparisons (20 teacher, 40 propagation and 16 serving endpoints per dataset); they do not replace original gates. We will not claim complete-family error control from the original smaller counts. Context-local and full-reference teacher recalls use different source-neighbor populations, so their subtraction is descriptive; the teacher-versus-native contrast within full references holds truth fixed.
+
+Next observations: cache/source parity and completed growth truth distinguish an I/O failure from a scientific limitation; fixed student contrasts and the source-aware teacher codebook will distinguish local target quality, global placement and pointwise fitting. The initial synthesis registration used an unsupported scheduler card label and admitted no job; v2 corrects that administrative label with identical analysis.
+
+## 2026-10-27 19:44 UTC — propagation learnability differs by domain and time
+
+All 15 initial propagation fits are complete. The calibrated distinct target with learned kernel bias yields fitted KL/constant ratios of 1.279 / 1.537 for OpenAlex, 1.205 / 1.454 for FineWeb, and 0.712 / 1.386 for MONET (time 16 / time 1). MONET's long-time target therefore meets the registered 10% fitted improvement mechanism margin; the other five cells do not. These are conditional means on the fixed fitted pair roster, not confidence about new datasets or seeds.
+
+This changes the conclusion from a common fitting failure to a dataset- and target-scale-dependent result. It does not yet establish source-retrieval utility. The free-coordinate contrast remains informative for all eligible datasets because the short-time MONET target still fits worse than a constant. Source-neighbor ordering and bounded-versus-unbounded coordinates will distinguish uninformative targets from constraints of the representation or optimizer. No new seed replication was admitted.
+
+## 2026-10-27 19:45 UTC — teacher top-15 identity audit resolves the reference-scope ambiguity
+
+All 640 contexts in each of the three datasets contain exactly the full-reference source top-15 IDs and fractional weights, with actual B15 equal to 15 in both panels. Retained rank-based recalls reconstruct exactly. The local-to-global B15 change can therefore isolate adding outside references while holding query/context teacher coordinates fixed. Fitted-anchor losses are 16.78 pp on OpenAlex, 18.03 pp on FineWeb and 16.82 pp on MONET; development insertion losses are 12.45, 12.34 and 16.15 pp.
+
+This resolves a conservative caution introduced before the audit: the eligible reference populations differ, but their source top 15 do not in these contexts. Synthesis-v2's unverified warning is superseded by the complete truth-scope audit; numerical values and gates remain unchanged. Publication-v2 incorporates this clarification, and the unstarted publication-v1 has a zero-cost superseded receipt. Broad/scaled local budgets still differ or saturate and cannot be interpreted the same way.
+
+What remains: outside-reference competition is real, but its share attributable to coordinate-frame conflict, density/scale placement, or neural fitting is not uniquely identified. The fixed teacher-factorial students and averaged-codebook control address the next part of that distinction.
+
+**19:48 UTC status correction:** the earlier “all 15 propagation fits” statement counted a teacher fit in the total. The final OpenAlex raw-target arm is still running. All calibrated/bias comparisons quoted above were complete; none of their numerical values or interpretations changes. The fit inventory will be counted by question in subsequent updates.
+
+## 2026-10-27 19:57 UTC — analytical bounds added without further training
+
+Early teacher students can reduce coordinate error while losing source retrieval. The uniform stitch proxy does not exactly minimize their inverse-context-variance weighted coordinate term. A registered closed-form weighted mean, plus clipping to the same movement box, will quantify the coordinate-component error floor and its fitted geometry. This cannot isolate network capacity from relational/anchor-loss tradeoffs or optimizer behavior, so those alternatives remain explicit.
+
+The propagation companion computes the optimistic per-pair KL permitted by each fitted bias and movement box. If that lower bound already exceeds a constant predictor, the box is sufficient to explain failure at that bias; if it does not, global consistency and optimization remain candidates. Both completions use existing models/targets and add no fit, hyperparameter sweep or replication. They wait for the first growth result in each dataset so the initial four-direction investigation proceeds.
+
+## 2026-10-27 20:04 UTC — test target fidelity directly
+
+The long-time MONET student captures target variation, but that alone need not recover source neighbors. The registered direct target readout ranks the full selected reference population using the same stored propagation probabilities. This will distinguish poor target retrieval from imperfect fitting; neighbor-versus-uniform AUC cannot establish tight retrieval on its own. All six budgets, complete score/source ties, inverse/zero tails, source-density profiles and source excess are retained. This is an existing-signature CPU evaluation with no additional fit or propagation parameter.
+
+## 2026-10-27 20:13 UTC — compact optimizer state does not establish update speed
+
+FineWeb's first growth qualification records 0.447 seconds for 384 compact-where updates and 0.185 seconds for dense masked updates. Both pass the coordinate/old-immobility checks. The compact optimizer has far fewer parameter rows, but this first-order timing is slower and does not deliberately balance warmup. We will not turn its byte reduction into a speedup claim.
+
+A registered bounded instrumentation continuation compares the original two paths and one contiguous-concatenation gather. It uses identical warm coordinates, Adam states, sampled events and schedules, with balanced method order and numerical parity checks. Sampling is included in timed blocks. It creates no new scientific map, changes no production result or gate, and adds no fit-seed replication. The observation distinguishes warmup artifacts, indexing overhead and temporary-memory tradeoffs.
+
+## 2026-10-27T20:18:34.498992+00:00 — first full-reference growth result
+
+Tested 65,536 new FineWeb families in four batches ordered by the frozen parent geometry, with 2M old coordinates fixed. Against all 2,065,536 references, new-query B15 improves 3.343 pp (99.1667% family interval [2.738, 3.984]); B250 improves 9.355 pp. New-query zero-B15 fraction falls from 0.7324 to 0.4932. Old-query B15 changes 0.078 pp and old coordinates are bitwise fixed. This establishes a useful effect for this fitted population/arrival instance, not unseen-row inference or a universal ordering benefit. Simultaneous/random arrivals and the other datasets will distinguish a general anchoring benefit from this particular arrival recipe. Full six-budget/tail/density/cohort profiles remain in `/data2/latent-basemap-research/basemap-design-space-20261027/round2/scores/growth-jina-fineweb-en-coherent_batches.json`.
+
+## 2026-10-27T20:21:38.515598+00:00 — FineWeb coordinate oracle narrows the teacher failure
+
+Computed the exact weighted coordinate-term optimum for the already fixed overlapping teacher contexts. The unconstrained MSE floor is 0.466275; the registered movement box raises it to 0.602215. The frame+anchor student reaches 0.610032, only 1.30% above the box-constrained floor. Thus a large remaining coordinate-fitting gap is not the leading explanation for this FineWeb frame arm. Yet the exact unconstrained/boxed coordinate tables recover only 0.0435/0.0521 at B15 on fitted queries, versus frozen native 0.2195. Perfecting this coordinate component is therefore not a sufficient route to source retrieval. Normal-equation, box and student-error reconstruction checks pass. This is a fitted-row result; other datasets and the source-aware transfer control remain separate. A context-conditioned map or globally compatible teacher targets would distinguish target incompatibility from this particular consensus compromise. Evidence: `gsv:/data2/latent-basemap-research/basemap-design-space-20261027/round2/reports/teacher-coordinate-oracle-jina-fineweb-en.json`.
+
+## 2026-10-27T20:24:27.882855+00:00 — direct target fidelity admits one identity-atom decomposition
+
+FineWeb direct propagation targets have t1 B15 0.00052 and t16 B15 0.27396, versus native 0.21953, while t16 B2000 is 0.43958 versus native 0.78516. Raw/calibrated rankings agree. The t1 neighbor/random AUC of 0.60186 therefore does not establish useful tight retrieval. Registered `BDS-R2-propagation-id-atom-v1` before counterfactual outcomes: measure same-hash enrichment, then subtract exactly the lazy operator zero-move atom of mass `2^-t` and renormalize its complement. Test all three existing datasets at the same times, without new groups, calibration or student fits. Maximum 1.5 CPU-core hours, zero GPU, 0.02 GiB. Removing this component while preserving the other propagated mass can distinguish arbitrary-ID collision dominance from weak graph-neighbor information; it does not remove all return-path identity effects or validate a new training recipe.
+
+## 2026-10-27T20:25:25.454418+00:00 — free coordinates separate fitting limits from target utility
+
+The first unbounded free-coordinate controls complete. FineWeb fitted KL / constant is 0.5435 at time16 and 0.7843 at time1; MONET is 0.4899 and 1.0472. These are fixed-roster descriptive means, not pair-independent confidence intervals. Useful time16 geometric fitting is feasible under this representation/optimizer on both datasets; the poor pointwise neural fits cannot establish 2D impossibility. The controls change both representation constraints and optimization, so capacity is not isolated. Source profiles and bounded counterparts determine whether better target fit preserves source utility and whether the residual box explains the gap. No unseen-row projector is created.
+
+## 2026-10-27T20:26:36.378384+00:00 — arbitrary-ID dominance explains part, not all, of t1 failure
+
+FineWeb t1 direct top15 share the query hash 99.974% of the time, compared with 0.833% for source top15. Removing only the known zero-move atom reduces retrieved same-hash fraction to 0.885% and raises B15 from 0.00052 to 0.01615. That remains far below native 0.21953; removing the ID atom is not a useful target repair by itself. Time16 changes negligibly (B15 0.27396 to 0.27422). Exact mixture reconstruction and original-target replay pass. This isolates the zero-move hash component as a major ranking distortion at t1, while remaining low source recovery can involve short-time neighbor-overlap information and the128-group approximation. New grouping/time/model sweeps are not admitted by this diagnostic. The other two existing datasets test whether this mechanism recurs.
+
+## 2026-10-27T20:29:52.527648+00:00 — all nine arrival profiles complete
+
+All three arrival rules complete on all three existing datasets, each against2,065,536 references with old coordinates exactly fixed. New-family B15 gains are2.116–2.194pp onOpenAlex,3.271–3.343pp onFineWeb,3.431–3.691pp onMONET. Broad B250/B2000 gains remain positive in every arm; old B15 mean changes range−0.052 to+0.104pp. These are fitted-coordinate cohorts, one order instance per rule. Arrival differences are much smaller than anchored-optimization gains, with a modest broad-budget cost from batched exposure in some endpoints. Exact paired99% arrival intervals and original99.1667% gates remain in synthesis. Larger arrivals and equal-lifetime versus equal-work scheduling would distinguish remaining exposure/order explanations; no further arrival fits are admitted in this round. Balanced serving timing starts after all initial fits/scores complete, avoiding the earlier shared-load timing limitation.
+
+## 2026-10-27T20:30:56.946419+00:00 — balanced serving cost qualifies the compact retrieval direction
+
+At96D, IVF-SQ8 with128probes has warm index-search p95 ratios0.170–0.174 versus exhaustiveFP32 across the three datasets; paired95% query-cluster ratio intervals span0.162–0.178. Complete serving bundles, including the native query model, save61.7–62.6% and occupy167–174MB. B250 losses versus exhaustiveSQ8 are0.469pp OpenAlex,0.143pp FineWeb,0.208pp MONET. This is a demonstrated quality/cost tradeoff with unchanged native display, not an end-to-end latency claim. Timing uses4threads,k4096,64queries×3passes; source embedding, query projection, transfer andUI are excluded. Exhaustive32D quantization alone is slower atp95 onFineWeb/MONET (ratios1.176/1.249), so byte compression does not automatically imply speed. Actual query-path/batch/concurrency measurement is the next distinguishing workload test. Original32probe gates remain unchanged.
+
+## 2026-10-27T20:36:33.998653+00:00 — round2 closes with complete evidence and open next questions
+
+All207 queued jobs are terminal (199complete,5failed with successful recoveries,3superseded before execution). The source/artifact audit passes with no issues; original gates and all23 dispositions are retained. The warm compact-where slowdown of20.7–21.2% recurs across all datasets; concat parity is exact and its time ratios0.998–1.007 all include1 within95% intervals, with35.16MB peak allocation increment versus100.45MB dense. OpenAlex repeats the short-time identity mechanism:100% same-hash target top15 versus0.625% source, and atom removal improvesB15 only to0.00990.
+
+Round2 settles at1.282 GPU-stage h/5.538 CPU-core h; aggregate3.388/19.001. Approximately30.41GiB is retained; both60GiB floors hold. Own service stopped/disabled, all process identities dead, no resource holds. Further work has explicit information-gain/cost proposals; no extension or new fit was silently admitted. This closes the requested round while leaving target compatibility, pair generalization, larger arrivals and real serving workloads open.

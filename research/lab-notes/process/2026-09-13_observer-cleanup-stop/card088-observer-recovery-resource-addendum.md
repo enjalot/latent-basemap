@@ -1,0 +1,7 @@
+# Card088 observer-repair resource addendum — 2026-09-13
+
+Root allocates a prospective engineering-recovery ceiling of 5400 seconds total (previously 4800), with 2100-second per-arm ceilings (previously 1800). Shared graph/preparation ceiling stays1800; graph-search stage stays1500. All ceilings remain subordinate to total/window limits, the existing owner deadline 2026-09-13T23:50:55Z, both GPU leases and the32GiB GPU-tree plus16GiB CPU partition. No GPU release is created by this addendum.
+
+All1813.9973822671454 prior seconds remain charged. Previous two fresh-arm estimates total2819.001608988037s, leaving only167.00100874481723s under the old cap; the previously measured device canary and two preflights alone require323.19123957585543s, before other setup/controller costs. The600-second increase funds repair validation and a complete matched retry. New actual-runtime preflight and settled-cost joint admission are still mandatory; previous estimates are planning evidence only.
+
+The two60K successful-update arms, fixed original023 parent, optimizer/LR, graph/weights, sampler, seed, frozen instruments and every quality threshold remain unchanged. Repair changes exposure telemetry to count a selected batch once even if gradient cleanup repeats zero_grad. Require a canary-only forced cleanup through actual fit, exact attempted/successful/skip/support accounting, state parity and resume before production. Previous source, attempts and graphs are preserved; no scientific conclusion follows from this repair.

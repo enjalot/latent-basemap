@@ -1,0 +1,11 @@
+# Card049 conditional CLIP transfer readiness
+
+Root review September12 20:12UTC. Existing24h owner research authority; original deadline September13 01:52:44UTC. Reserve AFTER the existing040 endpoint, with a whole3600s room check before any049GPU stage. No earlier queued stage is displaced.
+
+CPU inputs built in52.797s, peakRSS2806.637MiB, zeroGPU;131 builder checks plus805 independent CPU score/data/config controls. The805 controls include both-controls AND, sparse-decile loss, tampered interval rejection, independent bootstrap reconstruction, actual selected CLIP source/row joins and fresh512→3 initialization. They are not805 independent experiments or a device certificate. Reuses the existing provenance-aligned CLIP pool; original upstream shard alignment was not rederived.
+
+Runtime81732ef isolated and committed; core/sampler unchanged from8b7ecab. Graph and all device work remain UNRUN. Graph admission builds CLIP-specific exhaustiveFP32 fixed15 and query truth, with fixed128/18 exhaustiveCPUFP64 audits. Actual device canary tests genuine mid-step and epoch-crossing continuation plus wrong-arm/radius/input failure and radius=1 full-state equality. Cost preflight uses full300K500/3500 checkpointed fits; same60K doses or stop. Graph/prep/canaries/retries/controller time are charged against the3600s card and sole24h ledger. Per-arm1100s; globalVRAM<30GiB; hostRSS32GiB.
+
+Only half3d is a prospective candidate against BOTH ordinary and source-shuffled-half. Own CLIP truth/radius/deciles; original query/reference IDs and1800 panel. SeparateCPU scorer, direct-distance/rank/paired-bootstrap auditor and immutable releases. A numerical pass remains one-seed development evidence, not cross-encoder semantic superiority, image/text validation or public100M deployment. Higher priority032/035 full-corpus studies remain unchanged.
+
+Input-build provenance: original executed builder copy and input-build protocol are preserved; manifest-v1 is immutable. The published input manifest only corrects n_checks130→131 after the final RAM check, without changing arrays. The later protocol preflight amendment2500→3500 predates allGPU work and ensures a genuine epoch checkpoint; no training dose, quality gate or cap changed.

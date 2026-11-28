@@ -1,0 +1,9 @@
+# P3 R4 design-review closure
+
+Independent reviewer `/root/review_p3_unrolled`, 2026-10-30. **Closed at the design level, with no required repairs.** The researcher accepted the frozen review without modifying the proposal, mathematics, source notes, scalar script or original result receipt. The accompanying closure manifest verifies the response, no-change revision record, revision manifest, frozen review and preserved originals.
+
+R4-1 through R4-5 retain their scoped passing findings: complete teacher-producer removal with a matched native-only control; valid capacity/support/density-ratio arguments; ordinary-distance rank-margin conditions using the full reference scope; four consumers in two spaces with complete producer-inclusive accounting; and a measured whole-projector speed requirement distinct from arithmetic reduction. No threshold, metric, query role, fit, admission, allocation or experimental gate changed during closure.
+
+The response explicitly preserves the strongest remaining uncertainty: this fresh direct-source student may fail to retain useful geometry. The existing scalar witnesses establish no trained-model result. Whole-path implementation, ID/gather binding, joint-projection derivatives, export/batch invariance, exposure, actual cost, a useful qualified R2 teacher, heldout source utility and measured latency remain future qualifications. Seed, support and deployment limitations remain. The no-change record neither admits execution nor converts these open qualifications into completed checks.
+
+R2 first, then conditionally R4 as a replacement serving-compilation allocation, remains the recommendation. R3 continues to answer the separate retained-feature iteration-compilation question. No additional fit or atlas prerequisite is introduced. No GPU, source arrays, model weights, graphs or live evaluation artifacts were accessed for this closure.

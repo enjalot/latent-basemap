@@ -1,0 +1,11 @@
+# M3: both attention controls complete
+
+**2026-11-02 05:46 EST. Four of six registered fits complete; evaluation remains unfinished.**
+
+MONET A2 completed **59,626 successful updates in 59,646 attempts**, including 20 AMP skips. Its original 50,000 and final checkpoints retain models, exposure records, continuation state and complete 1M-row 3D training coordinates. Model, coordinate and exposure hashes at both checkpoints, plus the history hash, were checked against the completed producer. Rank refreshes occurred at updates 0, 29,813 and 59,626. The registered learning-rate schedule remains unchanged. [Evidence](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reports/m3-both-attention-controls-complete-v1.json) · [Receipt](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/jobs/m3-monet-A2-fit59626-v3/receipt.json).
+
+This fit used **3211.566844 GPU-stage seconds (0.892102 hours)** and 3208.423041 CPU seconds. All four completed O6/A2 fits together used **3.380850 GPU-stage hours**, for fitting only. Failed attempts, qualification, evaluation, inherited production and external benchmark holds remain separate. Worker maximum RSS was 3,916,005,376 bytes; Torch allocated/reserved peaks were 6,716,382,208/7,075,790,848 bytes. These measure this training worker and allocator, not minimal serving memory.
+
+The OpenAlex M256 control is now training while CPU work constructs OpenAlex calibration-to-clean-reference truth. All six MONET source-truth panels are already complete. Both M256 fits and the original exposure, mechanism, full quality/tail/cohort, uncertainty, collision, serving and payload analyses remain required.
+
+What did we learn? The qualified attention implementation can finish the registered horizon on both datasets. This is implementation evidence; it does not establish an operator benefit or an attention failure. How certain are we? Completion counters and saved exports are authenticated; scientific and application conclusions await the full consumers and independent review. The next discriminator is the matched operator-versus-attention and operator-versus-MLP comparison on each dataset, with original gates, uncertainty and tails. Promotion remains unassessed.

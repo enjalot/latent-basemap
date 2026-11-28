@@ -1,0 +1,17 @@
+# Literature capsule: Monotone operator equilibrium networks
+
+**Ezra Winston and J. Zico Kolter. 2020. “Monotone operator equilibrium networks.” Advances in Neural Information Processing Systems 33 (NeurIPS 2020).** [Primary publication](https://papers.nips.cc/paper/2020/hash/798d1c2813cbdf8bcdb388db0e32d496-Abstract.html); [paper PDF](https://papers.nips.cc/paper/2020/file/798d1c2813cbdf8bcdb388db0e32d496-Paper.pdf).
+
+## Paper capsule
+
+monDEQ defines hidden features by an equilibrium, z*=prox_f(Wz*+Ux+b), with f convex, closed and proper. Theorem 1 identifies this equation with a zero of the sum of an affine operator and the subdifferential of f. ReLU is an eligible proximal activation. The parameterization W=(1−m)I−AᵀA+B−Bᵀ, with m>0, makes I−W strongly monotone and ensures a unique equilibrium. This condition concerns the symmetric part of I−W; W need not be symmetric. Existence and uniqueness do not guarantee convergence of naive repeated network updates. The authors instead derive forward–backward and Peaceman–Rachford splitting, with convergence under their respective assumptions; the latter requires a resolvent computation. Equilibrium gradients use an implicit linear system rather than storing the entire forward trajectory. Fully connected, convolutional and multiscale implementations are evaluated on image classification. Table 1 reports 74.0±0.1% CIFAR-10 test accuracy for a 172K-parameter single-convolution monDEQ; the paper reports averages over three runs. The result supports this implementation on that benchmark, not a general claim that implicit depth outperforms explicit networks. [Sections 3–5 and Table 1](https://papers.nips.cc/paper/2020/file/798d1c2813cbdf8bcdb388db0e32d496-Paper.pdf).
+
+## Proposed basemap transfer and limits
+
+Our [M3 round2 proposal](round2-proposal.md) borrows the separation between a well-defined internal problem, its numerical algorithm and its training derivative. Each input creates a forcing field and conductances on the same 32 learned feature slots. It then runs exactly six nonlinear radial diffusion updates and decodes the resulting field into 3D. This is our proposed architecture, not an implementation or result reported by monDEQ.
+
+Our served function is the **fixed finite unroll**. Its training derivative must follow those six steps. The separately derived Hessian bound, I≼H≼3I, gives a unique equilibrium and a contraction bound, but does not assert that six steps reach it. We therefore cannot substitute an equilibrium implicit gradient or inherit the paper's equilibrium memory claim. We save a finite tape and charge its recomputation and storage explicitly.
+
+The learned slots are internal network features; neither their topology nor the stability theorem supplies semantic knowledge of the source corpus. A graph interpretation and decreasing internal energy do not establish neighborhood fidelity, population-shift robustness, reusable chart boundaries or useful navigation. Our constructive example reverses source-neighbor ordering while satisfying the internal stability conditions. The decisive transfer test is therefore matched source-quality and cost evaluation against the same-information residual MLP and attention controls, not solver residual alone.
+
+Verified against the primary proceedings page and paper on October 30, 2026. No model, corpus, package or GPU was accessed for this capsule. Previously frozen round1 and round2 artifacts remain unchanged.

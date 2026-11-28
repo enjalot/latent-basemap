@@ -1,0 +1,9 @@
+# Admit the longer controlled coarse round
+
+November 08, 2026, 08:24 PM EST. Independent probe claims and P2 registration reviews passed and are adopted. The completed probes establish a recall/tail tradeoff at 32,768 updates; they do not establish that optimization cannot improve it. The next eight fits therefore change the common horizon to 294,912 updates, with every reason and contrast written in the [registration](../registrations/main-v1.md) before any main outcome.
+
+The measured forecast is 2.849045 GPU-stage hours including a 20% margin; maximum task bounds with all projection/serving consumers total 3.65 hours. Current paid GPU-stage time is 0.320774 hours, of which 0.258983 is useful full fitting-stage time. Main work retains both sizes, both losses, both sources, 2M direct support, 2M/4M references, all panels and six budgets. It will produce complete model/head/coordinate/request artifacts and post-run verification. Every fit freezes the realized target manifest; RANK also freezes the source-pair manifest.
+
+The root adopts the narrow scientific claims and the scoped reviews. The independent reviewer did not certify implementation or recompute outcomes. A scalar-packet hygiene error initially exposed calibration request outputs to metadata inspection; that field was removed, reported as unused by the reviewer, and recorded in the claims review. No scientific numeric result changed and no numerical job failed.
+
+The local round commits are the final launch gate. Code has been committed locally as `366cf999ef4cd96c5d4293f4f00648d5d0ce21ad` (forecast and frozen input checks) and `150d4e679633bd2260dd3731b50179e3c2be1317` (report units and interval scope). The artifact main-round-commit-gate.json will bind the record commit after it exists. Queued GPU tasks require that gate. No push, protected-population access or later routing/adaptive admission is authorized here.

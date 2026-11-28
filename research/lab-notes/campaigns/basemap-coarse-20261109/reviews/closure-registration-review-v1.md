@@ -1,0 +1,17 @@
+# C0 independent registration review
+
+November 09, 2026, 04:16 AM EST. **PASS.**
+
+Scope: closure registration and exact roster, decision 19 including its pre-W3 extension, and the saved selection/budget metadata as context. No implementation, model contents, coordinate arrays, raw pair witnesses or raw report packages were inspected. No numerical calculations or tasks were performed.
+
+The roster fixes 13 CPU-only tasks: one persistence inventory, two figures and ten request profiles. Its declared inventory covers all 42 new fits and two unchanged E1 exports, with both routing realizations for each routed fit. It binds the producing registrations and completed fit/audit/coordinate-manifest records. Exact roster equality, presence, sizes and array-header checks are appropriate for the stated persistence claim. Reusing prior content hashes must remain distinguished from fresh content hashing or numerical verification, as the card requires. Original E1 verification failures are not erased by the later successful repair metadata.
+
+The two figure rosters preserve the profiles fixed prospectively in decision 19, including the W3 extension made before that study launched. Both sources and reference tiers appear with the three declared metrics and complete saved intervals. Plotting only bound scalar records, retaining their source bindings and prohibiting paired inference from interval overlap prevents a new statistical estimator from being introduced during presentation. CPU/GPU realization qualifications remain attached to those quality estimates. The final selection index is an exposed ordering of already reported common utility, with new and existing packages distinguished; it is not an exhaustive implementation search or a new confidence statement.
+
+The ten CPU profiles are fixed across five arms and both sources. Their dependencies serialize them after both rendering tasks and inventory, retaining the same 64 calibration rows, padded-256 execution, three warmups and five measured passes. Per-point singleton and batch64 timing definitions, conversion scope, excluded upstream costs, thread/affinity reporting and all-pass retention are sufficiently specified. No isolated system-load, timing-confidence-interval or causal speed claim is allowed.
+
+Timing precedes verification. Exact same-backend fresh-process replay is correctly separated from the existing tolerance-based order, duplication and singleton checks. Recording maximum error and an exact-equality flag preserves that distinction. Package-only data access, cold load/first-request time and RSS are separately reported, with coordinates excluded from review packets. These checks neither rescore CPU map quality nor repair the earlier E1 cross-backend tolerance failure by redefinition.
+
+The GPU task list is empty and the declared maximum GPU-stage allocation is zero. Seven CPU-core hours are explicitly reserved rather than reported as usage; the supplied paid CPU amount leaves ample room under 40 hours. Live accounting, free-space guards, nice 19, single-thread libraries and at most eight cores remain required. Protected populations remain closed.
+
+No scientific amendments are required. Admission is limited to the registered closure tasks, conditional on root adoption, local round commits and live resource checks. Final scalar claims still require their own review; no fitting, quality rescore, new bootstrap or protected-panel access is admitted.

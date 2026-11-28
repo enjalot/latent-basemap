@@ -1,0 +1,13 @@
+# A matched comparison of global and window maps
+
+H45 compares the retained full-horizon, width2048 global3D map with the existing16- and64-window native3D maps at exactly the same one-million unseen reference identities, source targets and1,024 exposed development queries. Earlier side-by-side means used different contracts and could not support this paired conclusion.
+
+Three new CPU evaluations per dataset use the identical retained global coordinates: unrestricted references, restriction to the existing16-window partition, and restriction to the existing64-window partition. Existing native profiles are reused only after exact query/family/reference/truth and eligibility checks. No model is trained, projected again or selected from the new outcomes.
+
+For each partition, native-minus-global decomposes into a pure visibility restriction and native-minus-restricted-global. The latter changes fitting, support, geometry and insertion together. It is a system tradeoff, not a pure architecture effect or an equal-compute comparison. Global fitting used4M examples; native charts used262k support plus the inherited overview.
+
+Primary comparisons are native16-minus-global and native64-minus-global. Keep the original exploratory margins: B15 lower95% interval above+0.5 percentage points, B2000 lower bound at least−0.5pp and zero-B15 upper bound at most+1pp. Coverage, excluded mass, eligible-but-missed mass, tails, six candidate budgets, inverse budget, source excess, collisions and source/overview cohorts remain visible. Fractions use the full declared reference population; restricting visibility never shrinks the source-truth denominator.
+
+Qualify unrestricted and16/64-restricted scoring on random and all-tied fixtures. Every real cell retains dense rank/top15 witnesses from all64 calibration regions and the original4× pilot cost rule. Bounds are900 seconds for unrestricted scoring,600 seconds for each restricted score,300 seconds for comparison per dataset and120 seconds for qualification: **4.25 CPU-core hours, zero GPU-stage hours and0.035 GiB** including overhead. Actual costs and every unfinished reservation must fit before admission.
+
+This is a new one-million protocol using the retained canonical GPU-FP32 global coordinates. It does not recreate the separately evaluated full-population CPU arithmetic or certify full-corpus behavior. No Euclidean movement is compared across unrelated frames. Existing cost scopes are linked separately, without inventing a causal speed ratio. Intervals condition on fixed fits and exposed families; confirmation and predecessor reserves stay closed.

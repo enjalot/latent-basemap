@@ -1,0 +1,11 @@
+# Card047 — occurrence of formatting markers in the stored multilingual corpus
+
+CPU-only descriptive audit, issued 2026-09-12 at 18:27 UTC after Card045. No GPU admission or quality/promotion gate.
+
+Freeze 1,200 uniformly sampled row IDs without replacement in each of the 20 multilingual blocks of the current Jina30M manifest, seed47047. The target population is the stored 750,000-row block for each language, not raw documents, all FineWeb2, or the full web. Sampling is independent of text markers and map outcomes. Preserve the full selection before reading outcomes.
+
+Read stored chunk text, chunk_token_count and chunk_index in original ordered parquet rows. Record exact text hash and source file fingerprints. Measure full-string and model-prefix (first3,000 characters) counts of: Unicode Han/Hiragana/Katakana adjacent pairs, space-separated pairs, literal [UNK], leading ##, and character lengths. Define the descriptive CJK spacing marker prospectively as at least20 adjacent-or-space-separated CJK pairs with at least80% separated by one or more ASCII spaces. Literal [UNK] and leading ## are separate markers, not proof of damaged source text. Contrast recorded500-token windows versus shorter recorded windows; do not infer original document length or reconstruct decode history from that field.
+
+Report every language and token-count stratum, observed marker proportions with Wilson95% intervals over sampled chunk rows, CJK-eligible denominators, and equal-block pooled summaries. Chunk-level sampling supports this stored-row population only; possible within-document dependence and missing raw provenance preclude document-level quality claims. No semantic/retrieval verdict, no correlation with map movement unless separately preregistered.
+
+Implementation must save selected IDs and source manifest hash before text reading, stream Arrow batches, keep text samples local, publish only derived metrics/hashes, cap CPU memory8GiB and wall15minutes. Independent audit rederives marker counts with a character scanner on all sampled strings and rechecks five selected original parquet rows per language; wrong-row controls must differ or be reported as duplicate text rather than hidden. Confirm full/3,000-character prefixes, token-count strata and summary arithmetic. No extra downloads or embedding calls.

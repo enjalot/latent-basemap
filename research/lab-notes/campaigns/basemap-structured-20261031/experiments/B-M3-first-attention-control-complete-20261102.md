@@ -1,0 +1,15 @@
+# M3: the first attention control completes its registered horizon
+
+**2026-11-02 04:48 EST. Three of six fits complete; the scientific comparison remains unfinished.**
+
+OpenAlex A2 completed **59,626 successful updates in59,645 attempts**, with19 AMP skips. The original50,000 and59,626 products retain models, complete1M-row3D training coordinates and exposure records. Rank refreshes occurred at0,29,813 and59,626. The unchanged long learning-rate schedule remains650,874 updates. [Producer evidence](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/reports/m3-first-attention-control-complete-v1.json) · [Measured receipt](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/jobs/m3-openalex-A2-fit59626-v3/receipt.json).
+
+The fit occupied **3,205.626669 GPU-stage seconds (0.890452 hours)** and used3,201.864419 CPU seconds. The maximum worker RSS was3,915,669,504bytes; Torch allocated/reserved device peaks were6,700,175,872/7,086,276,608bytes. These are worker and allocator measurements, not cgroup peak, driver occupancy or a minimal serving-memory claim. Both O6 fits and this A2 fit together used2.488748GPU-stage hours for fitting only; qualification, failures, projections, truth, evaluation and external benchmark holds remain separate.
+
+The controller moved to MONET A2 while MONET calibration-to-training-reference truth continued on CPU. Both M256 controls follow. This verifies durable execution progress within the admitted recipe. It establishes no operator-versus-attention quality effect: full accepted exposure, final mechanisms, all24profiles/eight auxiliary panels,27cohorts,65,536family draws and original application consumers remain required.
+
+The [M3 figure consumer](/data2/latent-basemap-research/structured-basemap-20261031/owner-execution/registrations/m3-saved-primary-figures-v1.json) is implemented and queued after both original uncertainty tasks. It will display each source's four maps, all six inspection budgets, the two matched operator contrasts and zero-recovery tails from saved summaries. Original pointwise intervals are drawn directly; there is no new resampling, pooled ranking or promotion claim. F0 is labeled as the inherited4M-support context. Complete tail/cohort and secondary-panel results remain in their full producer artifacts. PNG, SVG, PDF and plotted source data will be retained. Rendering has not executed yet.
+
+What remains uncertain? Whether the operator's learned computation improves geometry over both controls at the same registered update horizon, and where any benefit trades against tails or serving cost. The final matched profiles and mechanism/exposure measurements distinguish active computation from useful geometry. The separately queued initial A2 backward-scale diagnostic tests an initial measurement limitation; it does not alter training or substitute for quality results.
+
+Implementation completion is supported for this producer's declared scope. Mechanism, application utility and promotion conclusions remain pending. Independent M3 completion review follows the original full consumers.

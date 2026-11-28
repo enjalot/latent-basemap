@@ -1,27 +1,30 @@
 # latent-basemap
 
 This repository holds the code for building a stable 3D map of a large collection of embedding
-vectors, scoring it, and adding data to it without moving what is already there. The method, called
-"the recipe" below, places a hierarchy of centroids on the map (a "chain") and then places every row
-among its nearest centroids. It was developed in November 2026 on image embeddings
-(MONET, 103.6M images, DINOv2 ViT-g/14) and text embeddings (MiniLM, Jina, OpenAlex). The canonical
-implementation is the subpackage [`basemap/recipe`](basemap/recipe), with a command line
-(`python -m basemap.recipe <step>`). Everything else in the repository is research history: the
-experiment scripts that produced the reported numbers (`experiments/`), and the earlier work of
-August to October 2026.
+vectors, scoring it, cutting it into hierarchical rooms, and adding data to it without moving what
+is already there. The method, called "the recipe" below, places a hierarchy of centroids on the map
+(a "chain") and then places every row among its nearest centroids. It was developed in November 2026
+on image embeddings (MONET, 103.6M images, DINOv2 ViT-g/14) and text embeddings (MiniLM, Jina,
+OpenAlex). The canonical, self-contained implementation is [`basemap/recipe`](basemap/recipe), with
+a command line (`python -m basemap.recipe <step>`). Historical campaigns, earlier manuscripts, and
+the open-sourced research notebook live separately under [`research/`](research/README.md) and
+[`basemap/legacy/`](basemap/legacy).
 
 This is a research repository. It is not a packaged release, the data is not included, and no
 licence has been chosen yet (see the end of this page).
 
-**Earlier work, kept and linked.** Before the recipe, this repository trained a 2D parametric-UMAP
-head for MiniLM text embeddings (up to 100M chunks) and a "stored-embedding lens" for MONET. That
-material is unchanged: the previous README is at
-[`docs/README-2026-10.md`](docs/README-2026-10.md), the manuscript at
-[`paper/paper.md`](paper/paper.md), the reviewer's path at [`REVIEWER_GUIDE.md`](REVIEWER_GUIDE.md),
-and the lens documents under [`docs/`](docs) (start with
-[`docs/EMBEDDING_LENS_RESULTS.md`](docs/EMBEDDING_LENS_RESULTS.md) and
-[`docs/LENS_BUNDLE.md`](docs/LENS_BUNDLE.md)). The recipe reuses one piece of it: the small network
-that positions the coarsest centroids is a parametric-UMAP network of that kind.
+**Research history & earlier work.** The full experimental history is preserved under
+[`research/`](research/README.md): the sanitized lab notebook and campaign reports in
+[`research/lab-notes/`](research/lab-notes/README.md), campaign code in
+[`research/campaigns/`](research/campaigns/), the October README in
+[`research/docs-2026-10/README-2026-10.md`](research/docs-2026-10/README-2026-10.md), the August 2D
+100M manuscript in [`research/paper-2026-08/paper.md`](research/paper-2026-08/paper.md) (with its
+[`REVIEWER_GUIDE.md`](research/paper-2026-08/REVIEWER_GUIDE.md)), and the stored-embedding lens
+documents under [`research/docs-2026-10/`](research/docs-2026-10/) (start with
+[`EMBEDDING_LENS_RESULTS.md`](research/docs-2026-10/EMBEDDING_LENS_RESULTS.md) and
+[`LENS_BUNDLE.md`](research/docs-2026-10/LENS_BUNDLE.md)). The recipe reuses one piece from that
+earlier line: the small network that positions the coarsest centroids is a parametric-UMAP network
+of that kind (loaded by [`basemap/recipe/models.py`](basemap/recipe/models.py)).
 
 ## The recipe in one paragraph
 
@@ -63,9 +66,9 @@ in [`basemap/recipe/config.py`](basemap/recipe/config.py) (`MACHINE_DEFAULTS`).
 
 The numbers in the "measured" column are from one run: the 103.6M-row MONET map built on
 2026-11-19/20 on one RTX 5090 (32 GB), with 12 CPU processes for placement (run N1; sources at the end).
-That run was made by `experiments/ruler_20261109/n1.py`, which calls the same placement functions
-this package holds. The command line shown here has been run end to end only at test size; see
-"Status and limits".
+That run was made by `research/campaigns/2026-11_recipe/ruler_20261109/n1.py`, which calls the same
+placement functions this package holds. The command line shown here has been run end to end only at
+test size; see "Status and limits".
 
 | Step | What it does | Parameters | Measured at 103.6M rows |
 | --- | --- | --- | --- |
@@ -129,8 +132,9 @@ none beat it by the preset margin (run T6).
 ### The top network
 
 Training the top network is not part of `basemap/recipe`. The network used for MONET was trained by
-`experiments/ruler_20261109/t2.py` (`fit`) with the parametric-UMAP trainer under `basemap/pumap` on
-a 6M-row sample. `top --model` applies a saved checkpoint; `top --positions file.npy` accepts any
+`research/campaigns/2026-11_recipe/ruler_20261109/t2.py` (`fit`) with the parametric-UMAP trainer
+under `basemap/legacy/pumap` on a 6M-row sample. `top --model` applies a saved checkpoint via
+[`basemap/recipe/models.py`](basemap/recipe/models.py); `top --positions file.npy` accepts any
 `(k, 3)` array for the coarsest level. `top --pca3` is a stand-in for tests and has not been scored.
 
 Without a chain the network alone scores far below it at close range (table below). A chain whose
@@ -174,20 +178,33 @@ and beyond (run Q25).
 ## Rooms
 
 A room is a set of finest centroids and the rows assigned to them, used as the unit of display,
-naming and downloading. Two different room cuts exist and should not be confused:
+naming, downloading, and obstacle-sphere avoidance during updates. [`basemap/recipe/rooms.py`](basemap/recipe/rooms.py)
+unifies the hierarchical room cut used for the published 3D world (`world-monet-v1-e3dbal`) with
+local surgery's obstacle-sphere spacing and per-arrival balancing:
 
-- **In this package** ([`basemap/recipe/rooms.py`](basemap/recipe/rooms.py)): mass-weighted 3D
-  k-means over the finest centroids' map positions, one room per 10,000 rows. Each room gets a
-  sphere (center = mass-weighted mean; radius = 1.5 x the weighted RMS distance of its centroids),
-  and overlapping spheres are pushed apart ("spacing", scale 1.5, gap 1.3). This is the cut the
-  scored update runs used for the existing map (1,933 rooms on 19.3M rows).
-- **In the viewer's repository**: the flyable world cuts the 2^18 centroids into 138
-  containers with a map-aware balanced 3D k-means, then cuts each container into rooms by 3D
-  k-means and merges rooms under 0.3 x the mean size (1,805 rooms, 2,848 / 9,224 / 43,591 images min
-  / median / max). That code is not here; see "What is not in this repository".
+1. **Level-1 containers (`balance_map_containers`, E3 `D-map-bal`).** Live finest centroids are
+   grouped into up to 16,384 micro-cells when larger than that, cut by mass-weighted 3D k-means
+   (`n_init=4`) into target containers (`150` at scale, or `~k_rooms / 14` on smaller maps), and
+   balanced on the 3D 15-NN Gaussian contact graph: dwarfs under `0.3 x mean` merge into the
+   surviving container they share the most 3D edge weight with; giants over `2.5 x median` split
+   into `ceil(size / (1.5 x median))` parts (`138` containers on 19.3M MONET).
+2. **Level-2 rooms inside each container (`cut_rooms_hierarchical`).** Within each container, its
+   finest centroids are cut by mass-weighted 3D k-means (`n_init=2`) into
+   `round(target_rooms x mass_c / total)` rooms, giving compact pre-merge rooms (`node_room`).
+3. **Display dwarf merge & obstacle-sphere decoupling.** Rooms below `0.3 x mean` (`2,839` rows on
+   19.3M MONET) merge smallest-first into the non-dwarf room of the *same* container sharing the
+   most 3D 15-NN edges, yielding balanced display rooms (`node_room_display`: `1,805` rooms on 19.3M
+   MONET, `2,848 / 9,224 / 43,591` min / median / max). Obstacle spheres (`room_stats`, radius =
+   `1.5 x` weighted RMS distance; spaced with scale `1.5`, gap `1.3`) are built on the compact
+   pre-merge rooms (`node_room`) so merged dwarfs across pockets cannot inflate bounding spheres
+   during updates (the Round 5 decoupling finding).
+4. **Legacy flat cut (`--flat`).** Passing `--flat` runs the earlier 1-level mass-weighted 3D
+   k-means cut (`cut_rooms_kmeans`, `1,933` rooms on 19.3M MONET) used by rounds 1–4 of local
+   surgery before the E3 cut was unified into this package.
 
 ```bash
-python -m basemap.recipe rooms --map $MAP                       # k-means cut, 10,000 rows per room
+python -m basemap.recipe rooms --map $MAP                       # unified hierarchical cut (e3dbal), ~10,000 rows/room
+python -m basemap.recipe rooms --map $MAP --flat                # legacy 1-level k-means cut
 python -m basemap.recipe rooms --map $MAP --labels rooms.npy    # or bring a room id per finest centroid
 ```
 
@@ -291,8 +308,8 @@ added. "Rebuild" is a full rebuild of the map with the new data included.
   0.001 room radii between the two runs and 0.04% more than one radius.
 - **Not in the package:** splitting existing centroid cells that a familiar batch overloads (setting
   `overload_factor`). It ran in the mixed-batch experiments
-  (`experiments/local_surgery_20261123/r4_d2_fit_all.py`) but was not part of the engine used for
-  whole collections, so `update` does not do it.
+  (`research/campaigns/2026-11_recipe/local_surgery_20261123/r4_d2_fit_all.py`) but was not part of
+  the engine used for whole collections, so `update` does not do it.
 
 ## What the Embedding Push campaign did not change
 
@@ -305,33 +322,32 @@ the one above (no trained top network), so its numbers do not describe this reci
 
 - **Data.** No vectors, centroids, maps or checkpoints are included. The paths in
   `basemap/recipe/config.py` are those of the workstation the campaigns ran on.
-- **The room cut of the published world, room interiors, tiles, naming and the 3D viewer.** These
-  live in a separate repository that will be published as `enjalot/latent-space` (directory
-  `pipeline/cluster/`: `regroup_c18.py` and `balance.py` for the container cut, `e3_world_labels.py`
-  for rooms and leaves, `interior.py` for room interiors, plus the world builders). For this
-  repository to be self-contained, the container cut and its balance step would have to move here,
-  together with the frame that maps positions to the unit cube (`pipeline/scale/common.py`), which
-  some experiment scripts here import from that repository's checkout.
-- **Training the top network** (`experiments/ruler_20261109/t2.py`, on top of `basemap/pumap`).
+- **Room interiors, tiles, VLM naming, and the 3D flyable viewer.** These live in a separate
+  repository that will be published as `enjalot/latent-space` (`interior.py`, tile/KTX2 builders,
+  naming pipeline, and WebGL viewer). The base-world hierarchical container/room cut itself is now
+  unified in [`basemap/recipe/rooms.py`](basemap/recipe/rooms.py).
+- **Training the top network** (`research/campaigns/2026-11_recipe/ruler_20261109/t2.py`, on top of
+  `basemap/legacy/pumap`).
 - **The product-quantized client lookup** used to place new queries without the full centroid table
-  (`experiments/ruler_20261109/n1.py`, `client` and `lookup`).
-- **The notes and campaign reports** behind the numbers. They are in a companion notes repository
-  (`latent-labs`) that is private at the time of writing; the list of sources below gives the paths.
+  (`research/campaigns/2026-11_recipe/ruler_20261109/n1.py`, `client` and `lookup`).
 
 ## Tests and checks
 
 ```bash
-PYTHONPATH=. python -m pytest -q tests/test_recipe_smoke.py
+PYTHONPATH=. python -m pytest -q
 ```
 
-Builds a map of 30,000 synthetic 32-d rows with a `64 > 512 > 2048` chain, scores it, compares the
-score with a brute-force computation, cuts rooms, adds 6,000 rows of which half come from new
-clusters, and checks that existing rows and centroids are bit-identical afterwards, that familiar
-rows stayed on existing centroids and that novel rows got new ones. CPU only; about 4 seconds on the
-workstation. It uses a PCA stand-in for the top network.
+Runs [`tests/test_recipe_smoke.py`](tests/test_recipe_smoke.py) (default pytest target in
+`pyproject.toml`): builds a map of 30,000 synthetic 32-d rows with a `64 > 512 > 2048` chain, scores
+it, compares the score with a brute-force computation, cuts unified hierarchical rooms (and checks
+`--flat`), adds 6,000 rows of which half come from new clusters, verifies that existing rows and
+centroids are bit-identical afterwards, checks familiar vs novel routing, and exercises edge-case
+guards and `basemap.recipe` package isolation. CPU only; about 4–6 seconds on the workstation. It
+uses a PCA stand-in for the top network.
 
-`experiments/recipe_canonical_20261127/equivalence.py` recomputes saved arrays of the finished runs
-with the package (workstation paths; CPU). Results on 2026-11-27:
+[`research/campaigns/2026-11_recipe/recipe_canonical_20261127/equivalence.py`](research/campaigns/2026-11_recipe/recipe_canonical_20261127/equivalence.py)
+recomputes saved arrays of the finished runs with the package (workstation paths; CPU). Results on
+2026-11-27:
 
 | Compared | Result |
 | --- | --- |
@@ -353,15 +369,13 @@ the replay a second time differed from the first run by the run-to-run amount gi
 
 | Path | Contents |
 | --- | --- |
-| `basemap/recipe/` | The recipe: `centroids`, `build`, `place`, `score`, `rooms`, `update`, `config`, command line |
-| `basemap/coarse/`, `basemap/pumap/` | Network definitions and the parametric-UMAP trainer the top network uses |
-| `experiments/ruler_20261109/` | The campaign that arrived at the chain and built the 103.6M map (`n1.py`) |
-| `experiments/local_surgery_20261123/` | The update campaign, rounds 1 to 5 |
-| `experiments/centroid_trainers_20261121/`, `experiments/local_placement_20261121/` | Trainer and placement-rule comparisons |
-| `experiments/embedding_push_20261126/`, `experiments/plato_20261126/` | Encoder-swap campaigns (not adopted) |
-| other `experiments/` directories, `basemap/round*.py`, `tests/test_round*` | Earlier campaigns and their run-control scaffolding |
-| `docs/`, `paper/`, `REVIEWER_GUIDE.md`, `mapviewer/` | The August to October work |
-| `archive/early-prototypes/` | Archived February 2025 to July 2026 Modal launchers, helpers, and notebooks |
+| [`basemap/recipe/`](basemap/recipe/) | **The canonical recipe:** `centroids`, `models`, `build`, `place`, `topk`, `score`, `rooms`, `update`, `config`, and CLI (`__main__.py`). Self-contained; zero imports from `legacy/` or `research/`. |
+| [`tests/`](tests/) | `test_recipe_smoke.py` (default `pytest` target); historical test suites in `tests/legacy/`. |
+| [`basemap/legacy/`](basemap/legacy/) | Earlier packages kept for provenance: `pumap/` (parametric-UMAP trainer), `coarse/`, `lens/` (Oct stored-embedding lens/projectors/reference codec), `rounds/` (Jul–Aug R0001–R0268 execution machinery), `ruler/`. |
+| [`research/lab-notes/`](research/lab-notes/README.md) | **Open-sourced research history:** sanitized markdown reports, plans, reviews, `basemap-log.md`, and `basemap-100m/` round records exported from `latent-labs`. |
+| [`research/campaigns/`](research/campaigns/) | Campaign code grouped by era: `2026-11_recipe/` (ruler, local surgery, trainers, placement), `2026-11_encoder_swaps/` (plato, embedding push, midlayer bridge), `2026-10_architecture/`, `2026-07_09_parametric/`. |
+| [`research/paper-2026-08/`](research/paper-2026-08/paper.md), [`research/docs-2026-10/`](research/docs-2026-10/README-2026-10.md), [`research/viewer-2026-08/`](research/viewer-2026-08/) | Earlier 2D 100M MiniLM manuscript, October stored-embedding lens docs, and static 2D map-pack viewer. |
+| [`archive/`](archive/early-prototypes/README.md) | Archived Feb 2025–Jul 2026 prototypes (`early-prototypes/`), `autoresearch/`, and legacy requirements files. |
 
 ## Status and limits
 
@@ -373,10 +387,10 @@ the replay a second time differed from the first run by the run-to-run amount gi
   lookup path as if unseen rather than reading their stored positions; a separate held-out query set
   was not scored at 103.6M.
 - The command line has run end to end only on the 30,000-row test. Its functions reproduce saved
-  arrays of the large maps (table above), but the large builds were driven by the experiment
-  scripts, which also handle storage order and the GPU lease. The command line's `rows` step uses
-  a simpler exact search than the one that took 2.3 GPU-hours at 103.6M rows; its cost at that
-  size is not measured.
+  arrays of the large maps (table above), but the large builds were driven by the campaign scripts,
+  which also handle storage order and the GPU lease. The command line's `rows` step uses a simpler
+  exact search than the one that took 2.3 GPU-hours at 103.6M rows; its cost at that size is not
+  measured.
 - The centroid fit in the package is the one the update campaign used. The two large builds used the
   same loop from their own scripts (`n1.py`, `m1.py`) without a renormalization step; those two
   scripts were not rewired, and no saved centroid level was refitted to compare.
@@ -384,28 +398,31 @@ the replay a second time differed from the first run by the run-to-run amount gi
   width, and the 32-d test passes, but no other width has been scored on real data.
 - A map's quality at 2,000 neighbours and beyond depends on the top network, which is trained
   separately and takes about three GPU-hours.
-- Rooms as published come from another repository; the room cut here is the simpler one.
+- The unified hierarchical room cut (`cut_rooms_hierarchical`, `e3dbal`) is now in
+  `basemap/recipe/rooms.py`, while room interiors, KTX2 tiles, VLM naming, and the 3D flyable viewer
+  remain in `enjalot/latent-space`.
 
 ## Sources
 
-Paths are in the companion notes repository unless they start with `experiments/` or `/data2`.
+Every campaign report cited above is now included under [`research/lab-notes/`](research/lab-notes/README.md).
+Paths starting with `/data2` refer to large binary run artifacts on the workstation (not committed).
 
 | Topic | Source |
 | --- | --- |
-| 103.6M build: times, scores, GPU and CPU totals | `research/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md`; run files `levels/*/fit.json`, `map/meta.json`, `scores.json`, `gpu-ledger.md` under `/data2/latent-basemap-research/ruler-20261109/n/monet-104m/` |
-| Top network N6 | `fit.json` beside the checkpoint (`.../ruler-20261109/h/h2/monet/fits/monet-n6000000-w2048-d3-s42/`) |
-| Placement rule held against 12 alternatives (T6) | `research/campaigns/basemap-ruler-20261109/t6-local-placement-learning.md` |
-| Single network over the finest centroids (Q25); UMAP-topped chain (L2) | `research/campaigns/basemap-ruler-20261109/q25-learning.md`, `part-l-l2-learning.md` |
+| 103.6M build: times, scores, GPU and CPU totals | [`n1-monet-104m-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md); run files under `/data2/latent-basemap-research/ruler-20261109/n/monet-104m/` |
+| Top network N6 | `fit.json` beside the checkpoint (`/data2/latent-basemap-research/ruler-20261109/h/h2/monet/fits/monet-n6000000-w2048-d3-s42/`) |
+| Placement rule held against 12 alternatives (T6) | [`t6-local-placement-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/t6-local-placement-learning.md) |
+| Single network over the finest centroids (Q25); UMAP-topped chain (L2) | [`q25-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/q25-learning.md), [`part-l-l2-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/part-l-l2-learning.md) |
 | 19.3M map score | `/data2/latent-basemap-research/local-surgery-20261123/t0_monet19m/t0_summary.json` |
-| Updates, round 1 (rebuild comparison, speed, middle-range misses, PCA on outside data) | `research/campaigns/local-surgery-20261123/report.md` |
-| Updates, final settings (fit-all, one-sided placement, sequences, end-to-end run) | `research/campaigns/local-surgery-20261123/r4-report.md`; review entry of 2026-11-26 in `logs/topics/basemap.md` |
-| Room balance, k-means non-determinism | `research/campaigns/local-surgery-20261123/r5-interiors-learning.md` |
-| Published world's room cut | `research/campaigns/hunt-tiles-20261122/e3-c18-cuts.md` and the world's build record |
-| Embedding Push | `research/campaigns/embedding-push-20261126/ep-report.md` |
-| Equivalence table, 21 s replay, top network 1.7 s | `experiments/recipe_canonical_20261127/` (this repository), run 2026-11-27 |
+| Updates, round 1 (rebuild comparison, speed, middle-range misses, PCA on outside data) | [`local-surgery-20261123/report.md`](research/lab-notes/campaigns/local-surgery-20261123/report.md) |
+| Updates, final settings (fit-all, one-sided placement, sequences, end-to-end run) | [`local-surgery-20261123/r4-report.md`](research/lab-notes/campaigns/local-surgery-20261123/r4-report.md); 2026-11-26 entry in [`basemap-log.md`](research/lab-notes/basemap-log.md) |
+| Room balance, obstacle decoupling, k-means non-determinism | [`r5-interiors-learning.md`](research/lab-notes/campaigns/local-surgery-20261123/r5-interiors-learning.md) |
+| Hierarchical container & room cut (`e3dbal`) | [`e3-c18-cuts.md`](research/lab-notes/campaigns/hunt-tiles-20261122/e3-c18-cuts.md) and [`e3-worlds.md`](research/lab-notes/campaigns/hunt-tiles-20261122/e3-worlds.md) |
+| Embedding Push | [`ep-report.md`](research/lab-notes/campaigns/embedding-push-20261126/ep-report.md) |
+| Equivalence table, 21.3 s replay, top network 1.7 s | [`recipe_canonical_20261127/`](research/campaigns/2026-11_recipe/recipe_canonical_20261127/), run 2026-11-27 |
 
 ## Licence and citation
 
 The root repository, model and map licences have not been selected. The BSD licence under
-`basemap/pumap/` applies to that nested upstream-derived package, not to the whole repository.
+`basemap/legacy/pumap/` applies to that nested upstream-derived package, not to the whole repository.
 Citation metadata will be added with a release tag.

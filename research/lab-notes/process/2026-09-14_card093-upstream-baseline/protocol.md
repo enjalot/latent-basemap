@@ -1,0 +1,13 @@
+# Card093: archival UMAP and neural baseline, native 2D
+
+Frozen prospective diagnostic for the new 2026-09-13T23:52:32Z window. No training, no promotion gate, no historical gate changes.
+
+Use the two saved MiniLM384 R0216 2M-row coordinates (upstream-06dev-2m and umap-md000-x4bs16k-winner). Verify current substrate/provenance against the original manifest, map shape/finite values and writer/summary row contract; hash current coordinates. This does not retroactively pin the old execution, graph, complete epochs or dirty code. Metadata claims upstream 67ca365; exact historic execution provenance remains incomplete.
+
+The old quickFFR numbers are not the truth instrument. Use exact direct FP64 Euclidean distances on stored FP32 encoder vectors (the upstream fit default metric), report their norm range. Sample seed93093:450 rows per each of four sources for the 1800-row closed panel; first225 selected per source form900 full-reference queries. All are fitted rows in both layouts. Remove all900 query IDs from the 2M reference; do not compare this to held-out model prediction. Panel excludes each self. Native2D only; no camera projection.
+
+Panel: unchanged audited Card058 rank/tie metrics Q_NX/R_NX, inverse-K AUC, trustworthiness/continuity K5,15,50,150,250,500; scale-fitted stress and Shepard correlation. Same-panel PCA2, random2 and constant2 controls prevent stress and tie misinterpretation. Report source groups and distributions, paired source-stratified2000 query bootstrap intervals; descriptive multiplicity, no significance-based winner selection.
+
+Full-reference: exhaustive two-pass GPU FP64 candidate screen over1,999,100 eligible rows, tolerance2e-12 followed by direct CPU FP64 finalization; fractional exact HD boundary ties. Screen must agree with direct distances to tolerance/4. Independently recheck all retained candidates and3 exhaustive CPU queries before an audited claim. Low-dimensional exact FP64 distances with uniform boundary-tie expectation at B15/250/2000; encoder15-neighbor recall, encoder-neighbor mapped radius (log/Spearman scale fidelity), native neighbor radius, source and sparse encoder-radius deciles. Distance-regret and global/panel metrics are separate descriptors. No assertion that all are mutually achievable or that one baseline is a ceiling.
+
+GPU stage cap1200s, one device under both actual leases; internal deadline with settlement, external service bound, globalVRAM<30GiB and RSS<16GiB. Measured full two-pass admission must include current prep and120s reserve; no dose truncation. CPU cap1800s/16GiB separate. Existing source bodies stay unchanged; new window ledger only. All attempts retained. STOP on invalid inputs or numerical/resource failure; no scientific verdict from a failed stage.

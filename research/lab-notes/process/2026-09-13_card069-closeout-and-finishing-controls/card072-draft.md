@@ -1,0 +1,9 @@
+# Card072 draft: single-trajectory checkpoint averaging
+
+Status: CPU preparation idea, NOT a GPU release or completed experiment. Written before Card070 endpoints/scoring. Review and freeze complete measurement/runtime before implementation.
+
+Motivation from SWA (https://arxiv.org/abs/1803.05407), not a claim its classification/SGD evidence transfers to AdamW maps. Compare the final head to an arithmetic mean of five late model states from each existing trajectory:069continued and070high. Use the last four completed EPOCH checkpoints by successful step below60K plus the60K endpoint; require distinct steps, matching admissions, full finite state, and actual no-BatchNorm module assertion. Do not average optimizer state or export averaged weights as resumable training checkpoints. Record exact steps/SHAs and averaging precision. Independent repeated-sum/online-mean canary, identity-average no-op, and nonfinite/wrong-shape rejection required.
+
+An output-coordinate ensemble of those same five heads is a descriptive control; report native frame changes and do not confuse averaging coordinates with averaging parameters. Avoid fitting an evaluation-selected alignment. Use training-only gauge diagnostics if needed. No new training needed to test existing checkpoints. CPU inference/scoring can run beside GPU work; any GPU fidelity/cost stage must be separately admitted through both leases and charged.
+
+Prospective policy still needs full freeze: paired source-stratified multiscale overlap vs each own endpoint, adjusted intervals for two trajectories, all recall/continuity/trust/scale/global guards. Do not choose the better trajectory first and call it confirmed; observed data are development only. If this diagnostic is useful, only then design a dedicated cyclic/averaged training pilot. If070 disproves lowLR attribution,072 may still test trajectory averaging as a distinct hypothesis; neither prior result is rewritten.

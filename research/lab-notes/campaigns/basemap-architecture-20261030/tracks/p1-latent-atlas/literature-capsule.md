@@ -1,0 +1,17 @@
+# Adaptive Neural Trees
+
+**Authors:** Ryutaro Tanno, Kai Arulkumaran, Daniel C. Alexander, Antonio Criminisi, Aditya Nori. **Year:** 2019. **Venue:** Proceedings of the 36th International Conference on Machine Learning, PMLR97, pages6166–6175. [Primary publication record](https://proceedings.mlr.press/v97/tanno19a.html); [primary paper](https://proceedings.mlr.press/v97/tanno19a/tanno19a.pdf).
+
+## Method and reported results
+
+Adaptive Neural Trees combine binary routing, learned transformations on edges, and predictive models at leaves. Each root-to-leaf path composes feature transformations; shared prefixes reuse representations across descendant experts. For supervised classification or regression, the predictive distribution sums leaf predictions weighted by products of routing probabilities. Training minimizes negative log likelihood. Architecture growth uses validation likelihood to choose between splitting a leaf, deepening its transformation, or leaving it unchanged; subsequent refinement updates the grown model globally. Multipath inference evaluates the mixture, whereas single-path inference greedily follows confident routers and is an approximation. On MNIST, ANT-MNIST-C reports 1.62% multipath error versus 1.68% single-path error, with 39,670 total parameters and 7,956 parameters used per input on average. Its 7,956 figure therefore describes active computation, not total storage. Experiments also cover SARCOS and CIFAR-10. Ablations disabling either transformers or routers produce worse errors in the reported configurations. These empirical comparisons do not establish universal accuracy preservation under hard routing. [Method§3–4; results Tables3–4](https://proceedings.mlr.press/v97/tanno19a/tanno19a.pdf).
+
+## Proposed basemap transfer and limits
+
+Our proposed transfer is to compose local hidden-state corrections along a frozen route, reuse each prefix across its descendants, and expose a persistent3D coordinate at every named prefix. Fine branches then reserve some parameters for local corrections while sharing coarse computation. This is a hypothesis about local capacity and optimization, not a demonstrated basemap result from the paper.
+
+The decisive controls are additive prefix corrections using exactly the same parameter blocks and a dense node-conditioned head with approximately matched resident capacity. All use identical source information, events, eligible windows and reference truth. This tests whether composition itself helps. A hard split can exclude source neighbors irreversibly; no downstream transform recovers those neighbors within that child window. Our coordinates therefore remain a named atlas with separately audited eligibility, not averaged predictions in incompatible chart frames.
+
+The proposed initial screen fixes routing before head training, omits architecture growth, and counts the frozen4M parent plus all reference/view storage. Conditional arithmetic savings must be measured in the actual dispatcher and in complete placement. A cheap path does not make the resident model or the inherited root disappear. Point-selected prefix navigation is specified; arbitrary root-region zoom selection remains unsupported. See the frozen [P1 round2 proposal](round2-proposal.md) and [mathematical audit](round2-math.md).
+
+**Verification:** publication metadata, equations and table entries rechecked against the primary publication on2026-10-30. Method/results paragraph:155 words, excluding its citation. No corpus, model or GPU work; frozen round1/round2 artifacts unchanged.

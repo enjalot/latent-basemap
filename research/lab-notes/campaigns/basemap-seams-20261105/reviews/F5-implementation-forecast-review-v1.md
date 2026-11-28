@@ -1,0 +1,15 @@
+# F5 implementation and forecast review
+
+The inspected implementation preserves the registered five-control, two-level study. Both source-level gaps found during review are now closed: paired fidelity comparisons and actual research-process dependency/memory observations. Numerical results remain pending; this review does not certify their outcome or interrupt ongoing fits.
+
+All inputs use the same insertion root and routing, with IDs retaining self-exclusion semantics. The five arms consume the same parent-balanced event roster for 32,768 total global updates, saving 16,384 and 32,768. Inactive independent banks and shared embeddings retain the registered optimizer behavior. Common parent normalization/display, distinct 16/64 eligibility and exact static global aliases are preserved.
+
+The complete source-quality roster is 160 logical student plus 16 teacher cells. The analysis successor adds 170 paired fidelity contrasts per source: 80 architecture, 50 checkpoint and 40 density, using authenticated common draws and family/column identities. Teacher top15-set retention remains distinct from source-truth recovery. Undefined values remain explicit.
+
+The project successor inventories actual constructor/model/frame files once per inode and observes loaded RSS/HWM and CUDA memory. These include oversized inherited research containers. Batch-one still executes all 16 padded parent banks; per-parent parameter counts are not executed-work counts. Loaded canonical-input timings exclude process startup and raw-source preprocessing.
+
+The admission arithmetic reconciles to 6,494 GPU-stage seconds and 62,488 CPU seconds, including 53,994 for source scoring and 2,000 for remaining consumers. Paid F5 work plus the 1,800-second CPU closure reserve totals 64,312.578731 seconds against 64,800. Global paid+forecast+reserves total 202,551.580378 CPU and 29,325.412118 GPU seconds against 216,000/39,600. These are forecasts, not proven maxima: native64 eligibility may change scoring cost, and the consumer reserve is not a budget for exhausting every job timeout. Seven 7 GiB score workers plus a 24 GiB GPU worker fit the actual 110 GiB aggregate host envelope.
+
+No unresolved material source/forecast objection remains. Completed fidelity, request parity, resource observations and actual costs still need their normal result interpretation. No family rejection, automatic promotion or changed gate follows from this review.
+
+Exact current additions: analysis 1fc4d0c05ed3131206db9ea72bf662bc0694235b430c7cda9b9a4c0e171e07b5, project 604dbf8a4cff371a3991543c4e70ead72c49af1ecab7294423802c9955e619a6; immutable prior source snapshots and all registration/admission bindings are in the JSON. CPU accounting is recorded once in /data2/latent-basemap-research/seams-20261105/accounting/F5-implementation-forecast-review-v1.json and includes publication. Instrumented warning/parse failure cost is retained; one pre-command tool parse failure and model/tool/startup/final accounting-tail overhead remain unmetered.
