@@ -97,7 +97,7 @@ def rooms_t0():
 def rooms_r5():
     """Round 5's balanced display rooms, their spheres and spacing, recomputed from round 4's saved end state."""
     r4 = SURG / 'r4/d4_final_run/forward_end_state'; r5 = SURG / 'r5/forward_end_state'
-    man4 = json.loads((r4 / 'arrival_manifest.json').read_text()); frozen, sha = cfg.load_update_settings(M['frozen_update_settings'])
+    man4 = json.loads((r4 / 'arrival_manifest.json').read_text()); frozen, sha = cfg.load_update_settings(M['frozen_update_settings_r5'], strict=False)
     z = np.load(T0 / 'rooms_t0.npz'); W18 = np.load(T0 / 'w18_t0.npy'); K0 = len(W18); n_r0 = int(man4['n_monet_rooms'])
     pos_arr = np.load(r4 / 'pos_arrivals.f32.npy'); c0 = np.load(r4 / 'c0_arrivals.i32.npy'); nr4 = np.load(r4 / 'node_room.i32.npy'); K = len(nr4)
     mass = np.zeros(K, np.int64); mass[:K0] = z['c18_mass']; np.add.at(mass, c0, 1)

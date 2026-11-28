@@ -1,5 +1,18 @@
 # Basemap research log
 
+## 2026-11-28 — The chain recipe in 2D on MONET 19.3M, with round 6 surgery (managing session, two Opus agents)
+
+**Machine:** GSV
+**Assets:** `gsv:/data2/hunt-lab/map2d/{monet2d-base,monet2d-surgery-r6,fixture-2m}/` (4.6 GB), page `http://gsv.local:8800/hunt-lab/map2d/`, code `gsv:~/code/latent-hunt-lab-map2d` (branch `map2d-20261128`: `pipeline/map2d/`, `proto/map2d/`, findings `studies/map2d/README.md`) and `gsv:~/code/latent-basemap/experiments/map2d_20261128/` (commit `532855d` on `basemap-coarse-20261109`)
+
+- Same vectors, 2^15 / 2^18 centroids, row assignments, chain rule and queries as the 3D base (`t0_monet19m`); only the 2^15 positions are new (2D UMAP, 15 neighbours, min_dist 0.1, picked from three on the 400 to 10,000 range).
+- Wider score, 1,536 queries, 2D against 3D at 15 / 100 / 400 / 2,000 / 10,000: 98.72 / 94.78 / 87.08 / 61.10 / 44.07 against 98.70 / 94.99 / 87.80 / 70.85 / 52.85; B15 12.31 against 12.87. The plane keeps the near range and loses 9 to 10 points from 2,000 up. The 3D row was recomputed with the same CPU scorer and matches; the 2D numbers come from that one scorer.
+- Round 6 surgery in the plane (frozen settings, ring instead of shell): 943,391 arrivals, same placement mode per collection as 3D, 81 new clusters (86 in 3D), no base row moved (bitwise). Islands lose 0 to 5 points against 3D; the two collections docked inside the map lose most (bl250k 79.4 / 61.9 against 85.5 / 73.3 at 400 / 2,000; prelinger 65.4 / 39.2 against 76.3 / 51.9).
+- Clusters (k-means on map position, 1,933 base): 99.92% of rows nearest their own centre, 95.2% of clusters one region. Names carried from 3D rooms by overlap: median 61%, a third under 50%.
+- Zoom depth: at quadtree depth 13, 83.9% of rows are in cells of more than 64 (largest 11,266; 26,161 on an island); 39.6% still at depth 16. An octree on the 3D positions gives 78.0% at depth 13, so the clumping is the placement rule (rows within 0.45 of the centroid gap), not the plane. The plane is used far more evenly at shallow depth (9.6% of depth-8 cells hold rows against 0.055% in 3D). The page handles over-full cells by spreading their pictures on a rank-preserving grid with its own levels of detail.
+- Page measured in headless Chromium only (first view 805 KB, 9 requests); no real GPU, phone or Safari check.
+- Open for the owner: spread rows in the placement instead of in the page; ring radius relative to the 2D map edge instead of the 3D value; fresh names for the weakly matched clusters; a 256 px store for MONET pictures opened large.
+
 ## 2026-11-27 — Embedding Push reviewed by the managing session; both follow-on campaigns closed
 
 **Machine:** GSV

@@ -153,6 +153,10 @@ def test_update_keeps_existing_rows_and_finds_new_material(built, data):
     assert doc['settings_sha256'] == cfg.FROZEN_UPDATE_SETTINGS_SHA256
     assert doc['settings_used']['novelty_mode'] == 'fit_all' and doc['settings_used']['fit_all_margin'] == 0.033
     assert doc['settings_used']['placement_rule'] == '1c' and doc['settings_used']['majority_side_placement'] is True
+    assert doc['settings_used']['far_novel_outskirts'] is True
+    assert doc['outskirt_diag'] is not None and doc['outskirt_diag']['placement_mode'] in (
+        'interior_1c', 'outskirt_new_island', 'outskirt_paired',
+    )
 
     old_layer = np.load(built / 'layer.f32.npy')
     new_layer = np.load(out / 'layer.f32.npy')
@@ -178,6 +182,8 @@ def test_update_keeps_existing_rows_and_finds_new_material(built, data):
     assert np.array_equal(rooms1['node_room'][:len(C_old)], rooms0['node_room'])
     assert np.array_equal(rooms1['node_container'][:len(C_old)], rooms0['node_container'])
     assert np.array_equal(rooms1['rspaced_home'], rooms0['rspaced_home'])
+    assert np.array_equal(rooms1['rcen_home'], rooms0['rcen_home'])
+    assert np.array_equal(rooms1['rmass_home'], rooms0['rmass_home'])
     assert rooms1['c_mass'].sum() == N_BASE + n_arr
     # new coarse anchors were pushed out of the existing rooms' spheres
     new_fine_room = rooms1['node_room'][len(C_old):]
@@ -337,3 +343,77 @@ def test_score_and_topk_and_vectors_guards(tmp_path):
         Vectors([p1, p_bad])
     with pytest.raises(IndexError):
         _ = v[np.array([8])]
+
+
+def test_round6_outskirts_three_way_and_island_persistence(tmp_path):
+    """Round 6 place_coarse_outskirts routes near-novel interior, new far-novel island, paired island, and persists via CLI helpers."""
+    from basemap.recipe.__main__ import _load_outskirt_islands, _save_outskirt_islands
+    from basemap.recipe.update import place_coarse_outskirts
+
+    rng = np.random.default_rng(20261126)
+    dim = 64
+    # T0 map lives in the first 32 dims; its 3D rooms lie in a ball of radius ~10 around origin
+    C15 = np.zeros((128, dim), dtype=np.float32)
+    C15[:, :32] = rng.standard_normal((128, 32))
+    C15 /= np.linalg.norm(C15, axis=1, keepdims=True)
+    W15 = rng.standard_normal((128, 3)).astype(np.float64) * 3.5
+    rcen_t0 = rng.standard_normal((40, 3)).astype(np.float64) * 4.0
+    rrad_t0 = np.full(40, 0.8, dtype=np.float64)
+    rmass_t0 = np.full(40, 1000.0, dtype=np.float64)
+    com = np.average(rcen_t0, axis=0, weights=rmass_t0)
+    r_shell = float(np.percentile(np.linalg.norm(rcen_t0 - com, axis=1), 95.0))
+    frozen = dict(cfg.FROZEN_UPDATE_SETTINGS)
+    islands: list[dict] = []
+
+    def _topk15(Q):
+        S = Q @ C15.T
+        I = np.argsort(-S, axis=1)[:, :15].astype(np.int32)
+        V = np.take_along_axis(S, I, axis=1).astype(np.float32)
+        return I, V
+
+    # Case A: Near-novel batch spread across T0 subspace -> interior_1c
+    C_near = C15[:12] + 0.15 * rng.standard_normal((12, dim)).astype(np.float32)
+    C_near /= np.linalg.norm(C_near, axis=1, keepdims=True)
+    par, sim = _topk15(C_near)
+    W_near, diag_near = place_coarse_outskirts(C_near, par, sim, W15, rcen_t0, rrad_t0, rcen_t0, rrad_t0, rmass_t0, islands, frozen, tag='near')
+    assert diag_near['placement_mode'] == 'interior_1c'
+    assert len(islands) == 0 and W_near.shape == (12, 3)
+
+    # Case C1: Far-novel tight domain orthogonal to T0 -> outskirt_new_island
+    axis1 = np.zeros(dim, dtype=np.float32); axis1[32] = 1.0
+    C_far1 = axis1[None, :] + 0.04 * rng.standard_normal((16, dim)).astype(np.float32)
+    C_far1 /= np.linalg.norm(C_far1, axis=1, keepdims=True)
+    par, sim = _topk15(C_far1)
+    W_far1, diag_far1 = place_coarse_outskirts(C_far1, par, sim, W15, rcen_t0, rrad_t0, rcen_t0, rrad_t0, rmass_t0, islands, frozen, tag='far1')
+    assert diag_far1['placement_mode'] == 'outskirt_new_island'
+    assert diag_far1['far_ratio_d15_over_d_int'] >= frozen['far_novel_ratio_thr']
+    assert len(islands) == 1
+    assert np.linalg.norm(W_far1.mean(axis=0) - com) > r_shell + 3.0
+
+    # Round-trip island persistence (simulating a second sequential CLI `update` run)
+    _save_outskirt_islands(tmp_path, islands)
+    islands_reloaded = _load_outskirt_islands(tmp_path)
+    assert len(islands_reloaded) == 1 and islands_reloaded[0]['tag'] == 'far1'
+    assert np.array_equal(islands_reloaded[0]['C_nc'], islands[0]['C_nc'])
+    assert np.array_equal(islands_reloaded[0]['W_nc'], islands[0]['W_nc'])
+
+    # Case B: Related far-novel batch close to far1 -> outskirt_paired beside far1
+    axis1b = np.zeros(dim, dtype=np.float32); axis1b[32] = 0.96; axis1b[33] = 0.28
+    C_pair = axis1b[None, :] + 0.04 * rng.standard_normal((14, dim)).astype(np.float32)
+    C_pair /= np.linalg.norm(C_pair, axis=1, keepdims=True)
+    par, sim = _topk15(C_pair)
+    W_pair, diag_pair = place_coarse_outskirts(C_pair, par, sim, W15, rcen_t0, rrad_t0, rcen_t0, rrad_t0, rmass_t0, islands_reloaded, frozen, tag='far1b')
+    assert diag_pair['placement_mode'] == 'outskirt_paired'
+    assert diag_pair['paired_with'] == 'far1'
+
+    # Case C2: Second unrelated far-novel domain -> separate outskirt_new_island far from far1
+    axis2 = np.zeros(dim, dtype=np.float32); axis2[48] = 1.0
+    C_far2 = axis2[None, :] + 0.04 * rng.standard_normal((16, dim)).astype(np.float32)
+    C_far2 /= np.linalg.norm(C_far2, axis=1, keepdims=True)
+    par, sim = _topk15(C_far2)
+    W_far2, diag_far2 = place_coarse_outskirts(C_far2, par, sim, W15, rcen_t0, rrad_t0, rcen_t0, rrad_t0, rmass_t0, islands_reloaded, frozen, tag='far2')
+    assert diag_far2['placement_mode'] == 'outskirt_new_island'
+    assert len(islands_reloaded) == 3
+    d_paired = float(np.linalg.norm(W_pair.mean(axis=0) - W_far1.mean(axis=0)))
+    d_unrel = float(np.linalg.norm(W_far2.mean(axis=0) - W_far1.mean(axis=0)))
+    assert d_unrel > 2.0 * d_paired, f'unrelated island ({d_unrel:.2f}) should sit far from paired island ({d_paired:.2f})'

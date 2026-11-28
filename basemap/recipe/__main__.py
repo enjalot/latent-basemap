@@ -98,6 +98,46 @@ def _centroids(mapdir: Path, size: int) -> np.ndarray:
     return np.load(mapdir / 'levels' / str(size) / 'centroids.npy')
 
 
+def _load_outskirt_islands(mapdir: Path) -> list[dict]:
+    meta_path = mapdir / 'outskirt_islands.json'
+    arr_path = mapdir / 'outskirt_islands.npz'
+    if not (meta_path.exists() and arr_path.exists()):
+        return []
+    metas = json.loads(meta_path.read_text(encoding='utf-8'))
+    arrs = np.load(arr_path)
+    islands: list[dict] = []
+    for i, m in enumerate(metas):
+        islands.append({
+            'tag': m['tag'],
+            'C_nc': np.asarray(arrs[f'C_{i}'], dtype=np.float32),
+            'W_nc': np.asarray(arrs[f'W_{i}'], dtype=np.float64),
+            'center': np.asarray(arrs[f'center_{i}'], dtype=np.float64),
+            'dir': np.asarray(arrs[f'dir_{i}'], dtype=np.float64),
+            'radius': float(m['radius']),
+            'paired_with': m.get('paired_with'),
+        })
+    return islands
+
+
+def _save_outskirt_islands(mapdir: Path, islands: list[dict]) -> None:
+    if not islands:
+        return
+    metas = []
+    arrs: dict[str, np.ndarray] = {}
+    for i, isl in enumerate(islands):
+        metas.append({
+            'tag': str(isl['tag']),
+            'radius': float(isl['radius']),
+            'paired_with': isl.get('paired_with'),
+        })
+        arrs[f'C_{i}'] = np.asarray(isl['C_nc'], dtype=np.float32)
+        arrs[f'W_{i}'] = np.asarray(isl['W_nc'], dtype=np.float64)
+        arrs[f'center_{i}'] = np.asarray(isl['center'], dtype=np.float64)
+        arrs[f'dir_{i}'] = np.asarray(isl['dir'], dtype=np.float64)
+    (mapdir / 'outskirt_islands.json').write_text(json.dumps(metas, indent=1), encoding='utf-8')
+    np.savez(mapdir / 'outskirt_islands.npz', **arrs)
+
+
 # ---------------------------------------------------------------- steps
 def step_pca(a):
     from .build import apply_frozen_pca
@@ -287,7 +327,7 @@ def step_rooms(a):
     rad = centroid_radii(_centroids(mapdir, fine), k=cfg.CHAIN_K, device=_device(a.device))
     save_kw = dict(
         c_mass=c_mass, node_room=node_room, node_room_display=node_room_display,
-        rmass=rmass, rcen=rcen, rrad=rrad, rrad_home=rrad,
+        rmass=rmass, rmass_home=rmass, rcen=rcen, rcen_home=rcen, rrad=rrad, rrad_home=rrad,
         rspaced=rspaced, rspaced_home=rspaced, centroid_radii=rad,
     )
     if node_container is not None:
@@ -325,11 +365,17 @@ def step_update(a):
     cos1_old = np.load(src / 'cos1.f32.npy')
     n_rows_t0 = int(rec.get('rows_t0', len(cos1_old)))
     step = int(rec.get('updates', 0)) + 1
+    n_home = len(rooms['rspaced_home'])
+    rcen_home = rooms['rcen_home'] if 'rcen_home' in rooms else rooms['rcen'][:n_home]
+    rrad_home = rooms['rrad_home'] if 'rrad_home' in rooms else rooms['rrad'][:n_home]
+    rmass_home = rooms['rmass_home'] if 'rmass_home' in rooms else rooms['rmass'][:n_home]
+    prior_islands = _load_outskirt_islands(src)
     t = time.monotonic()
     res = apply_arrival(
         X_arr, C_cur, W_cur, rooms['centroid_radii'], _centroids(src, top), world[f'l{top}'], rooms['rcen'], rooms['rrad'], frozen,
         cos1_p01=float(np.percentile(cos1_old[:n_rows_t0], float(frozen['novelty_cos1_percentile']))), seed=a.seed, tag=f'update-{step}',
-        device=dev, threads=a.threads,
+        device=dev, threads=a.threads, rcen_t0=rcen_home, rrad_t0=rrad_home, rmass_t0=rmass_home,
+        prior_outskirt_islands=prior_islands,
     )
     c0 = res['I15_app'][:, 0]
     rm = update_rooms(res['W_next'], c0, len(C_cur), rooms['c_mass'], rooms['node_room'], rooms['rspaced'], rooms['rspaced_home'],
@@ -351,12 +397,11 @@ def step_update(a):
     np.save(out / 'top15.i32.npy', np.concatenate([np.load(src / 'top15.i32.npy'), res['I15_app']], axis=0))
     S1 = np.einsum('nd,nd->n', np.asarray(X_arr, np.float32), res['C_next'][c0])
     np.save(out / 'cos1.f32.npy', np.concatenate([cos1_old, S1.astype(np.float32)]))
-    n_home = len(rooms['rspaced_home'])
-    rrad_home = rooms['rrad_home'] if 'rrad_home' in rooms else rooms['rrad'][:n_home]
     disp = np.concatenate([rooms['node_room_display'], rm['node_room_display'][len(C_cur):] - rm['new_rooms'][0] + int(rooms['node_room_display'].max()) + 1])
     out_rooms = dict(
-        c_mass=rm['c_mass'], node_room=rm['node_room'], node_room_display=disp, rmass=rm['rmass'], rcen=rm['rcen'],
-        rrad=rm['rrad'], rrad_home=rrad_home, rspaced=rm['rspaced'], rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'],
+        c_mass=rm['c_mass'], node_room=rm['node_room'], node_room_display=disp, rmass=rm['rmass'], rmass_home=rmass_home,
+        rcen=rm['rcen'], rcen_home=rcen_home, rrad=rm['rrad'], rrad_home=rrad_home, rspaced=rm['rspaced'],
+        rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'],
     )
     if 'node_container' in rooms:
         nc_next = np.full(len(res['W_next']), -1, dtype=np.int32)
@@ -367,6 +412,7 @@ def step_update(a):
     if 'balance_thresholds' in rooms:
         out_rooms['balance_thresholds'] = rooms['balance_thresholds']
     np.savez(out / 'rooms.npz', **out_rooms)
+    _save_outskirt_islands(out, res['outskirt_islands'])
     stab = stability_metrics(R_old, layer[:len(R_old)], rooms['rspaced_home'], rrad_home, rm['rspaced'], np.arange(n_home, dtype=np.int32))
     settings_used = dict(res['settings_used'])
     for k in ('spring_weight', 'spacing_scale', 'spacing_gap', 'target_room_size',
@@ -379,6 +425,7 @@ def step_update(a):
         'centroids_added': int(len(res['C_nf'])), 'coarse_anchors_added': int(len(res['C_nc'])),
         'rooms_before': int(rm['new_rooms'][0]), 'rooms_added': int(rm['new_rooms'][1] - rm['new_rooms'][0]),
         'display_rooms_added': int(rm['n_rooms_display'] - rm['new_rooms'][0]), 'balance': rm['balance'],
+        'outskirt_diag': res['outskirt_diag'],
         'meta': res['meta'], 'majority_side': res['maj_side_stats'], 'timings': res['timings'], 'wall_s': round(wall, 2),
         'stability': stab, 'settings_file': str(a.settings) if a.settings else 'built-in FROZEN_UPDATE_SETTINGS',
         'settings_sha256': sha or cfg.FROZEN_UPDATE_SETTINGS_SHA256, 'settings_used': settings_used, 'seed': a.seed, 'device': dev,

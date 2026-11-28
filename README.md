@@ -219,8 +219,8 @@ python -m basemap.recipe score  --map $MAP-2 --vectors $X new.f16.npy --groups 1
 ```
 
 The parameters are frozen in `basemap/recipe/config.py` (`FROZEN_UPDATE_SETTINGS`, a copy of
-`frozen-settings-r5.json`, SHA-256 `ff73d68e...9612`). A settings file that differs from them is
-refused unless `--allow-variant` is given. The steps
+`frozen-settings-r6-outskirts.json`, SHA-256 `ea249384...f351`). A settings file that differs from
+them is refused unless `--allow-variant` is given. The steps
 ([`basemap/recipe/update.py`](basemap/recipe/update.py)):
 
 1. **Novelty, "fit-all".** One candidate centroid per 64 arriving rows is fitted on the whole batch
@@ -228,10 +228,23 @@ refused unless `--allow-variant` is given. The steps
    least as close to it as to their nearest existing finest centroid and those rows gain at least
    0.033 in cosine on average. Kept candidates become new finest centroids. A batch of familiar
    material keeps none.
-2. **Coarse anchors.** About one anchor per 32 new finest centroids is fitted on the rows of kept
-   candidates. Each starts at the mean map position of its 15 most similar existing coarsest
-   centroids, weighted by cosine clipped to `[0, 1]` to the 4th power, and is moved to 1.2 radii
-   from the center of any existing room sphere it lands inside.
+2. **Coarse anchors and far-novel outskirt seeding (Round 6).** About one anchor per 32 new finest
+   centroids is fitted on the rows of kept candidates. Each batch is classified purely from
+   embedding geometry (`far_ratio = median(d15_t0 / d_int)`, the ratio of each anchor's mean chord
+   distance to its 15 nearest base coarse centroids to its 1-NN sibling distance within the batch):
+   - **Near-novel (`far_ratio < 2.5`):** each anchor starts at the mean map position of its 15 most
+     similar existing coarsest centroids, weighted by cosine clipped to `[0, 1]` to the 4th power
+     (rule `1c`), and is pushed to 1.2 radii from the center of any existing room sphere it lands
+     inside.
+   - **Far-novel matching a prior outskirt island (`far_ratio >= 2.5` and best prior island has
+     `median(d1_prev / d1_t0) < 0.95`):** anchors are laid out by local 3D PCA, Procrustes-aligned
+     to their rule-`1c` projection onto the matched island, and docked cleanly beside that island
+     on the coastal rim (for example, RxRx3 automatically pairs beside RxRx1).
+   - **Far-novel new domain (`far_ratio >= 2.5`, no prior island closer than the base map):**
+     anchors are laid out by local 3D PCA and seeded as a distinct coastal island on an open
+     Fibonacci sector at `R_shell_p95 + 5.0` with at least `4.5` units of clearance from all base
+     rooms and maximal angular separation from prior outskirt islands. Sequential `update` calls
+     persist placed islands in `outskirt_islands.{json,npz}`.
 3. **Chain.** New finest centroids are placed against the new anchors with the build's rule (15
    nearest, radius 0.45).
 4. **Top up.** If the new finest centroids attract more than 100 rows each on average, the overfull
@@ -242,10 +255,12 @@ refused unless `--allow-variant` is given. The steps
 6. **Rooms.** New centroids are cut into rooms of about 10,000 rows by 3D k-means; all room spheres
    are respaced with the original rooms held by a spring to their original places. For display, the
    new rooms of one arrival are then balanced among themselves: rooms over 23,060 rows are split,
-   rooms under 2,839 rows are merged into the nearest new room.
+   rooms under 2,839 rows are merged into the nearest new room (decoupled from the compact obstacle
+   spheres).
 
 Existing centroids, their positions and existing rows are never written. What does shift slightly is
-the spaced layout of room spheres, by 0.18 room radii at the 95th percentile after seven arrivals.
+the spaced layout of room spheres (median 0.0001 room radii, 95th percentile 1.29 radii under compact
+obstacle spheres / 0.92 radii under balanced RMS spheres in Round 6; `room_dist_spearman = 0.9999`).
 
 ### Measured strengths
 
@@ -255,7 +270,7 @@ archive film stills) added to the 19.3M-row MONET map (`c18-15`). "Withheld MONE
 map built without 12 domains, to which 3.77M rows (the 12 domains plus more of familiar ones) are
 added. "Rebuild" is a full rebuild of the map with the new data included.
 
-- In every run of rounds 1 to 5, 100.0% of existing rows had zero displacement. In the viewer's
+- In every run of rounds 1 to 6, 100.0% of existing rows had zero displacement. In the viewer's
   world, all 1,815 untouched tile files were byte-identical after seven arrivals.
 - Withheld MONET: a 500,000-row batch of familiar images created 0 new centroids and 0 rooms on 3 of
   3 seeds.
@@ -264,17 +279,18 @@ added. "Rebuild" is a full rebuild of the map with the new data included.
   +2.72, -0.31, +11.07).
 - Withheld MONET, the whole 3.77M-row batch: 1.05% of familiar rows and 93.35% of withheld-domain rows
   went to new centroids.
-- Seven outside collections in sequence, both orders, three seeds: the worst loss on an earlier arrival was
+- Seven outside collections in sequence, both orders, three seeds (Round 4/5): the worst loss on an earlier arrival was
   0.08 at 15 and 0.16 at 100; the largest difference between the two orders at 15 was 0.76 on
   arrival and 0.32 at the end.
-- End-to-end run with the final settings (wider score at 15 / 100 / 400 after all seven arrivals):
-  British Library 98.94 / 94.00 / 85.04, RxRx1 97.81 / 93.23 / 83.82, histopathology 98.76 / 96.82 /
-  91.34, RxRx3 94.98 / 88.42 / 71.52, film stills 97.97 / 90.20 / 76.31, galaxies 95.70 / 89.94 /
-  74.27, chest X-rays 95.69 / 95.03 / 87.81; existing MONET rows 98.78 / 95.16 / 88.12.
+- End-to-end Round 6 run (forward sequence, seed 0, wider score at 15 / 100 / 400 / 2,000 / 10,000
+  after all seven arrivals, with deltas against Round 5):
+  - **Existing MONET (19.3M):** 98.78 / 95.16 / 88.11 / 71.34 / 53.52 (0.00 to -0.01 vs R5, 100% unmoved).
+  - **Near-novel (docked inside):** British Library 98.93 / 94.28 / 85.45 / 73.27 / 42.77 (+0.28 to +1.18 at 100..10,000), film stills (Prelinger) 97.97 / 90.24 / 76.31 / 51.90 / 23.41 (unchanged).
+  - **Far-novel (outskirt islands):** RxRx1 98.40 / 93.61 / 85.96 / 76.24 / 57.61 (+12.65 at 10,000), histopathology (NCT-CRC) 98.93 / 97.45 / 91.57 / 76.72 / 59.38 (+11.66 at 10,000), RxRx3 (auto-paired beside RxRx1) 95.54 / 89.16 / 73.98 / 63.18 / 46.88 (+8.29 at 10,000), galaxies (GZ2) 96.27 / 91.24 / 78.74 / 66.15 / 46.00 (+9.49 at 10,000), chest X-rays (NIH CXR) 96.96 / 95.40 / 89.67 / 77.47 / 59.74 (+3.49 at 10,000, +4.57 at 2,000).
 - Cost: adding 250,000 British Library rows took 21.3 s on the GPU workstation, of which 9.5 s was
-  CPU row placement (measured for this README by replaying the saved run, scoring excluded). In
-  round 1, with that round's settings, an update ran 15 to 17 times faster than a rebuild (54 to
-  60 s against 903 to 925 s). Fit-all on 3.77M rows took 43 s.
+  CPU row placement (measured for this README by replaying the saved run, scoring excluded). Running
+  all seven arrivals sequentially on CPU in Round 6 took 266.8 s end-to-end (including exact scoring).
+  Fit-all on 3.77M rows took 43 s on GPU.
 
 ### Measured shortfalls
 
@@ -290,9 +306,13 @@ added. "Rebuild" is a full rebuild of the map with the new data included.
 - **One-sided row placement is the weakest setting.** It passed its preset rule with exactly the two
   gains required, and it loses 0.90 / 1.42 / 0.59 when combined with the end-of-sequence refit. Its
   real gains are on near-novel material (British Library +0.74 / +2.50 at 100 / 400).
-- **Novel material is not moved to the edge of the map.** New rooms are pushed out of existing room
-  spheres but can sit in a clump in the middle of the map. An automatic rule to send unrelated
-  material to the rim failed its test and is off.
+- **Round 6 validation scope.** Round 6 outskirt seeding replaced Round 3's failed `1r` rim rule
+  (which remains off) and beat Round 5 on every far-novel domain while separating the hubness
+  pile-up, and it is adopted in the interactive surgery world builder. However, it has been run on
+  one seed in the forward 7-dataset order on CPU (`sequence_forward_r6.json`) plus a 2D plane test
+  (`research/campaigns/2026-11_recipe/map2d_20261128/`), not yet across the full two-order,
+  three-seed matrix that Round 4 ran. Pass `--allow-variant` with `far_novel_outskirts: false` to
+  reproduce Round 5's interior-only placement.
 - **Large familiar batches are slow under fit-all.** Scaled from measurements, a 34M-row familiar
   batch would cost about 28 GPU-minutes against seconds for the gated test. Batches of at most 5M
   rows are the measured range.
