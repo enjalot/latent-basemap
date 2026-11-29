@@ -9,6 +9,7 @@ itself lives in [`basemap/recipe/`](../basemap/recipe/) and is described in the 
 
 | Path | Era | What is inside |
 | --- | --- | --- |
+| [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md) | Active | Open research and engineering directions left after the canonical recipe (chained `nested-4m` + surgery, 1B+ LAION scale, Round 6 validation, network-free top, 2D clumping, encoder swaps). |
 | [`lab-notes/`](lab-notes/README.md) | May–Nov 2026 | Open-sourced, sanitized basemap research logs, campaign reports, plans, and reviews copied from the companion `latent-labs` notebook (markdown only). |
 | [`campaigns/2026-11_recipe/`](campaigns/2026-11_recipe/) | Nov 2026 | Campaign scripts that produced the chained 3D recipe: `ruler_20261109` (103.6M build), `local_surgery_20261123` (rounds 1–6 updates, including Round 6 far-novel outskirts), `map2d_20261128` (2D plane + Round 6 surgery test), `centroid_trainers_20261121`, `local_placement_20261121`, `lance_maps_20261119`, `openalex_search_20261122`, `static_embeddings_20261119`, and `recipe_canonical_20261127` (equivalence checks). |
 | [`campaigns/2026-11_encoder_swaps/`](campaigns/2026-11_encoder_swaps/) | Nov 2026 | Encoder-swap and cross-modal docking campaigns (`plato_20261126`, `embedding_push_20261126`, `midlayer_bridge_20261126`; not adopted into `basemap.recipe`). |

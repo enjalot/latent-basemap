@@ -13,9 +13,10 @@ the open-sourced research notebook live separately under [`research/`](research/
 This is a research repository. It is not a packaged release, the data is not included, and no
 licence has been chosen yet (see the end of this page).
 
-**Research history & earlier work.** The full experimental history is preserved under
-[`research/`](research/README.md): the sanitized lab notebook and campaign reports in
-[`research/lab-notes/`](research/lab-notes/README.md), campaign code in
+**Research history & open questions.** The full experimental history is preserved under
+[`research/`](research/README.md): open research directions in
+[`research/OPEN_QUESTIONS.md`](research/OPEN_QUESTIONS.md), the sanitized lab notebook and campaign
+reports in [`research/lab-notes/`](research/lab-notes/README.md), campaign code in
 [`research/campaigns/`](research/campaigns/), the October README in
 [`research/docs-2026-10/README-2026-10.md`](research/docs-2026-10/README-2026-10.md), the August 2D
 100M manuscript in [`research/paper-2026-08/paper.md`](research/paper-2026-08/paper.md) (with its
@@ -392,6 +393,7 @@ the replay a second time differed from the first run by the run-to-run amount gi
 | [`basemap/recipe/`](basemap/recipe/) | **The canonical recipe:** `centroids`, `models`, `build`, `place`, `topk`, `score`, `rooms`, `update`, `config`, and CLI (`__main__.py`). Self-contained; zero imports from `legacy/` or `research/`. |
 | [`tests/`](tests/) | `test_recipe_smoke.py` (default `pytest` target); historical test suites in `tests/legacy/`. |
 | [`basemap/legacy/`](basemap/legacy/) | Earlier packages kept for provenance: `pumap/` (parametric-UMAP trainer), `coarse/`, `lens/` (Oct stored-embedding lens/projectors/reference codec), `rounds/` (Jul–Aug R0001–R0268 execution machinery), `ruler/`. |
+| [`research/OPEN_QUESTIONS.md`](research/OPEN_QUESTIONS.md) | Open research & engineering directions (`nested-4m` + local surgery, 1B+ LAION scale, Round 6 multi-seed validation, network-free top, 2D clumping, encoder swaps). |
 | [`research/lab-notes/`](research/lab-notes/README.md) | **Open-sourced research history:** sanitized markdown reports, plans, reviews, `basemap-log.md`, and `basemap-100m/` round records exported from `latent-labs`. |
 | [`research/campaigns/`](research/campaigns/) | Campaign code grouped by era: `2026-11_recipe/` (ruler, local surgery, trainers, placement), `2026-11_encoder_swaps/` (plato, embedding push, midlayer bridge), `2026-10_architecture/`, `2026-07_09_parametric/`. |
 | [`research/paper-2026-08/`](research/paper-2026-08/paper.md), [`research/docs-2026-10/`](research/docs-2026-10/README-2026-10.md), [`research/viewer-2026-08/`](research/viewer-2026-08/) | Earlier 2D 100M MiniLM manuscript, October stored-embedding lens docs, and static 2D map-pack viewer. |
