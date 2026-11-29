@@ -47,7 +47,7 @@ def compute_ood_ratio(S15: np.ndarray, I15: np.ndarray, centroid_radii: np.ndarr
 def start_1c(sim_nc_c15: np.ndarray, par_nc_c15: np.ndarray, W15_t0: np.ndarray) -> np.ndarray:
     """Start position of new coarse anchors (rule ``1c``): the mean map position of each anchor's most
     similar existing coarsest centroids, weighted by cosine clipped to [0, 1] to the 4th power.
-    sim_nc_c15, par_nc_c15: ``(a, 15)`` cosines and ids; W15_t0 ``(k, 3)``. Returns float64 ``(a, 3)``.
+    sim_nc_c15, par_nc_c15: ``(a, 15)`` cosines and ids; W15_t0 ``(k, dim)``. Returns float64 ``(a, dim)``.
     Moved from experiments/local_surgery_20261123/r2_b3_placement.py (``_start_1c``); kept as the
     default over four alternatives on five paired seeds (latent-labs research/campaigns/local-surgery-20261123/r3-c1-learning.md)."""
     w_sim = np.clip(sim_nc_c15.astype(np.float64), 0.0, 1.0) ** 4
@@ -116,6 +116,63 @@ def _align_rotation_3d(src: np.ndarray, tgt: np.ndarray) -> np.ndarray:
     U, _, Vt = np.linalg.svd(H)
     d = -1.0 if float(np.linalg.det(Vt.T @ U.T)) < 0.0 else 1.0
     return Vt.T @ np.diag([1.0, 1.0, d]) @ U.T
+
+
+def _ring_2d(m: int = 256) -> np.ndarray:
+    """``m`` deterministic unit vectors evenly spaced on the circle (the plane's stand-in for ``_fibonacci_sphere``)."""
+    a = (np.arange(m, dtype=np.float64) + 0.5) * 2.0 * np.pi / m
+    return np.stack([np.cos(a), np.sin(a)], axis=1)
+
+
+def _local_2d_pca_layout(
+    C_nc: np.ndarray,
+    target_nn: float = 0.55,
+    rad_min: float = 1.0,
+    rad_max: float = 2.8,
+) -> tuple[np.ndarray, float]:
+    """``_local_3d_pca_layout`` in the plane: the first two principal axes, same scaling and clamp.
+    Moved from research/campaigns/2026-11_recipe/map2d_20261128/surgery2d.py (where it ran with z = 0)."""
+    k = len(C_nc)
+    if k == 1:
+        return np.zeros((1, 2), dtype=np.float64), float(rad_min)
+    C64 = np.asarray(C_nc, dtype=np.float64)
+    Cc = C64 - C64.mean(axis=0, keepdims=True)
+    U, S, _ = np.linalg.svd(Cc, full_matrices=False)
+    d_use = min(2, U.shape[1])
+    pts = np.zeros((k, 2), dtype=np.float64)
+    pts[:, :d_use] = U[:, :d_use] * S[:d_use]
+    for ax in range(d_use):
+        imax = int(np.argmax(np.abs(pts[:, ax])))
+        if pts[imax, ax] < 0:
+            pts[:, ax] *= -1.0
+    pts -= pts.mean(axis=0, keepdims=True)
+    dmat = np.linalg.norm(pts[:, None, :] - pts[None, :, :], axis=2)
+    np.fill_diagonal(dmat, np.inf)
+    nn1 = float(np.median(dmat.min(axis=1)))
+    if nn1 < 1e-9:
+        return _ring_2d(k) * rad_min, float(rad_min)
+    pts *= target_nn / nn1
+    r_p90 = float(np.percentile(np.linalg.norm(pts, axis=1), 90))
+    if r_p90 > rad_max:
+        pts *= rad_max / r_p90
+        r_p90 = float(rad_max)
+    elif r_p90 < rad_min:
+        pts *= rad_min / max(r_p90, 1e-6)
+        r_p90 = float(rad_min)
+    return pts, r_p90
+
+
+def _align_rotation_2d(src: np.ndarray, tgt: np.ndarray) -> np.ndarray:
+    """Orthogonal Procrustes rotation (2 x 2, det = +1) aligning centered ``src`` to centered ``tgt``."""
+    if len(src) < 3:
+        return np.eye(2, dtype=np.float64)
+    A = src - src.mean(axis=0, keepdims=True)
+    B = tgt - tgt.mean(axis=0, keepdims=True)
+    if np.linalg.norm(A) < 1e-9 or np.linalg.norm(B) < 1e-9:
+        return np.eye(2, dtype=np.float64)
+    U, _, Vt = np.linalg.svd(A.T @ B)
+    d = -1.0 if float(np.linalg.det(Vt.T @ U.T)) < 0.0 else 1.0
+    return Vt.T @ np.diag([1.0, d]) @ U.T
 
 
 def place_coarse_outskirts(
@@ -228,7 +285,9 @@ def place_coarse_outskirts(
             best_cos = c_med
             best_isl = isl
 
-    local_xyz, isl_rad = _local_3d_pca_layout(C_nc, target_nn=target_nn, rad_min=rad_min, rad_max=rad_max)
+    plane = W15_t0.shape[1] == 2      # a 2D map: ring instead of sphere, 2D layout, docking over the outward half-plane
+    layout = _local_2d_pca_layout if plane else _local_3d_pca_layout
+    local_xyz, isl_rad = layout(C_nc, target_nn=target_nn, rad_min=rad_min, rad_max=rad_max)
 
     # Case B: Far-novel strongly matching a previously placed outskirt island -> dock beside it.
     if best_isl is not None and best_ratio < pair_prev_thr:
@@ -237,24 +296,28 @@ def place_coarse_outskirts(
         par_p = np.argpartition(-S_p, kth=k_p - 1, axis=1)[:, :k_p]
         sim_p = np.take_along_axis(S_p, par_p, axis=1)
         W_proj = start_1c(sim_p, par_p, best_isl['W_nc'])
-        R_align = _align_rotation_3d(local_xyz, W_proj)
-        local_rot = local_xyz @ R_align.T
-
         base_c = best_isl['center']
         u_rad = base_c - com
         u_rad /= max(float(np.linalg.norm(u_rad)), 1e-9)
-        ref = np.array([0.0, 0.0, 1.0]) if abs(u_rad[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
-        t1 = np.cross(u_rad, ref)
-        t1 /= np.linalg.norm(t1)
-        t2 = np.cross(u_rad, t1)
-        t2 /= np.linalg.norm(t2)
-
         dock_dist = float(best_isl['radius']) + isl_rad + 2.2
         best_dock = base_c + dock_dist * u_rad
         best_clear = -1e9
-        for ang in np.linspace(0.0, 2.0 * np.pi, 36, endpoint=False):
-            tang = np.cos(ang) * t1 + np.sin(ang) * t2
-            cand_c = base_c + dock_dist * (0.94 * tang + 0.34 * u_rad)
+        if plane:
+            # the plane: sweep the outward half-plane around the matched island (surgery2d.py)
+            local_rot = local_xyz @ _align_rotation_2d(local_xyz, W_proj).T
+            tang = np.array([-u_rad[1], u_rad[0]])
+            cands_b = [base_c + dock_dist * (np.cos(ang) * tang + np.sin(ang) * u_rad) for ang in np.linspace(0.0, np.pi, 36)]
+        else:
+            R_align = _align_rotation_3d(local_xyz, W_proj)
+            local_rot = local_xyz @ R_align.T
+            ref = np.array([0.0, 0.0, 1.0]) if abs(u_rad[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+            t1 = np.cross(u_rad, ref)
+            t1 /= np.linalg.norm(t1)
+            t2 = np.cross(u_rad, t1)
+            t2 /= np.linalg.norm(t2)
+            cands_b = [base_c + dock_dist * (0.94 * (np.cos(ang) * t1 + np.sin(ang) * t2) + 0.34 * u_rad)
+                       for ang in np.linspace(0.0, 2.0 * np.pi, 36, endpoint=False)]
+        for cand_c in cands_b:
             if len(obs_cen) > 0:
                 min_cl = float((np.linalg.norm(obs_cen - cand_c[None, :], axis=1) - obs_rad).min())
             else:
@@ -290,7 +353,7 @@ def place_coarse_outskirts(
         return W_nc, diag
 
     # Case C: Truly far-novel -> seed on a well-separated open coastal sector on the outskirts.
-    U_dirs = _fibonacci_sphere(256)
+    U_dirs = _ring_2d(256) if plane else _fibonacci_sphere(256)
     cands = com[None, :] + R_out * U_dirs
     t0_clear = np.empty(len(cands), dtype=np.float64)
     for i in range(len(cands)):
@@ -303,7 +366,8 @@ def place_coarse_outskirts(
 
     pref_vec = W_1c.mean(axis=0) - com
     pn = float(np.linalg.norm(pref_vec))
-    u_pref = pref_vec / pn if pn > 1e-6 else np.array([-0.5, -0.5, -0.7]) / np.linalg.norm([-0.5, -0.5, -0.7])
+    fallback = np.array([-0.7071, -0.7071]) if plane else np.array([-0.5, -0.5, -0.7]) / np.linalg.norm([-0.5, -0.5, -0.7])
+    u_pref = pref_vec / pn if pn > 1e-6 else fallback
     align_pref = U_dirs @ u_pref
 
     if len(prior_outskirt_islands) == 0:
@@ -362,12 +426,12 @@ def build_top_up_children(
     """Add child centroids under new finest centroids that hold too many rows ("top up").
 
     X_rec ``(n, d)``: arriving rows recruited by the new finest centroids. c0_local ``(n,)``: the new
-    centroid of each. C_nf ``(k_nf, d)``, W_nf ``(k_nf, 3)``: the new finest centroids and positions.
+    centroid of each. C_nf ``(k_nf, d)``, W_nf ``(k_nf, dim)``: the new finest centroids and positions.
     Every new centroid with more than ``cell_cap`` rows (and at least 16) is split by 15 iterations of
     spherical k-means on its own rows into ``clip(round(rows / 64), 2, 8)`` children (at most rows / 8).
     Children are chained against their 15 nearest new finest centroids with their parent forced to be
     the nearest (radius 0.45).
-    Returns ``(C_children float32 (c, d), W_children float64 (c, 3), parent ids int32 (c,))``.
+    Returns ``(C_children float32 (c, d), W_children float64 (c, dim), parent ids int32 (c,))``.
     The update step calls it when the first pass leaves more than 100 rows per new finest centroid.
 
     Moved from experiments/local_surgery_20261123/r3_c3_undersupply.py (latent-labs research/campaigns/local-surgery-20261123/r3-c3-learning.md).
@@ -375,7 +439,7 @@ def build_top_up_children(
     cnt = np.bincount(c0_local, minlength=k_nf)
     over = np.flatnonzero(cnt > cell_cap)
     if len(over) == 0:
-        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, 3), np.float64), np.zeros(0, np.int32)
+        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, W_nf.shape[1]), np.float64), np.zeros(0, np.int32)
 
     o = np.argsort(c0_local, kind='stable')
     cs, idxs = c0_local[o], o
@@ -407,7 +471,7 @@ def build_top_up_children(
             ch_vecs.append(v); ch_pars.append(c)
 
     if not ch_vecs:
-        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, 3), np.float64), np.zeros(0, np.int32)
+        return np.zeros((0, C_nf.shape[1]), np.float32), np.zeros((0, W_nf.shape[1]), np.float64), np.zeros(0, np.int32)
 
     C_ch = np.asarray(ch_vecs, np.float32)
     par_ch = np.asarray(ch_pars, np.int32)
@@ -472,7 +536,7 @@ def place_rows_majority_side(
     A row whose 15 nearest hold 8 or more new centroids (or 7 with a new one nearest) is placed against
     its 15 nearest new centroids (fewer when fewer exist); every other row against its 15 nearest old
     ones. This removes the stretch of rows placed across the gap between old and new material.
-    Returns ``(positions float32 (n, 3), shares dict)``.
+    Returns ``(positions float32 (n, dim), shares dict)``.
     Measured: British Library +0.74 / +2.50 at 100 / 400; far-novel datasets within 0.21; loses
     0.90 / 1.42 / 0.59 at 15 / 100 / 400 when combined with a manual end-of-sequence refit.
 
@@ -494,7 +558,7 @@ def place_rows_majority_side(
     new_rows = np.flatnonzero(choose_new)
     old_rows = np.flatnonzero(~choose_new)
 
-    pos = np.empty((n_arr, 3), dtype=np.float32)
+    pos = np.empty((n_arr, W_next.shape[1]), dtype=np.float32)
     if len(old_rows) > 0:
         if len(new_rows) == 0:
             pos = place_rows(I15_old_only.astype(np.int32), idx_arr(X_arr), W_next, C_next, threads=threads)
@@ -570,8 +634,8 @@ def apply_arrival(
     C_cur ``(K, d)``, W_cur ``(K, 3)``: finest centroids and their positions. rad_cur ``(K,)``: each
     centroid's mean chord distance to its 15 nearest (``topk.centroid_radii``; read only by the gated
     mode, extended for new centroids in both modes).
-    C15_t0 ``(k, d)``, W15_t0 ``(k, 3)``: the coarsest level's centroids and positions (never extended).
-    obs_cen ``(r, 3)``, obs_rad ``(r,)``: centers and radii of all rooms new anchors must stay out of.
+    C15_t0 ``(k, d)``, W15_t0 ``(k, dim)``: the coarsest level's centroids and positions (never extended).
+    obs_cen ``(r, dim)``, obs_rad ``(r,)``: centers and radii of all rooms new anchors must stay out of.
     rcen_t0, rrad_t0, rmass_t0: base T0 room centers, radii and masses (for Round 6 outskirt shell
     clearance; default to ``obs_cen``, ``obs_rad``, and uniform weights when omitted).
     prior_outskirt_islands: optional list of previously placed outskirt island dicts (updated in
@@ -607,7 +671,7 @@ def apply_arrival(
     Existing centroids, their positions and existing rows are not written. Returns a dict:
     ``C_next``, ``W_next``, ``rad_next`` (appended tables), ``C_nf``, ``W_nf`` (new finest), ``C_nc``,
     ``W_nc`` (new anchors), ``I15_app`` (rows' top-15 in the appended table), ``I15_cur``, ``pos_arr``
-    float32 ``(n, 3)``, ``kept_nov_mask`` bool ``(n,)``, ``outskirt_diag`` (dict or None),
+    float32 ``(n, dim)``, ``kept_nov_mask`` bool ``(n,)``, ``outskirt_diag`` (dict or None),
     ``outskirt_islands`` (list), ``settings_used``, ``maj_side_stats``, ``meta`` (counts and shares)
     and ``timings`` (seconds per stage).
     Not included here: splitting existing cells that a familiar batch overloads (``overload_factor``);
@@ -667,9 +731,9 @@ def apply_arrival(
     cos1_b = np.asarray(S15_cur[:, 0], dtype=np.float32)
 
     C_nf = np.zeros((0, dim), np.float32)
-    W_nf = np.zeros((0, 3), np.float64)
+    W_nf = np.zeros((0, W_cur.shape[1]), np.float64)
     C_nc = np.zeros((0, dim), np.float32)
-    W_nc = np.zeros((0, 3), np.float64)
+    W_nc = np.zeros((0, W_cur.shape[1]), np.float64)
     kept_nov_mask = np.zeros(n_arr, dtype=bool)
     pass1_rpc = 0.0
     final_rpc = 0.0
@@ -911,10 +975,10 @@ def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur
     W_next ``(K, 3)``: positions of the appended centroid table. c0_arr ``(n,)``: nearest centroid of
     each arriving row in that table (``I15_app[:, 0]``). K_prev: centroids before the arrival.
     c_mass_cur ``(K_prev,)`` int64 rows per centroid before; node_room_cur ``(K_prev,)`` room of each.
-    rspaced_cur ``(r_prev, 3)``: spaced room centers before this arrival. rspaced_home ``(r0, 3)``:
+    rspaced_cur ``(r_prev, dim)``: spaced room centers before this arrival. rspaced_home ``(r0, dim)``:
     spaced centers of the original rooms (ids 0..r0-1) before any update; they are the spring's home.
     step: 1-based position of the arrival in a sequence (enters the k-means seed as
-    ``seed * 100 + step``). pos_arr ``(n, 3)``: the arriving rows' positions; when given, the balance
+    ``seed * 100 + step``). pos_arr ``(n, dim)``: the arriving rows' positions; when given, the balance
     step locates each new centroid at the mean position of its arriving rows (as round 5 did)
     instead of at the centroid's own position.
 
@@ -995,7 +1059,7 @@ def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur
         if pos_arr is not None and not bool(frozen.get('far_novel_outskirts', False)):
             arr_mass = np.bincount(c0_arr, minlength=K_next).astype(np.float64)[K_prev:]
             nz = arr_mass > 0
-            for j in range(3):
+            for j in range(W_bal.shape[1]):
                 s_j = np.bincount(c0_arr, weights=np.asarray(pos_arr[:, j], np.float64), minlength=K_next)[K_prev:]
                 W_bal[nz, j] = s_j[nz] / arr_mass[nz]
         nl_bal, bal_info = balance_new_rooms(

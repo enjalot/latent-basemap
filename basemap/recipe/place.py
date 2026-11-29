@@ -91,7 +91,7 @@ def chart(gram, target, K, ridge_fraction=.1):
 def place(I, x, W, D, tree, K=15, rfrac=.45, center=1):
     """Place points among the map positions of their K nearest anchors.
 
-    I: ``(n, >=K)`` int anchor ids, nearest first. x: ``(n, d)`` float32 point vectors. W: ``(m, 3)``
+    I: ``(n, >=K)`` int anchor ids, nearest first. x: ``(n, d)`` float32 point vectors. W: ``(m, dim)``
     float64 anchor positions. D: ``(m, d)`` float anchor vectors. tree: ``scipy.spatial.cKDTree`` over
     the unique rows of W. For each point: center = the nearest anchor's position (``center=1``; a
     similarity-weighted mean of the nearest ``center`` anchors otherwise); radius = ``rfrac`` times the
@@ -99,7 +99,7 @@ def place(I, x, W, D, tree, K=15, rfrac=.45, center=1):
     chart offset. With K = 15 the chart is ``source_chart`` on a float32 packed Gram matrix (bitwise
     the rule frozen in ruler Part G); with any other K (or when I has fewer than 15 columns) it is
     ``chart``.
-    Returns float64 ``(n, 3)``. Processes 2,048 points at a time.
+    Returns float64 ``(n, dim)``. Processes 2,048 points at a time.
 
     Moved from experiments/ruler_20261109/t3.py. Validated at K=15, rfrac=0.45 by ruler Parts G to N
     (latent-labs research/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md) and held against
@@ -142,7 +142,7 @@ def place_all(I, vec, W, D, kw, threads=10):
 
     I: ``(n, >=K)`` anchor ids (may be a memmap). vec: function taking an array of consecutive row
     numbers and returning their ``(len, d)`` float32 vectors. W, D: anchor positions and vectors.
-    kw: extra keyword arguments for ``place`` (``{}`` in the recipe). Returns float64 ``(n, 3)``.
+    kw: extra keyword arguments for ``place`` (``{}`` in the recipe). Returns float64 ``(n, dim)``.
     Uses the ``fork`` start method (Linux) when ``threads > 1``; each worker runs BLAS
     single-threaded. With ``threads <= 1`` runs in-process without forking.
 
@@ -172,9 +172,9 @@ def place_all(I, vec, W, D, kw, threads=10):
 def step_place(Vf, Vc, Wc, par, r, K):
     """One chain step: finer centroids placed against their K nearest coarser centroids.
 
-    Vf: ``(nf, d)`` finer centroid vectors. Vc: ``(nc, d)`` coarser centroid vectors. Wc: ``(nc, 3)``
+    Vf: ``(nf, d)`` finer centroid vectors. Vc: ``(nc, d)`` coarser centroid vectors. Wc: ``(nc, dim)``
     float64 coarser positions. par: ``(nf, >=K)`` ids of each finer centroid's nearest coarser
-    centroids, nearest first. r: radius fraction (0.45). Returns float64 ``(nf, 3)``.
+    centroids, nearest first. r: radius fraction (0.45). Returns float64 ``(nf, dim)``.
     Moved from experiments/ruler_20261109/j1.py (ruler Part J, where chains were introduced:
     latent-labs research/campaigns/basemap-ruler-20261109, Part J pages).
     """
@@ -194,8 +194,8 @@ def chain_step(Vf: np.ndarray, Vc: np.ndarray, Wc: np.ndarray, par: np.ndarray, 
 def place_rows(I15: np.ndarray, get_vec_fn, W: np.ndarray, V: np.ndarray, threads: int = 12) -> np.ndarray:
     """Rows against their 15 nearest finest centroids (K=15, radius 0.45, nearest-anchor center).
 
-    I15: ``(n, 15)`` int centroid ids. get_vec_fn(rows) -> ``(len, d)`` float32. W: ``(m, 3)`` centroid
-    positions. V: ``(m, d)`` centroid vectors. Returns float32 ``(n, 3)``.
+    I15: ``(n, 15)`` int centroid ids. get_vec_fn(rows) -> ``(len, d)`` float32. W: ``(m, dim)`` centroid
+    positions. V: ``(m, d)`` centroid vectors. Returns float32 ``(n, dim)``.
     Moved from experiments/local_surgery_20261123/surgery_core.py (``place_rows_ms10``).
     """
     res = place_all(I15, get_vec_fn, np.asarray(W, np.float64), np.asarray(V, np.float32), {}, threads=threads)
