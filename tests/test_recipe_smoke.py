@@ -5,7 +5,7 @@ line entry point, plus direct checks of the score against a brute-force computat
 
 The levels step needs faiss.contrib.e_means. When this interpreter does not have it, the test runs
 that one step with the interpreter named by BASEMAP_EMEANS_PYTHON (default: the workstation's
-env/emeans), forced onto the CPU. When neither exists, the levels are fitted with the package's plain
+none by default), forced onto the CPU. When neither exists, the levels are fitted with the package's plain
 spherical k-means instead and the test says so; every later step is the same.
 
 Run (repository root):  PYTHONPATH=. python -m pytest -q tests/test_recipe_smoke.py
@@ -61,8 +61,8 @@ def _fit_levels(data, mapdir):
     if importlib.util.find_spec('faiss') and importlib.util.find_spec('faiss.contrib.e_means'):
         cli(args)
         return 'faiss e-means (this interpreter)'
-    other = os.environ.get('BASEMAP_EMEANS_PYTHON', str(cfg.MACHINE_DEFAULTS['python_emeans']))
-    if Path(other).exists():
+    other = os.environ.get('BASEMAP_EMEANS_PYTHON', '')
+    if other and Path(other).exists():
         env = dict(os.environ, PYTHONPATH=str(ROOT), CUDA_VISIBLE_DEVICES='')
         subprocess.run([other, '-m', 'basemap.recipe', *args], check=True, env=env, cwd=str(ROOT))
         return f'faiss e-means ({other})'
@@ -208,7 +208,7 @@ def test_frozen_settings_guard(tmp_path):
     with pytest.raises(ValueError, match='novelty_ood_ratio_threshold'):
         cfg.load_update_settings(p)
     assert cfg.load_update_settings(p, strict=False)[0]['novelty_ood_ratio_threshold'] == 1.35
-    real = cfg.MACHINE_DEFAULTS['frozen_update_settings']
+    real = Path(os.environ.get('BASEMAP_FROZEN_SETTINGS', '/nonexistent'))
     if real.exists():
         doc, sha = cfg.load_update_settings(real)
         assert sha == cfg.FROZEN_UPDATE_SETTINGS_SHA256

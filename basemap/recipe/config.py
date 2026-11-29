@@ -1,8 +1,9 @@
 """Defaults for the recipe: frozen parameters and this machine's paths.
 
 Nothing here is read implicitly by the algorithm functions; the command line and the experiment
-scripts pass these values in. Paths are the locations on the workstation where the campaigns ran
-(hostname gsv) and are documented defaults, not requirements.
+scripts pass these values in. The package holds no machine paths: every file comes from a command-line
+argument or from the map directory. (The workstation paths the campaigns used live with the campaign
+scripts, research/campaigns/2026-11_recipe/recipe_canonical_20261127/gsv_paths.py.)
 """
 from __future__ import annotations
 
@@ -20,10 +21,9 @@ RIDGE_FRACTION = 0.10
 """Ridge of the local chart; the '10' in the rule's working name ``micro_source10``."""
 EMEANS_EPOCHS = 3
 """Passes of spherical e-means per centroid level."""
-MONET_104M_LEVELS = (20, 18, 15)
-"""Chain of the 103.6M MONET map, fine to coarse, as powers of two (written c20-18-15)."""
-MONET_19M_LEVELS = (18, 15)
-"""Chain of the 19.3M MONET map that local surgery was validated on (c18-15)."""
+
+UMAP_TOP = {'n_neighbors': 15, 'min_dist': 0.1, 'seed': 0, 'metric': 'cosine', 'init': 'spectral'}
+"""Built-in UMAP top layout (``top --umap``): the 2D maps' choice (map2d campaign, 2026-11-28)."""
 
 # ---------------------------------------------------------------- update parameters (local surgery, rounds 1 to 6)
 FROZEN_UPDATE_SETTINGS_SHA256 = 'ea2493848dab6233f80542c28dc09768288892403096aa30b6921b1cae0df351'
@@ -92,25 +92,6 @@ PUSH_MARGIN = 1.2
 """New coarse anchors that land inside an existing room's sphere are pushed to this many radii."""
 CANDIDATE_ROWS_PER_CENTROID = 64
 """fit-all fits one candidate centroid per this many arriving rows."""
-
-# ---------------------------------------------------------------- this machine (gsv)
-RESEARCH_ROOT = Path('/data2/latent-basemap-research')
-MACHINE_DEFAULTS = {
-    'frozen_update_settings': RESEARCH_ROOT / 'local-surgery-20261123' / 'frozen-settings-r6-outskirts.json',
-    'frozen_update_settings_r5': RESEARCH_ROOT / 'local-surgery-20261123' / 'frozen-settings-r5.json',
-    'monet_pca_model': Path('/data2/monet/random-dino-6m/pca768-model.npz'),
-    'monet_top_network': RESEARCH_ROOT / 'ruler-20261109/h/h2/monet/fits/monet-n6000000-w2048-d3-s42/model-u650874.pt',
-    'monet_104m_build': RESEARCH_ROOT / 'ruler-20261109/n/monet-104m',
-    'monet_19m_build': RESEARCH_ROOT / 'ruler-20261109/m/hunt-monet',
-    'surgery_t0_state': RESEARCH_ROOT / 'local-surgery-20261123/t0_monet19m',
-    'python_main': RESEARCH_ROOT / 'ruler-20261109/env/oct/bin/python',
-    'python_emeans': RESEARCH_ROOT / 'ruler-20261109/env/emeans/bin/python',
-    'scratch': RESEARCH_ROOT / 'recipe-canonical-20261127',
-}
-"""Where the validated artifacts live on the workstation the campaigns ran on. ``python_main`` has
-numpy, torch, scipy, scikit-learn and threadpoolctl; ``python_emeans`` has a faiss build that ships
-``faiss.contrib.e_means`` (the ``levels`` step needs it; the other steps do not)."""
-
 
 def sha256_file(path: Path | str) -> str:
     """SHA-256 hex digest of a file's bytes."""
