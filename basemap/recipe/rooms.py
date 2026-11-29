@@ -2,7 +2,7 @@
 
 A room is a set of finest-level centroids (and the rows assigned to them). This module unifies the
 hierarchical two-level room cut from the E3 world builds (``cut_rooms_hierarchical``: map-aware
-balanced 3D k-means containers followed by within-container 3D k-means rooms with 3D kNN dwarf
+balanced k-means containers followed by within-container k-means rooms with kNN dwarf
 merging, matching ``world-monet-v1-e3dbal``) with the obstacle-sphere and local-surgery room tools
 (``cut_rooms_kmeans``, ``room_stats``, ``push_outside_spheres``, ``space_rooms``,
 ``balance_new_rooms``, ``stability_metrics``).
@@ -21,7 +21,7 @@ from sklearn.cluster import KMeans
 
 
 def _map_knn_graph(pos: np.ndarray, k: int = 15, workers: int = -1) -> tuple[np.ndarray, np.ndarray, float]:
-    """Directed 3D k-nearest-neighbour edge list ``(e, distances, median_length)``."""
+    """Directed k-nearest-neighbour edge list (any map dimension) ``(e, distances, median_length)``."""
     n = len(pos)
     k_eff = min(int(k), max(n - 1, 0))
     if k_eff == 0:
@@ -64,8 +64,8 @@ def balance_map_containers(
     """Map-aware size balancing for Level-1 containers (the ``D-map-bal`` rule from E3).
 
     Dwarfs (``size < min_ratio * mean``) merge into the surviving container sharing the highest
-    3D-kNN Gaussian edge weight (nearest surviving 3D center if disconnected). Giants
-    (``size > max_ratio * median``) split by mass-weighted 3D k-means into
+    kNN Gaussian edge weight (nearest surviving center if disconnected). Giants
+    (``size > max_ratio * median``) split by mass-weighted k-means into
     ``ceil(size / (part_ratio * median))`` parts.
 
     Promoted from ``latent-hunt-lab`` ``pipeline/cluster/regroup_c18.py`` (``balance_map``;
@@ -83,7 +83,7 @@ def balance_map_containers(
         surv = np.setdiff1d(np.arange(K), dw)
         isd = np.zeros(K, dtype=bool)
         isd[dw] = True
-        cen = np.stack([np.bincount(lab, weights=pos[:, j] * w, minlength=K) for j in range(3)], axis=1) / np.maximum(sizes, 1e-9)[:, None]
+        cen = np.stack([np.bincount(lab, weights=pos[:, j] * w, minlength=K) for j in range(pos.shape[1])], axis=1) / np.maximum(sizes, 1e-9)[:, None]
         tree = cKDTree(cen[surv])
         target: dict[int, tuple[float, int]] = {}
         if len(edges):
@@ -138,19 +138,19 @@ def cut_rooms_hierarchical(
     """Unified two-level hierarchical room cut over finest centroids (``e3dbal``).
 
     Matches the published ``world-monet-v1-e3dbal`` hierarchy:
-      1. **Micro-cells (when live centroids > ``micro_cells``):** mass-weighted 3D k-means
+      1. **Micro-cells (when live centroids > ``micro_cells``):** mass-weighted k-means
          (``n_init=1``) groups live centroids into ``micro_cells`` (16,384) cells so Level-1
-         clustering and 3D kNN balancing stay fast at 2^18–2^20 centroids.
-      2. **Level-1 containers (``D-map-bal``):** mass-weighted 3D k-means (``n_init=4``) into
+         clustering and kNN balancing stay fast at 2^18–2^20 centroids.
+      2. **Level-1 containers (``D-map-bal``):** mass-weighted k-means (``n_init=4``) into
          ``target_containers`` (default ``150`` at full scale, or ``max(1, round(target_rooms / 14))``
          on smaller maps), followed by ``balance_map_containers`` (merge ``< 0.3 x mean`` by 3D
          15-NN Gaussian contact; split ``> 2.5 x median`` into ``ceil(size / (1.5 x median))`` parts).
-      3. **Level-2 rooms inside each container:** mass-weighted 3D k-means (``n_init=2``) inside
+      3. **Level-2 rooms inside each container:** mass-weighted k-means (``n_init=2``) inside
          every container into ``round(target_rooms * mass_c / total)`` rooms (minimum 2 when the
          target supports it), giving compact pre-merge rooms ``node_room_raw`` (used for obstacle
          spheres to preserve Round 5's decoupling invariant).
       4. **Level-2 dwarf merge:** rooms below ``min_ratio * mean`` merge smallest-first into the
-         non-dwarf room of the *same* container sharing the most 3D 15-NN centroid edges (else
+         non-dwarf room of the *same* container sharing the most 15-NN centroid edges (else
          nearest non-dwarf center in the same container), producing ``node_room_display``.
 
     Zero-mass centroids inherit the container and room of their nearest live centroid on the map.
@@ -201,7 +201,7 @@ def cut_rooms_hierarchical(
             cell = np.unique(km_m.labels_, return_inverse=True)[1].astype(np.int64)
             kc = int(cell.max()) + 1
             c_mass = np.bincount(cell, weights=live_mass, minlength=kc)
-            c_pos = np.stack([np.bincount(cell, weights=live_pos[:, j] * live_mass, minlength=kc) for j in range(3)], axis=1) / np.maximum(c_mass, 1e-9)[:, None]
+            c_pos = np.stack([np.bincount(cell, weights=live_pos[:, j] * live_mass, minlength=kc) for j in range(live_pos.shape[1])], axis=1) / np.maximum(c_mass, 1e-9)[:, None]
             used_micro = kc
         else:
             cell = None
@@ -239,7 +239,7 @@ def cut_rooms_hierarchical(
     parent_arr = np.asarray(parent, dtype=np.int32)
     k2_raw = nxt
 
-    # 4. Level-2 dwarf merge within the same container by 3D 15-NN boundary contact
+    # 4. Level-2 dwarf merge within the same container by 15-NN boundary contact
     sizes = np.bincount(l2_raw_live, weights=live_mass, minlength=k2_raw)
     thr = min_ratio * float(sizes.mean()) if k2_raw else 0.0
     dw = [int(s) for s in np.argsort(sizes) if sizes[s] < thr]
@@ -252,7 +252,7 @@ def cut_rooms_hierarchical(
         if len(e2):
             same = l1_live[e2[:, 0]] == l1_live[e2[:, 1]]
             e2 = e2[same]
-        cen = np.stack([np.bincount(l2_raw_live, weights=live_pos[:, j] * live_mass, minlength=k2_raw) for j in range(3)], axis=1) / np.maximum(sizes, 1e-9)[:, None]
+        cen = np.stack([np.bincount(l2_raw_live, weights=live_pos[:, j] * live_mass, minlength=k2_raw) for j in range(live_pos.shape[1])], axis=1) / np.maximum(sizes, 1e-9)[:, None]
         contact: dict[int, tuple[int, int]] = {}
         if len(e2):
             a_, b_ = l2_raw_live[e2[:, 0]], l2_raw_live[e2[:, 1]]
@@ -317,12 +317,12 @@ def cut_rooms_hierarchical(
     }
 
 def cut_rooms_kmeans(node_pos: np.ndarray, node_mass: np.ndarray, k_rooms: int, seed: int = 0, init_centers: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
-    """Cut centroids into rooms by mass-weighted 3D k-means on their map positions.
+    """Cut centroids into rooms by mass-weighted k-means on their map positions.
 
-    node_pos: ``(m, 3)`` centroid positions. node_mass: ``(m,)`` rows per centroid. k_rooms: number of
-    rooms asked for (capped at the number of centroids with mass). init_centers: optional ``(k, 3)``
+    node_pos: ``(m, dim)`` centroid positions. node_mass: ``(m,)`` rows per centroid. k_rooms: number of
+    rooms asked for (capped at the number of centroids with mass). init_centers: optional ``(k, dim)``
     start centers (one run from them) instead of k-means++ with two restarts.
-    Returns ``(node_room int32 (m,), room_centers float64 (k, 3))``. scikit-learn ``KMeans``, 100
+    Returns ``(node_room int32 (m,), room_centers float64 (k, dim))``. scikit-learn ``KMeans``, 100
     iterations, ``random_state=seed``; deterministic for a fixed seed and thread count.
     The update step calls it on the new centroids of one arrival with
     ``k_rooms = max(4, round(new rows / target_room_size))``.
@@ -347,7 +347,7 @@ def cut_rooms_kmeans(node_pos: np.ndarray, node_mass: np.ndarray, k_rooms: int, 
 def room_stats(node_pos: np.ndarray, node_mass: np.ndarray, node_room: np.ndarray, n_rooms: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Per-room mass, center and radius from centroid positions and masses.
 
-    node_pos ``(m, 3)``, node_mass ``(m,)``, node_room ``(m,)`` int room of each centroid, n_rooms.
+    node_pos ``(m, dim)``, node_mass ``(m,)``, node_room ``(m,)`` int room of each centroid, n_rooms.
     Returns ``(mass (n_rooms,), centers (n_rooms, 3), radii (n_rooms,))``, float64. Center = mass-weighted
     mean position; radius = 1.5 x the mass-weighted RMS distance of the room's centroids to its center,
     floored at a quarter of the median radius of non-empty rooms. These spheres are the obstacles new
@@ -358,8 +358,8 @@ def room_stats(node_pos: np.ndarray, node_mass: np.ndarray, node_room: np.ndarra
     pos = np.asarray(node_pos, np.float64)
     mass = np.asarray(node_mass, np.float64)
     rmass = np.bincount(node_room, weights=mass, minlength=n_rooms).astype(np.float64)
-    centers = np.zeros((n_rooms, 3), dtype=np.float64)
-    for j in range(3):
+    centers = np.zeros((n_rooms, pos.shape[1]), dtype=np.float64)
+    for j in range(pos.shape[1]):
         centers[:, j] = np.bincount(node_room, weights=pos[:, j] * mass, minlength=n_rooms)
     nz = rmass > 0
     centers[nz] /= rmass[nz, None]
@@ -378,11 +378,11 @@ def room_stats(node_pos: np.ndarray, node_mass: np.ndarray, node_room: np.ndarra
 def push_outside_spheres(points: np.ndarray, centers: np.ndarray, radii: np.ndarray, margin: float = 1.2, max_iter: int = 25) -> tuple[np.ndarray, int]:
     """Move points that fall inside an existing room's sphere out to ``margin`` radii from its center.
 
-    points ``(p, 3)``; centers ``(r, 3)`` and radii ``(r,)`` of the existing rooms. Each pass checks a
+    points ``(p, dim)``; centers ``(r, dim)`` and radii ``(r,)`` of the existing rooms. Each pass checks a
     point against its 8 nearest room centers and pushes it radially out of the first sphere it is
     inside; passes repeat (at most ``max_iter``) until no point moves. A point exactly at a center
     takes a direction derived from its index.
-    Returns ``(points float64 (p, 3), number of points that were pushed)``.
+    Returns ``(points float64 (p, dim), number of points that were pushed)``.
     In round 1 this cut the share of British Library rows inside existing rooms' spheres from 80.5% to
     14.2% and of RxRx3-core rows from 90.4% to 0.02%; it does not move far-novel material to the rim.
 
@@ -413,7 +413,7 @@ def push_outside_spheres(points: np.ndarray, centers: np.ndarray, radii: np.ndar
                     if norm < 1e-9:
                         # Deterministic fallback direction from index
                         ang = (i * 2.3999632) % (2 * np.pi)
-                        vec = np.array([np.cos(ang), np.sin(ang), 0.3], dtype=np.float64)
+                        vec = np.array([np.cos(ang), np.sin(ang), 0.3][:pts.shape[1]], dtype=np.float64)
                         norm = float(np.linalg.norm(vec))
                     pts[i] = cen[r_id] + vec * (r_lim / norm)
                     pushed_any[i] = True
@@ -437,14 +437,14 @@ def space_rooms_numpy(
 ) -> np.ndarray:
     """Remove overlaps between room spheres with a spring that holds existing rooms at home (numpy).
 
-    init_centers ``(r, 3)`` start centers; radii ``(r,)``. Two spheres overlap when their centers are
+    init_centers ``(r, dim)`` start centers; radii ``(r,)``. Two spheres overlap when their centers are
     closer than ``gap x scale x (r_i + r_j)`` (frozen: scale 1.5, gap 1.3). Each iteration every
     overlapping pair is pushed apart by its overlap; a room in ``fixed_mask`` takes
     ``1 / (1 + 4 x spring_weight)`` of a push against a room outside it, steps are capped at half
     the scaled radius, and rooms in ``fixed_mask`` are then pulled a quarter of ``spring_weight``
     of the way back to ``home_targets`` (their own start when ``home_targets`` is None). Stops when no
     pair overlaps or after ``max_iter`` iterations. ``hard_pin`` freezes ``fixed_mask`` rooms entirely.
-    Returns float64 ``(r, 3)``. Memory and time are quadratic in the number of rooms.
+    Returns float64 ``(r, dim)``. Memory and time are quadratic in the number of rooms.
     The frozen recipe uses ``home_targets`` = each original room's spaced center before any update
     (``room_spacing_spring = home``), which cut 24-round room creep from 5.80 to 0.03 radii.
 
@@ -572,7 +572,7 @@ def balance_new_rooms(
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """Balance the sizes of one arrival's new rooms; existing rooms are never merged or split.
 
-    lab: ``(m,)`` room label of each new centroid of the arrival. node_pos ``(m, 3)``, node_mass ``(m,)``.
+    lab: ``(m,)`` room label of each new centroid of the arrival. node_pos ``(m, dim)``, node_mass ``(m,)``.
     dwarf_min / giant_max / giant_part: rows (2,839 / 23,060 / 13,836 in the frozen settings, taken
     from the base world's sizes: 0.3 x mean, 2.5 x median and 1.5 x median of its rooms).
       1. Total mass under ``dwarf_min`` or one live centroid: a single room.
@@ -611,8 +611,8 @@ def balance_new_rooms(
     total_merges = 0
 
     def _room_centers(cur_lab: np.ndarray, k_c: int, sz: np.ndarray) -> np.ndarray:
-        cen = np.zeros((k_c, 3), dtype=np.float64)
-        for j in range(3):
+        cen = np.zeros((k_c, pos.shape[1]), dtype=np.float64)
+        for j in range(pos.shape[1]):
             cen[:, j] = np.bincount(cur_lab, weights=pos[:, j] * w, minlength=k_c)
         return cen / np.maximum(sz, 1e-9)[:, None]
 
@@ -696,8 +696,8 @@ def stability_metrics(
 ) -> dict[str, float]:
     """Stability scorecard of an update.
 
-    pos_t0_before / pos_t0_after: ``(n0, 3)`` positions of the rows that existed before the update.
-    rooms_t0_spaced ``(r, 3)`` and rooms_t0_radii ``(r,)``: spaced room centers and radii before;
+    pos_t0_before / pos_t0_after: ``(n0, dim)`` positions of the rows that existed before the update.
+    rooms_t0_spaced ``(r, dim)`` and rooms_t0_radii ``(r,)``: spaced room centers and radii before;
     rooms_after_spaced: spaced centers after (same room ids first). untouched_ids: rooms to compare.
     Returns a dict: ``t0_unmoved_share`` (rows displaced by less than 1e-6), row displacement p50 / p95,
     ``room_disp_med_radii`` / ``room_disp_p95_radii`` (room displacement in units of the room's own

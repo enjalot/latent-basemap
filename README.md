@@ -45,13 +45,16 @@ they most resemble; existing centroids and rows keep their positions.
   repository root with `PYTHONPATH=.`.
 - Linux for multi-process row placement (which uses `fork`); pass `--threads 1` to run row
   placement in-process on any OS or to avoid forking after CUDA initialization.
-- For the `levels` step only: a faiss build that ships `faiss.contrib.e_means` (present in faiss
-  1.16, absent from 1.13). If that lives in a different environment, run that one step with it
-  (`build --levels-python /path/to/python`).
+- For the `levels` step: faiss with `faiss.contrib.e_means`, which `faiss-cpu` 1.16 from PyPI ships (1.13 does
+  not); it is in the `recipe` extra, so `pip install -e ".[recipe]"` covers every step (checked 2026-11-29 in a
+  clean venv: levels, the 2D and 3D tests). `build --levels-python /path/to/python` still runs that one step with
+  another interpreter.
 - A CUDA GPU for anything beyond a few million rows. Every step also runs on the CPU
   (`--device cpu`), which is how the test runs.
-- Vectors as `.npy` files of unit rows, float16 or float32. Several files are read as one array in
-  the order given.
+- Vectors as `.npy` files of unit rows, float16 or float32. Several `--vectors` parts are read as one
+  array in the order given; a part may join files with commas (`head.npy,tail.npy`) and map rows through an
+  index (`store.npy@rows.npy`: row i of the part is row `rows[i]` of the store).
+- For `top --umap`: umap-learn 0.5.12 (in the `recipe` extra).
 
 To verify an environment in ~5 seconds on CPU without any external data, run the end-to-end smoke
 test:
@@ -60,8 +63,9 @@ test:
 PYTHONPATH=. python -m pytest -q tests/test_recipe_smoke.py
 ```
 
-On the workstation where the campaigns ran, the two environments and the saved artifacts are listed
-in [`basemap/recipe/config.py`](basemap/recipe/config.py) (`MACHINE_DEFAULTS`).
+The package holds no machine paths: every input comes from a command-line argument or the map directory. The
+workstation paths the campaigns used are in
+[`research/campaigns/2026-11_recipe/recipe_canonical_20261127/gsv_paths.py`](research/campaigns/2026-11_recipe/recipe_canonical_20261127/gsv_paths.py).
 
 ## Building a map, step by step
 
@@ -109,6 +113,54 @@ Outputs in `$MAP`: `levels/<size>/centroids.npy` (unit float32) with `fit.json`;
 `world.npz` (float64 positions of every level, `W` is the finest); `top15.i32.npy` and `cos1.f32.npy`
 (each row's 15 nearest finest centroids and its cosine to the nearest); `layer.f32.npy` (float32
 `(rows, 3)` positions in the order of the vectors); `recipe.json`.
+
+## A 2D map
+
+Every step takes the map's dimension from `recipe.json` (`map_dim`, set by `levels`, `init`, `top` or `build`
+with `--dim`); `chain`, `rows`, `score`, `rooms` and `update` follow the width of `top.npy` and work in the plane
+directly (no padding). The built-in 2D top layout is UMAP of the coarsest centroids (cosine, spectral init,
+15 neighbours, min_dist 0.1, seed 0; recorded in `recipe.json` `top_umap`). A layout made elsewhere can be given
+with `top --positions file.npy` (`(k, 2)`).
+
+```bash
+MAP=./map2d; X=./vectors.f16.npy
+python -m basemap.recipe center --map $MAP --vectors $X        # optional: narrow-cone encoders (see below)
+python -m basemap.recipe levels --map $MAP --vectors $X --sizes 32768,262144,1048576 --dim 2
+python -m basemap.recipe top    --map $MAP --umap
+python -m basemap.recipe chain  --map $MAP
+python -m basemap.recipe rows   --map $MAP --vectors $X
+python -m basemap.recipe score  --map $MAP --vectors $X        # queries-pos.npy, truth-top.i32.npy, scores.json
+python -m basemap.recipe rooms  --map $MAP                     # rooms.npz (needed before update)
+
+# add a collection: a new map directory, the source is not modified
+python -m basemap.recipe update --map $MAP --vectors new.f16.npy --out ./map2d-plus
+```
+
+Outputs are the 3D ones with `(n, 2)` positions: `top.npy`, `world.npz`, `layer.f32.npy`. `update` writes the
+appended `levels/<finest>/centroids.npy`, `world.npz`, `layer.f32.npy` (existing rows first, byte for byte),
+`top15.i32.npy`, `cos1.f32.npy`, `rooms.npz`, `update.json` (placement mode, counts, stability) and, when a
+far-novel collection arrives, `outskirt_islands.{json,npz}`. In the plane a far-novel collection becomes an island
+on a ring of 256 directions at the 95th-percentile room distance plus 5 room radii (the 3D map uses a Fibonacci
+shell), laid out by its own 2D PCA; a related one docks beside it over the outward half-plane; familiar material
+docks inside the map by rule `1c`, as in 3D.
+
+**Starting from an existing build's levels.** `init` makes a new map directory that links (or with `--copy`
+copies) another directory's `levels/<name>/centroids.npy`, and optionally its row search and parent lists, so
+`top`, `chain` and `rows` run without refitting or searching:
+
+```bash
+python -m basemap.recipe init --map ./map2d --from /path/to/build --levels 15,18,20 --dim 2 \
+    --top15 /path/to/build/top15-20.i32.npy --cos1 /path/to/build/cos1-20.f16.npy \
+    --parents /path/to/build/graphs.npz --parent-keys par18_15,par20_18
+python -m basemap.recipe top --map ./map2d --umap
+python -m basemap.recipe chain --map ./map2d                  # uses parents.npz when present
+python -m basemap.recipe rows --map ./map2d --vectors <parts in the order of top15>   # no search when top15.i32.npy exists
+```
+
+**Centring.** `center` stores the mean of the base vectors (`center.npy`, `center.json` with the cone score: the
+norm of the mean of unit rows, before and after). Every later step that reads vectors through that map subtracts
+it and renormalises, including the arrivals of `update`. Off by default; `levels` and `rows` print a warning when
+the cone score of the vectors is above 0.3 and the map is not centred.
 
 ### The placement rule
 
@@ -358,7 +410,9 @@ the one above (no trained top network), so its numbers do not describe this reci
 PYTHONPATH=. python -m pytest -q
 ```
 
-Runs [`tests/test_recipe_smoke.py`](tests/test_recipe_smoke.py) (default pytest target in
+Runs [`tests/test_recipe_2d.py`](tests/test_recipe_2d.py) (levels by the e-means step, 2D and 3D builds with init, update docking a
+familiar batch and islanding a far-novel one, init reuse and indexed vectors reproducing positions byte for byte,
+centring, the 2D outskirt routing; about 15 s on CPU) and [`tests/test_recipe_smoke.py`](tests/test_recipe_smoke.py) (default pytest target in
 `pyproject.toml`): builds a map of 30,000 synthetic 32-d rows with a `64 > 512 > 2048` chain, scores
 it, compares the score with a brute-force computation, cuts unified hierarchical rooms (and checks
 `--flat`), adds 6,000 rows of which half come from new clusters, verifies that existing rows and
@@ -385,6 +439,10 @@ the same 2,792 new centroids, 87 anchors and 21 rooms as the saved run, every ro
 (new or existing centroid), and every row within 0.0003 room radii of its saved position; repeating
 the replay a second time differed from the first run by the run-to-run amount given under
 "Reproducibility".
+
+[`tests/regression/regress3d.py`](tests/regression/regress3d.py) runs the same small 3D pipeline (top, chain,
+rows, score, rooms, update, score) with two copies of the package and compares every array: against `main` at
+`db4f3f8` all 74 arrays are byte-identical; `recipe.json` gains only the key `map_dim`.
 
 ## Repository map
 

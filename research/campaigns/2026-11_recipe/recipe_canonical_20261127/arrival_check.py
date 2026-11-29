@@ -14,6 +14,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from basemap.recipe import config as cfg  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gsv_paths as gp  # noqa: E402  (workstation paths, moved out of the package)
 from basemap.recipe.update import update_rooms  # noqa: E402
 from experiments.local_surgery_20261123.common import lease  # noqa: E402
 from experiments.local_surgery_20261123.r3_c6_holdouts_and_sequence import _dataset_paths  # noqa: E402
@@ -21,7 +23,7 @@ from experiments.local_surgery_20261123.r4_core import apply_arrival_r4  # noqa:
 from experiments.local_surgery_20261123.r4_d1_rerun import load_t0_19m_data  # noqa: E402
 from experiments.local_surgery_20261123.r4_settings import FINAL_FROZEN, load_frozen_settings  # noqa: E402
 
-SURG = cfg.RESEARCH_ROOT / 'local-surgery-20261123'
+SURG = gp.RESEARCH_ROOT / 'local-surgery-20261123'
 D4 = SURG / 'r4/d4_final_run'
 
 if __name__ == '__main__':
@@ -61,4 +63,4 @@ if __name__ == '__main__':
                                           and np.array_equal(rm['node_room'][:K0], t0['node_room_t0'])),
         'existing_room_disp_max_radii': float((np.linalg.norm(rm['rspaced'][:len(t0['rspaced_t0'])] - t0['rspaced_t0'], axis=1) / t0['rrad_t0']).max()),
     }
-    out = cfg.MACHINE_DEFAULTS['scratch'] / 'arrival-check.json'; out.write_text(json.dumps(res, indent=1)); print(json.dumps(res, indent=1))
+    out = gp.MACHINE_DEFAULTS['scratch'] / 'arrival-check.json'; out.write_text(json.dumps(res, indent=1)); print(json.dumps(res, indent=1))

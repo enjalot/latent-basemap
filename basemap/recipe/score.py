@@ -80,9 +80,9 @@ def score_map(coords3d: np.ndarray, q_pos: np.ndarray, true_top: np.ndarray, dev
               q_coords: np.ndarray | None = None) -> dict[str, np.ndarray]:
     """Exact map-neighbour scoring of every query against its truth set (own row excluded).
 
-    coords3d: ``(n, 3)`` float map positions of all rows. q_pos: ``(nq,)`` int row number of each
+    coords3d: ``(n, dim)`` float map positions of all rows (dim 2 or 3; the name is historical). q_pos: ``(nq,)`` int row number of each
     query. true_top: ``(nq, ntop)`` int32 truth sets from ``compute_truth`` (most similar first).
-    q_coords: optional ``(nq, 3)`` positions to score the queries from instead of their own row's
+    q_coords: optional ``(nq, dim)`` positions to score the queries from instead of their own row's
     position (a query placed through a client lookup path, for example); the query's own row is
     still excluded.
     Returns per-query arrays:
@@ -124,8 +124,8 @@ def score_map(coords3d: np.ndarray, q_pos: np.ndarray, true_top: np.ndarray, dev
         for a in range(0, n, CH):
             r = R[a:a + CH]
             d = (qb[:, 0, None] - r[None, :, 0]) ** 2
-            d += (qb[:, 1, None] - r[None, :, 1]) ** 2
-            d += (qb[:, 2, None] - r[None, :, 2]) ** 2
+            for ax in range(1, R.shape[1]):          # 2 or 3 map axes, summed in axis order
+                d += (qb[:, ax, None] - r[None, :, ax]) ** 2
             j = me - a
             ok = (j >= 0) & (j < len(r))
             if ok.any():
@@ -151,7 +151,7 @@ def score_map(coords3d: np.ndarray, q_pos: np.ndarray, true_top: np.ndarray, dev
 
     # Compute distance of each query from the median map position of its 15 true high-D neighbors
     q_xyz = coords3d[q_pos] if q_coords is None else np.asarray(q_coords)
-    t15_coords = coords3d[true_top[:, :15]]  # (nq, 15, 3)
+    t15_coords = coords3d[true_top[:, :15]]  # (nq, 15, dim)
     med_nb = np.median(t15_coords, axis=1)
     far_dist = np.linalg.norm(q_xyz - med_nb, axis=1).astype(np.float32)
 

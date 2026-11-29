@@ -2,18 +2,24 @@
 
 A map is a directory:
 
-  recipe.json                 chain sizes (coarse to fine) and the parameters used
-  levels/<size>/centroids.npy unit float32 centroids of one level, fit.json beside it
+  recipe.json                 chain sizes (coarse to fine), map_dim (2 or 3) and the parameters used
+  levels/<size>/centroids.npy unit float32 centroids of one level, fit.json beside it (may be links, see init)
+  parents.npz                 optional ``p<size>`` int32 (k, 15) nearest coarser centroids per finer level (init)
+  center.npy, center.json     optional mean of the base vectors, subtracted before every use (center)
+  top.npy                     float64 (k, map_dim) positions of the coarsest level
   world.npz                   ``l<size>`` float64 positions of each level, ``W`` = the finest
   top15.i32.npy, cos1.f32.npy each row's 15 nearest finest centroids and its cosine to the nearest
-  layer.f32.npy               float32 (n, 3) row positions, in the order of the vectors
+  layer.f32.npy               float32 (n, map_dim) row positions, in the order of the vectors
   queries-pos.npy, truth-top.i32.npy, scores.npz, scores.json     written by ``score``
   rooms.npz                   written by ``rooms`` and ``update``
 
-Vectors are ``.npy`` files of unit rows (float16 or float32), opened as memmaps. Several files are
-read as one concatenated array, in the order given.
+Vectors are ``.npy`` files of unit rows (float16 or float32), opened as memmaps. Each ``--vectors``
+argument is one part; parts are read as one concatenated array, in the order given. A part may be
+several files joined by commas (read as one array) and may end in ``@index.npy``: an int array whose
+i-th entry is the row of that part that is the map's i-th row of the part (a storage-order mapping).
 
-Steps:  pca, levels, top, chain, rows, build (levels + top + chain + rows), score, rooms, update.
+Steps:  pca, levels, init, center, top, chain, rows, build (levels + top + chain + rows), score, rooms, update.
+``--dim 2`` makes a flat map (levels, init, top, build); every later step follows top.npy's width.
 ``--device auto`` uses CUDA when torch finds it; ``--device cpu`` runs everything on the CPU.
 The ``levels`` step needs ``faiss.contrib.e_means``; the others need scipy and scikit-learn. Where one
 environment does not have both, run ``levels`` with the other interpreter (``build --levels-python``).
@@ -45,7 +51,7 @@ def _device(name: str) -> str:
     return 'cuda' if torch.cuda.is_available() else 'cpu'
 
 
-class Vectors:
+class _Files:
     """Several ``.npy`` files read as one array of rows (slices and sorted index arrays)."""
 
     def __init__(self, paths):
@@ -88,6 +94,119 @@ class Vectors:
                 tmp[o] = np.asarray(p[loc[o]], dtype=self.dtype)
                 out[m] = tmp
         return out
+
+
+class _Indexed:
+    """Rows ``index[i]`` of a ``_Files`` array: a slice reads one covering range when the index is increasing."""
+
+    def __init__(self, base: _Files, index: np.ndarray):
+        self.base, self.index = base, np.asarray(index, np.int64)
+        if len(self.index) and (self.index.min() < 0 or self.index.max() >= len(base)):
+            raise IndexError(f'index rows outside 0..{len(base) - 1}')
+        self.dtype = base.dtype
+        self.shape = (len(self.index), base.shape[1])
+
+    def __len__(self):
+        return self.shape[0]
+
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            a, b, step = key.indices(len(self))
+            assert step == 1
+            idx = self.index[a:b]
+            if len(idx) and np.all(np.diff(idx) > 0) and idx[-1] - idx[0] < 4 * len(idx) + 1024:
+                return np.asarray(self.base[int(idx[0]):int(idx[-1]) + 1])[idx - idx[0]]
+            return self.base[idx]
+        return self.base[self.index[np.asarray(key, np.int64)]]
+
+
+class Vectors:
+    """The map's rows read from one or more parts (see the module doc), optionally centred.
+
+    center: ``(d,)`` mean subtracted from every row, rows renormalised to unit length (the ``center``
+    step); rows then come back as float32."""
+
+    def __init__(self, specs, center: np.ndarray | None = None):
+        if not specs:
+            raise ValueError('Vectors requires at least one .npy path')
+        self.parts = []
+        for sp in specs:
+            sp = str(sp)
+            files, _, idx = sp.partition('@')
+            base = _Files(files.split(','))
+            self.parts.append(_Indexed(base, np.load(idx)) if idx else base)
+        dim = int(self.parts[0].shape[1])
+        for sp, part in zip(specs[1:], self.parts[1:]):
+            if int(part.shape[1]) != dim:
+                raise ValueError(f'{sp}: width {part.shape[1]} != {dim} ({specs[0]})')
+        self.center = None if center is None else np.asarray(center, np.float32)
+        self.dtype = np.float32 if self.center is not None else np.result_type(*(p.dtype for p in self.parts))
+        self.starts = np.cumsum([0] + [len(p) for p in self.parts])
+        self.shape = (int(self.starts[-1]), dim)
+
+    def __len__(self):
+        return self.shape[0]
+
+    def _post(self, x):
+        if self.center is None:
+            return x
+        x = np.asarray(x, np.float32) - self.center
+        return x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
+
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            a, b, step = key.indices(len(self))
+            assert step == 1
+            out = [np.asarray(p[max(a, s) - s:min(b, e) - s], dtype=self.dtype if self.center is None else None)
+                   for p, s, e in zip(self.parts, self.starts[:-1], self.starts[1:]) if max(a, s) < min(b, e)]
+            x = out[0] if len(out) == 1 else (np.concatenate(out) if out else np.zeros((0, self.shape[1]), self.dtype))
+            return self._post(x)
+        rows = np.asarray(key, np.int64)
+        n = len(self)
+        rows = np.where(rows < 0, rows + n, rows)
+        if len(rows) and (rows.min() < 0 or rows.max() >= n):
+            raise IndexError(f'row index out of bounds for length {n}')
+        out = np.empty((len(rows), self.shape[1]), self.dtype)
+        for p, s, e in zip(self.parts, self.starts[:-1], self.starts[1:]):
+            m = (rows >= s) & (rows < e)
+            if m.any():
+                loc = rows[m] - s
+                o = np.argsort(loc)
+                tmp = np.empty((len(loc), self.shape[1]), self.dtype)
+                tmp[o] = self._post(np.asarray(p[loc[o]]))
+                out[m] = tmp
+        return out
+
+
+CONE_WARN = 0.3
+"""Mean-vector norm of unit rows above which the space is a narrow cone: cosine neighbourhoods then follow the
+cone more than content, and the ``center`` step is recommended."""
+
+
+def cone_score(X, sample: int = 65536) -> float:
+    """Norm of the mean of ``sample`` evenly spaced unit rows (0 for an isotropic space, near 1 for a narrow cone)."""
+    n = len(X)
+    rows = np.unique(np.linspace(0, n - 1, min(sample, n)).astype(np.int64))
+    x = np.asarray(X[rows], np.float32)
+    x /= np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)
+    return float(np.linalg.norm(x.mean(0)))
+
+
+def _center_of(mapdir: Path):
+    p = mapdir / 'center.npy'
+    return np.load(p) if p.exists() else None
+
+
+def _vectors(mapdir: Path, specs, check: bool = True) -> 'Vectors':
+    """Vectors for a map: centred when the map has center.npy; otherwise warns when the rows form a narrow cone."""
+    c = _center_of(mapdir)
+    X = Vectors(specs, center=c)
+    if c is None and check:
+        cs = cone_score(X)
+        if cs > CONE_WARN:
+            log(f'WARNING: cone score {cs:.2f} > {CONE_WARN} (mean of unit rows); cosine neighbourhoods may follow the cone. '
+                f"Consider 'python -m basemap.recipe center --map {mapdir} --vectors ...' before levels.")
+    return X
 
 
 def _recipe(mapdir: Path) -> dict:
@@ -161,7 +280,7 @@ def step_pca(a):
 def step_levels(a):
     from .centroids import array_readers, fit_spherical_emeans
     mapdir = Path(a.map)
-    X = Vectors(a.vectors)
+    X = _vectors(mapdir, a.vectors)
     sizes = sorted(int(s) for s in a.sizes.split(','))
     if not sizes or len(set(sizes)) != len(sizes) or sizes[0] < 1:
         raise SystemExit(f'levels: --sizes must be distinct positive integers, got {a.sizes!r}')
@@ -182,14 +301,21 @@ def step_levels(a):
     existing.update({
         'sizes_coarse_to_fine': sizes, 'rows': n, 'dim': d, 'emeans_epochs': a.epochs, 'seed': a.seed,
         'chain_k': cfg.CHAIN_K, 'chain_radius_frac': cfg.CHAIN_RADIUS_FRAC, 'ridge_fraction': cfg.RIDGE_FRACTION,
+        'map_dim': int(a.dim), 'centered': (mapdir / 'center.npy').exists(),
     })
     rec_path.write_text(json.dumps(existing, indent=1))
 
 
+def _map_dim(rec: dict, a=None) -> int:
+    d = getattr(a, 'dim', None) if a is not None else None
+    return int(d if d is not None else rec.get('map_dim', 3))
+
+
 def step_top(a):
-    from .build import pca3_positions, project_net
+    from .build import pca_positions, project_net, umap_positions
     mapdir = Path(a.map)
     rec = _recipe(mapdir)
+    dim = _map_dim(rec, a)
     top = rec['sizes_coarse_to_fine'][0]
     C = _centroids(mapdir, top)
     if a.model:
@@ -198,14 +324,22 @@ def step_top(a):
     elif a.positions:
         W = np.load(a.positions).astype(np.float64)
         src = f'positions {a.positions}'
-    elif a.pca3:
-        W = pca3_positions(C)
-        src = 'pca3 (stand-in, not a validated top)'
+    elif a.umap:
+        W = umap_positions(C, dim=dim, n_neighbors=a.umap_neighbors, min_dist=a.umap_min_dist, seed=a.umap_seed)
+        import umap
+        src = 'umap'
+        rec['top_umap'] = dict(n_components=dim, metric='cosine', n_neighbors=a.umap_neighbors, min_dist=a.umap_min_dist,
+                               random_state=a.umap_seed, init='spectral', umap_learn=umap.__version__)
+    elif a.pca3 or a.pca:
+        W = pca_positions(C, dim)
+        src = f'pca{dim} (stand-in, not a validated top)'
     else:
-        raise SystemExit('top: give --model, --positions or --pca3')
-    assert W.shape == (len(C), 3) and np.isfinite(W).all()
+        raise SystemExit('top: give --model, --positions, --umap or --pca')
+    if W.shape != (len(C), dim) or not np.isfinite(W).all():
+        raise SystemExit(f'top: positions have shape {W.shape}, expected ({len(C)}, {dim}) (--dim {dim})')
     np.save(mapdir / 'top.npy', W)
     rec['top'] = src
+    rec['map_dim'] = dim
     (mapdir / 'recipe.json').write_text(json.dumps(rec, indent=1))
     log('top', src, W.shape)
 
@@ -216,7 +350,12 @@ def step_chain(a):
     rec = _recipe(mapdir)
     sizes = rec['sizes_coarse_to_fine']
     t = time.monotonic()
-    W = build_chain([_centroids(mapdir, s) for s in sizes], np.load(mapdir / 'top.npy'),
+    par = None
+    if (mapdir / 'parents.npz').exists():          # parent lists given at init (an existing build's own)
+        z = np.load(mapdir / 'parents.npz')
+        par = [z[f'p{s}'] for s in sizes[1:]]
+        log('chain: parent lists from parents.npz')
+    W = build_chain([_centroids(mapdir, s) for s in sizes], np.load(mapdir / 'top.npy'), parent_ids=par,
                     rfrac=cfg.CHAIN_RADIUS_FRAC, K=cfg.CHAIN_K, device=_device(a.device))
     np.savez(mapdir / 'world.npz', W=W[-1], **{f'l{s}': w for s, w in zip(sizes, W)})
     log('chain', sizes, round(time.monotonic() - t, 1), 's')
@@ -228,13 +367,25 @@ def step_rows(a):
     mapdir = Path(a.map)
     rec = _recipe(mapdir)
     fine = rec['sizes_coarse_to_fine'][-1]
-    X = Vectors(a.vectors)
+    X = _vectors(mapdir, a.vectors)
     C = _centroids(mapdir, fine)
     W = np.load(mapdir / 'world.npz')['W']
     t = time.monotonic()
-    I15, S15 = exact_topk(lambda s, e: np.asarray(X[s:e], np.float32), len(X), C, k=cfg.CHAIN_K, device=_device(a.device))
-    np.save(mapdir / 'top15.i32.npy', I15)
-    np.save(mapdir / 'cos1.f32.npy', S15[:, 0].copy())
+    if (mapdir / 'top15.i32.npy').exists() and not a.search:      # given at init: an existing build's own search
+        I15 = np.load(mapdir / 'top15.i32.npy', mmap_mode='r')
+        if len(I15) != len(X) or I15.shape[1] < cfg.CHAIN_K:
+            raise SystemExit(f'rows: top15.i32.npy has shape {I15.shape}, vectors {len(X)} rows')
+        log('rows: nearest finest centroids from top15.i32.npy (no search; --search to redo it)')
+        if not (mapdir / 'cos1.f32.npy').exists():
+            cos1 = np.empty(len(X), np.float32)
+            for s0 in range(0, len(X), 1 << 20):
+                s1 = min(len(X), s0 + (1 << 20))
+                cos1[s0:s1] = np.einsum('nd,nd->n', np.asarray(X[s0:s1], np.float32), C[np.asarray(I15[s0:s1, 0])])
+            np.save(mapdir / 'cos1.f32.npy', cos1)
+    else:
+        I15, S15 = exact_topk(lambda s, e: np.asarray(X[s:e], np.float32), len(X), C, k=cfg.CHAIN_K, device=_device(a.device))
+        np.save(mapdir / 'top15.i32.npy', I15)
+        np.save(mapdir / 'cos1.f32.npy', S15[:, 0].copy())
     ts = time.monotonic() - t
     R = place_rows_from_store(I15, X, W, C, threads=a.threads)
     assert np.isfinite(R).all() and len(R) == len(X)
@@ -242,9 +393,79 @@ def step_rows(a):
     log('rows', len(X), 'search', round(ts, 1), 's, place', round(time.monotonic() - t - ts, 1), 's')
 
 
+def step_init(a):
+    """A new map directory that starts from an existing one's levels (and, optionally, its row search and parent
+    lists), so top / chain / rows can run without refitting. Files are symbolic links unless --copy."""
+    import shutil
+    src, out = Path(a.source), Path(a.map)
+    if out.resolve() == src.resolve():
+        raise SystemExit('init: --map must be a new directory')
+    names = a.levels.split(',') if a.levels else sorted(p.name for p in (src / 'levels').iterdir() if (p / 'centroids.npy').exists())
+    sizes = {}
+    for nm in names:
+        f = (src / 'levels' / nm / 'centroids.npy').resolve()
+        k = int(np.load(f, mmap_mode='r').shape[0])
+        if k in sizes:
+            raise SystemExit(f'init: two source levels have {k} centroids')
+        sizes[k] = f
+    order = sorted(sizes)
+
+    def put(f, dst):
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists() or dst.is_symlink():
+            dst.unlink()
+        shutil.copyfile(f, dst) if a.copy else os.symlink(Path(f).resolve(), dst)
+    for k in order:
+        put(sizes[k], out / 'levels' / str(k) / 'centroids.npy')
+    rec = {'sizes_coarse_to_fine': order, 'dim': int(np.load(sizes[order[0]], mmap_mode='r').shape[1]), 'map_dim': int(a.dim),
+           'chain_k': cfg.CHAIN_K, 'chain_radius_frac': cfg.CHAIN_RADIUS_FRAC, 'ridge_fraction': cfg.RIDGE_FRACTION,
+           'levels_from': {str(k): str(sizes[k]) for k in order}}
+    if a.top15:
+        I = np.load(a.top15, mmap_mode='r')
+        if I.dtype != np.int32 or I.ndim != 2 or I.shape[1] < cfg.CHAIN_K or int(I[:4096].max()) >= order[-1]:
+            raise SystemExit(f'init: --top15 must be int32 (n, >=15) ids into the finest level, got {I.dtype} {I.shape}')
+        put(a.top15, out / 'top15.i32.npy'); rec['rows'] = int(len(I)); rec['top15_from'] = str(Path(a.top15).resolve())
+    if a.cos1:
+        c = np.load(a.cos1, mmap_mode='r'); np.save(out / 'cos1.f32.npy', np.asarray(c, np.float32)); rec['cos1_from'] = str(Path(a.cos1).resolve())
+    if a.parents:
+        z = np.load(a.parents); keys = a.parent_keys.split(',')
+        if len(keys) != len(order) - 1:
+            raise SystemExit(f'init: --parent-keys needs {len(order) - 1} keys (one per finer level, coarse to fine)')
+        par = {}
+        for k, key in zip(order[1:], keys):
+            P = np.asarray(z[key])
+            if len(P) != k or P.shape[1] < cfg.CHAIN_K:
+                raise SystemExit(f'init: {key} has shape {P.shape}, level {k} needs ({k}, >=15)')
+            par[f'p{k}'] = np.ascontiguousarray(P[:, :cfg.CHAIN_K]).astype(np.int64)
+        np.savez(out / 'parents.npz', **par); rec['parents_from'] = f'{Path(a.parents).resolve()} {a.parent_keys}'
+    (out / 'recipe.json').write_text(json.dumps(rec, indent=1))
+    log('init', out, 'levels', order, 'top15' if a.top15 else '', 'parents' if a.parents else '')
+
+
+def step_center(a):
+    """Mean of the base vectors (unit rows, float64 accumulation) stored as center.npy; every later step that reads
+    vectors through this map subtracts it and renormalises, including the arrivals of ``update``."""
+    mapdir = Path(a.map)
+    mapdir.mkdir(parents=True, exist_ok=True)
+    X = Vectors(a.vectors)
+    s = np.zeros(X.shape[1], np.float64)
+    for s0 in range(0, len(X), 1 << 18):
+        x = np.asarray(X[s0:min(len(X), s0 + (1 << 18))], np.float32)
+        s += (x / np.maximum(np.linalg.norm(x, axis=1, keepdims=True), 1e-12)).sum(0, dtype=np.float64)
+    mu = (s / len(X)).astype(np.float32)
+    after = cone_score(Vectors(a.vectors, center=mu))
+    np.save(mapdir / 'center.npy', mu)
+    doc = dict(rows=len(X), cone_score_before=round(float(np.linalg.norm(mu)), 4), cone_score_after=round(after, 4))
+    (mapdir / 'center.json').write_text(json.dumps(doc, indent=1))
+    rp = mapdir / 'recipe.json'
+    if rp.exists():
+        rec = json.loads(rp.read_text()); rec['centered'] = True; rp.write_text(json.dumps(rec, indent=1))
+    log('center', json.dumps(doc))
+
+
 def step_build(a):
     if a.levels_python:
-        cmd = [a.levels_python, '-m', 'basemap.recipe', 'levels', '--map', a.map, '--sizes', a.sizes, '--epochs', str(a.epochs),
+        cmd = [a.levels_python, '-m', 'basemap.recipe', 'levels', '--map', a.map, '--sizes', a.sizes, '--epochs', str(a.epochs), '--dim', str(a.dim),
                '--seed', str(a.seed), '--device', a.device, '--vectors', *a.vectors]
         env = dict(os.environ)
         root = str(Path(__file__).resolve().parents[2])
@@ -262,7 +483,7 @@ def step_build(a):
 def step_score(a):
     from .score import compute_truth, score_map, summarize
     mapdir = Path(a.map)
-    X = Vectors(a.vectors)
+    X = _vectors(mapdir, a.vectors, check=False)
     R = np.load(mapdir / 'layer.f32.npy', mmap_mode='r')
     n = len(R)
     assert len(X) == n, f'{len(X)} vector rows, {n} map rows'
@@ -355,7 +576,7 @@ def step_update(a):
     fine, top = sizes[-1], sizes[0]
     frozen, sha = cfg.load_update_settings(a.settings, strict=not a.allow_variant)
     dev = _device(a.device)
-    Xv = Vectors(a.vectors)
+    Xv = _vectors(src, a.vectors, check=False)   # the base map's center (if any) is applied to the arrivals
     X_arr = np.ascontiguousarray(Xv[0:len(Xv)])  # one arriving batch is held in memory
     world = dict(np.load(src / 'world.npz'))
     rooms = dict(np.load(src / 'rooms.npz'))
@@ -392,6 +613,10 @@ def step_update(a):
     world[f'l{fine}'] = res['W_next']
     np.savez(out / 'world.npz', **world)
     np.save(out / 'top.npy', np.load(src / 'top.npy'))
+    if (src / 'center.npy').exists():
+        np.save(out / 'center.npy', np.load(src / 'center.npy'))
+        if (src / 'center.json').exists():
+            (out / 'center.json').write_text((src / 'center.json').read_text())
     layer = np.concatenate([R_old, res['pos_arr']], axis=0)
     np.save(out / 'layer.f32.npy', layer)
     np.save(out / 'top15.i32.npy', np.concatenate([np.load(src / 'top15.i32.npy'), res['I15_app']], axis=0))
@@ -450,8 +675,8 @@ def main(argv=None):
         if device:
             q.add_argument('--device', default='auto', help='auto, cpu or cuda (default auto)')
 
-    q = sub.add_parser('pca', help='frozen PCA and renormalization (MONET: 1536 to 768)')
-    q.add_argument('--model', default=str(cfg.MACHINE_DEFAULTS['monet_pca_model']), help='npz with arrays mean and components')
+    q = sub.add_parser('pca', help='frozen PCA and renormalization (e.g. 1536 to 768)')
+    q.add_argument('--model', required=True, help='npz with arrays mean and components')
     q.add_argument('--input', required=True); q.add_argument('--output', required=True)
     q.set_defaults(fn=step_pca)
 
@@ -460,19 +685,37 @@ def main(argv=None):
         q.add_argument('--epochs', type=int, default=cfg.EMEANS_EPOCHS)
         q.add_argument('--seed', type=int, default=0)
 
+    def dim_arg(q, default=None):
+        q.add_argument('--dim', type=int, choices=(2, 3), default=default, help='map dimension (default: recipe.json map_dim, else 3)')
+
     def top_args(q):
         g = q.add_mutually_exclusive_group()
-        g.add_argument('--model', help='trained top network checkpoint')
-        g.add_argument('--positions', help='.npy (k, 3) positions of the coarsest centroids')
-        g.add_argument('--pca3', action='store_true', help='stand-in top from PCA (not validated; for tests)')
+        g.add_argument('--model', help='trained top network checkpoint (3 outputs)')
+        g.add_argument('--positions', help='.npy (k, dim) positions of the coarsest centroids, made elsewhere')
+        g.add_argument('--umap', action='store_true', help='UMAP of the coarsest centroids (cosine, spectral init; needs umap-learn)')
+        g.add_argument('--pca', action='store_true', help='stand-in top from PCA (not validated; for tests)')
+        g.add_argument('--pca3', action='store_true', help='--pca (earlier name)')
+        q.add_argument('--umap-neighbors', type=int, default=cfg.UMAP_TOP['n_neighbors'])
+        q.add_argument('--umap-min-dist', type=float, default=cfg.UMAP_TOP['min_dist'])
+        q.add_argument('--umap-seed', type=int, default=cfg.UMAP_TOP['seed'])
         q.add_argument('--threads', type=int, default=10)
 
-    q = sub.add_parser('levels', help='fit centroid levels with spherical e-means'); common(q, vectors=True); levels_args(q); q.set_defaults(fn=step_levels)
-    q = sub.add_parser('top', help='positions of the coarsest level'); common(q, device=False); top_args(q); q.set_defaults(fn=step_top)
+    q = sub.add_parser('levels', help='fit centroid levels with spherical e-means'); common(q, vectors=True); levels_args(q); dim_arg(q, 3); q.set_defaults(fn=step_levels)
+    q = sub.add_parser('init', help='new map directory starting from an existing one\'s levels (and its row search / parent lists)')
+    q.add_argument('--map', required=True, help='new map directory'); q.add_argument('--from', dest='source', required=True, help='existing map or build directory with levels/<name>/centroids.npy')
+    q.add_argument('--levels', help='level directory names to take, comma separated (default: all)')
+    q.add_argument('--top15', help='int32 (n, >=15) nearest finest centroids of every row, in the order the vectors will be given')
+    q.add_argument('--cos1', help='(n,) cosine of every row to its nearest finest centroid (optional; computed by rows otherwise)')
+    q.add_argument('--parents', help='.npz with each finer level\'s nearest coarser centroids'); q.add_argument('--parent-keys', help='keys in --parents, one per finer level, coarse to fine')
+    q.add_argument('--copy', action='store_true', help='copy files instead of linking them'); dim_arg(q, 3); q.set_defaults(fn=step_init)
+    q = sub.add_parser('center', help='store the mean of the base vectors; later steps subtract it (narrow-cone encoders)'); common(q, vectors=True, device=False); q.set_defaults(fn=step_center)
+    q = sub.add_parser('top', help='positions of the coarsest level'); common(q, device=False); top_args(q); dim_arg(q); q.set_defaults(fn=step_top)
     q = sub.add_parser('chain', help='place each finer level among its 15 nearest coarser centroids'); common(q); q.set_defaults(fn=step_chain)
     q = sub.add_parser('rows', help='place every row among its 15 nearest finest centroids'); common(q, vectors=True)
+    q.add_argument('--search', action='store_true', help='search the 15 nearest even when top15.i32.npy exists')
     q.add_argument('--threads', type=int, default=10); q.set_defaults(fn=step_rows)
-    q = sub.add_parser('build', help='levels, top, chain, rows'); common(q, vectors=True); levels_args(q); top_args(q)
+    q = sub.add_parser('build', help='levels, top, chain, rows'); common(q, vectors=True); levels_args(q); top_args(q); dim_arg(q, 3)
+    q.add_argument('--search', action='store_true', help=argparse.SUPPRESS)
     q.add_argument('--levels-python', help='interpreter with faiss.contrib.e_means, used for the levels step only'); q.set_defaults(fn=step_build)
     q = sub.add_parser('score', help='wider score and B15'); common(q, vectors=True)
     q.add_argument('--queries', type=int, default=4096); q.add_argument('--seed', type=int, default=0)
@@ -488,7 +731,7 @@ def main(argv=None):
     q.set_defaults(fn=step_rooms)
     q = sub.add_parser('update', help='local surgery: add rows without moving existing ones'); common(q, vectors=True)
     q.add_argument('--out', required=True, help='new map directory (the source map is left as it is)')
-    q.add_argument('--settings', help=f'frozen settings JSON (default: built-in copy; on gsv {cfg.MACHINE_DEFAULTS["frozen_update_settings"]})')
+    q.add_argument('--settings', help='frozen settings JSON, checked against the built-in copy (default: the built-in copy)')
     q.add_argument('--allow-variant', action='store_true', help='accept a settings file that differs from the frozen recipe')
     q.add_argument('--seed', type=int, default=0); q.add_argument('--threads', type=int, default=10)
     q.set_defaults(fn=step_update)

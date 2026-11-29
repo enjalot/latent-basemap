@@ -1,7 +1,7 @@
 """Does basemap.recipe reproduce saved artifacts of the finished runs? CPU only.
 
 Each check recomputes a saved array (or a slice of it) with the package's functions from the same saved
-inputs and reports the difference. Paths are the workstation's (basemap.recipe.config.MACHINE_DEFAULTS).
+inputs and reports the difference. Paths are the workstation's (gsv_paths.MACHINE_DEFAULTS).
 
   python experiments/recipe_canonical_20261127/equivalence.py [check ...]    (default: all)
   checks: top chain19 rows19 chain104 score104 rooms_t0 rooms_r5
@@ -14,14 +14,16 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from basemap.recipe import config as cfg  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gsv_paths as gp  # noqa: E402  (workstation paths, moved out of the package)
 from basemap.recipe.build import project_net  # noqa: E402
 from basemap.recipe.place import chain_step, place_rows, step_place  # noqa: E402
 from basemap.recipe.rooms import balance_new_rooms, cut_rooms_kmeans, room_stats, space_rooms, space_rooms_numpy  # noqa: E402
 from basemap.recipe.score import score_map  # noqa: E402
 
-M = cfg.MACHINE_DEFAULTS
+M = gp.MACHINE_DEFAULTS
 M1, N104, T0 = M['monet_19m_build'], M['monet_104m_build'], M['surgery_t0_state']
-SURG = cfg.RESEARCH_ROOT / 'local-surgery-20261123'
+SURG = gp.RESEARCH_ROOT / 'local-surgery-20261123'
 OUT = M['scratch'] / 'equivalence.json'
 
 
