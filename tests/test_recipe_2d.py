@@ -38,12 +38,18 @@ def data(tmp_path_factory):
     axis = np.zeros(D); axis[40] = 1.0
     far = _unit(axis[None, :] + 0.05 * rng.standard_normal((3000, D)))
     np.save(d / 'base.f32.npy', base); np.save(d / 'familiar.f16.npy', familiar.astype(np.float16)); np.save(d / 'far.f16.npy', far.astype(np.float16))
-    # levels once (plain spherical k-means; the e-means trainer needs a faiss build with contrib.e_means)
-    from basemap.recipe.centroids import spherical_kmeans_minibatch
+    # levels once: the recipe's levels step (faiss-cpu >= 1.16 ships faiss.contrib.e_means); plain spherical
+    # k-means only where faiss is missing
     lv = d / 'levels-only'
-    for i, k in enumerate(SIZES):
-        (lv / 'levels' / str(k)).mkdir(parents=True, exist_ok=True)
-        np.save(lv / 'levels' / str(k) / 'centroids.npy', spherical_kmeans_minibatch(base, k, seed=i, epochs=5, device='cpu'))
+    import importlib.util
+    if importlib.util.find_spec('faiss') and importlib.util.find_spec('faiss.contrib.e_means'):
+        cli(['levels', '--map', str(lv), '--vectors', str(d / 'base.f32.npy'), '--sizes', ','.join(map(str, SIZES)), '--device', 'cpu'])
+        assert json.loads((lv / 'levels' / str(SIZES[-1]) / 'fit.json').read_text())['k'] == SIZES[-1]
+    else:
+        from basemap.recipe.centroids import spherical_kmeans_minibatch
+        for i, k in enumerate(SIZES):
+            (lv / 'levels' / str(k)).mkdir(parents=True, exist_ok=True)
+            np.save(lv / 'levels' / str(k) / 'centroids.npy', spherical_kmeans_minibatch(base, k, seed=i, epochs=5, device='cpu'))
     return d
 
 

@@ -11,9 +11,9 @@ dependencies = ["numpy", "torch", "scipy", "threadpoolctl"]
 
 [project.optional-dependencies]
 # rooms, update (scikit-learn KMeans), the built-in 2D top (umap-learn; pinned: a seeded UMAP layout is repeatable
-# only with the same umap-learn, pynndescent and numba versions). The levels step also needs a faiss build that ships
-# faiss.contrib.e_means (faiss >= 1.16, not yet on PyPI as a wheel with it); every other step runs without faiss.
-recipe = ["scikit-learn>=1.3", "umap-learn==0.5.12", "pynndescent==0.6.0"]
+# only with the same umap-learn, pynndescent and numba versions) and the levels step (faiss-cpu >= 1.16 from PyPI ships
+# faiss.contrib.e_means). One PyPI environment with this extra runs every step.
+recipe = ["scikit-learn>=1.3", "umap-learn==0.5.12", "pynndescent==0.6.0", "faiss-cpu>=1.16"]
 test = ["pytest>=8"]
 coarse-figures = ["matplotlib"]
 reference-codec = ["numba"]

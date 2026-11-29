@@ -2,8 +2,9 @@
 
 The recipe builds and updates 2D maps with no campaign code. The CLI below is stable from this commit on.
 Interpreter used for every check: one with numpy, torch, scipy, scikit-learn, threadpoolctl, umap-learn 0.5.12
-(`pip install -e ".[recipe]"`, or `PYTHONPATH=<this worktree>`). The `levels` step alone also needs a faiss build
-with `faiss.contrib.e_means`; nothing below that starts from existing levels needs faiss.
+(`pip install -e ".[recipe]"`, or `PYTHONPATH=<this worktree>`). The `levels` step's faiss.contrib.e_means comes with
+`faiss-cpu` 1.16 from PyPI (in the `recipe` extra): one PyPI environment runs every step (checked in a clean uv venv,
+2026-11-29: levels plus all 15 tests in 20 s).
 
 ## From existing levels (no refit, no search): the 104M acceptance path
 
@@ -60,8 +61,20 @@ material use the frozen balance (~3,000 to 23,000 rows).
   top positions, all 262,144 and 1,048,576 chained positions (max difference 0.0), and all 103,649,675 row
   positions (0 rows differ after the campaign's single float32 scale; max difference 0.0). Times: top 56 s, chain
   299 s, rows 2,629 s on 20 processes (no search). Outputs `gsv:/data2/hunt-lab/hexmap/recipe2d-check/map104-2d/`.
-- Segment C vectors for the 104M build are regenerated (and digest-checked) at
-  `gsv:/data2/hunt-lab/hexmap/world104/work/pca768-c.f16.npy` (39.5 GB); keep or delete after the rebuild.
+- The regenerated segment C vectors used for the check were deleted on 2026-11-29 (regenerate with latent-hunt-lab
+  `pipeline/world104/vectors.py regen`, ~6 min, digest-checked).
+
+## The generic pipeline's runs (reported by the pipeline agent, 2026-11-29)
+
+- Its rebuild of the 104M map through this CLI matched the campaign build cell for cell.
+- Its `update` run at real scale differed from the campaign in small ways: new clusters per collection off by 1 or
+  2, a handful of joined rows. That is expected from the code, for two reasons: (1) the campaign (latent-hunt-lab
+  `pipeline/world104/surgery.py`) balanced each collection's new rooms once, after the whole sequence, with the
+  end-of-sequence centroid masses (later arrivals add rows to earlier new centroids); `update` balances each
+  arrival's new rooms when it arrives, with the masses at that moment (same seeds, `seed*1000 + step*17`), so
+  dwarf / giant decisions near the thresholds can flip; (2) the candidate and anchor k-means run on CUDA with float32
+  `index_add_`, which is not bit-reproducible across runs (round 5 measured 14 of 1,961 centroids differing), so a
+  few rows near a tie between an old and a new centroid change side. Base rows and cells are unaffected in both.
 
 ## Caveats
 

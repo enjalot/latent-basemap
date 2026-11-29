@@ -45,9 +45,10 @@ they most resemble; existing centroids and rows keep their positions.
   repository root with `PYTHONPATH=.`.
 - Linux for multi-process row placement (which uses `fork`); pass `--threads 1` to run row
   placement in-process on any OS or to avoid forking after CUDA initialization.
-- For the `levels` step only: a faiss build that ships `faiss.contrib.e_means` (present in faiss
-  1.16, absent from 1.13). If that lives in a different environment, run that one step with it
-  (`build --levels-python /path/to/python`).
+- For the `levels` step: faiss with `faiss.contrib.e_means`, which `faiss-cpu` 1.16 from PyPI ships (1.13 does
+  not); it is in the `recipe` extra, so `pip install -e ".[recipe]"` covers every step (checked 2026-11-29 in a
+  clean venv: levels, the 2D and 3D tests). `build --levels-python /path/to/python` still runs that one step with
+  another interpreter.
 - A CUDA GPU for anything beyond a few million rows. Every step also runs on the CPU
   (`--device cpu`), which is how the test runs.
 - Vectors as `.npy` files of unit rows, float16 or float32. Several `--vectors` parts are read as one
@@ -409,7 +410,7 @@ the one above (no trained top network), so its numbers do not describe this reci
 PYTHONPATH=. python -m pytest -q
 ```
 
-Runs [`tests/test_recipe_2d.py`](tests/test_recipe_2d.py) (2D and 3D builds with init, update docking a
+Runs [`tests/test_recipe_2d.py`](tests/test_recipe_2d.py) (levels by the e-means step, 2D and 3D builds with init, update docking a
 familiar batch and islanding a far-novel one, init reuse and indexed vectors reproducing positions byte for byte,
 centring, the 2D outskirt routing; about 15 s on CPU) and [`tests/test_recipe_smoke.py`](tests/test_recipe_smoke.py) (default pytest target in
 `pyproject.toml`): builds a map of 30,000 synthetic 32-d rows with a `64 > 512 > 2048` chain, scores
