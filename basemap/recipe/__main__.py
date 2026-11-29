@@ -488,26 +488,76 @@ def step_score(a):
     n = len(R)
     assert len(X) == n, f'{len(X)} vector rows, {n} map rows'
     dev = _device(a.device)
-    qp_path = mapdir / 'queries-pos.npy'
-    if a.queries_pos:
-        q_pos = np.load(a.queries_pos).astype(np.int64)
-    elif qp_path.exists() and not a.new_queries:
-        q_pos = np.load(qp_path)
+    inductive = bool(a.query_vectors or a.query_coords)
+    if inductive:
+        if not (a.query_vectors and a.query_coords):
+            raise SystemExit('score: --query-vectors and --query-coords must both be provided for inductive OOS mode')
+        Xq = _vectors(mapdir, [a.query_vectors], check=False)
+        q_vecs = np.asarray(Xq[0:len(Xq)], np.float32)
+        q_coords = np.asarray(np.load(a.query_coords), np.float32)
+        assert len(q_vecs) == len(q_coords), f'{len(q_vecs)} query vectors, {len(q_coords)} query coords'
+        q_pos = None
     else:
-        q_pos = np.sort(np.random.default_rng(a.seed).choice(n, min(a.queries, n), replace=False)).astype(np.int64)
-    np.save(qp_path, q_pos)
+        q_coords = None
+        qp_path = mapdir / 'queries-pos.npy'
+        if a.queries_pos:
+            q_pos = np.load(a.queries_pos).astype(np.int64)
+        elif qp_path.exists() and not a.new_queries:
+            q_pos = np.load(qp_path)
+        else:
+            q_pos = np.sort(np.random.default_rng(a.seed).choice(n, min(a.queries, n), replace=False)).astype(np.int64)
+        np.save(qp_path, q_pos)
+        q_vecs = np.asarray(X[q_pos], np.float32)
+
+    ntop = max(15, n // 1000)
+    if a.truth_n is not None:
+        ntop = max(ntop, max(15, int(a.truth_n) // 1000))
+    if a.full_bk:
+        from . import KS
+        ntop = max(ntop, min(max(KS), n - (0 if inductive else 1)))
+
     t = time.monotonic()
-    truth, _ = compute_truth(lambda s, e: np.asarray(X[s:e], np.float32), n, q_pos, np.asarray(X[q_pos], np.float32), device=dev)
-    np.save(mapdir / 'truth-top.i32.npy', truth)
+    truth, _ = compute_truth(lambda s, e: np.asarray(X[s:e], np.float32), n, q_pos, q_vecs, device=dev, ntop=ntop, exclude_self=not inductive)
+    if not inductive:
+        np.save(mapdir / 'truth-top.i32.npy', truth)
     tt = time.monotonic() - t
-    sc = score_map(np.asarray(R), q_pos, truth, device=dev)
-    np.savez(mapdir / 'scores.npz', **sc)
-    out = {'rows': n, 'truth_size': int(truth.shape[1]), **summarize(sc), 'truth_seconds': round(tt, 1), 'score_seconds': round(time.monotonic() - t - tt, 1)}
-    if a.groups:
+    sc = score_map(np.asarray(R), q_pos, truth, device=dev, q_coords=q_coords, truth_n=a.truth_n)
+    out_prefix = a.out_prefix or ''
+    np.savez(mapdir / f'{out_prefix}scores.npz', **sc)
+    out = {'rows': n, 'truth_size': int(truth.shape[1]), 'inductive': inductive, **summarize(sc), 'truth_seconds': round(tt, 1), 'score_seconds': round(time.monotonic() - t - tt, 1)}
+    if a.truth_n is not None:
+        out['truth_n'] = int(a.truth_n)
+    if a.groups and not inductive:
         bounds = [int(b) for b in a.groups.split(',')]
         edges = [0] + bounds + [n]
         out['groups'] = {f'rows {lo}..{hi}': summarize(sc, (q_pos >= lo) & (q_pos < hi)) for lo, hi in zip(edges[:-1], edges[1:]) if ((q_pos >= lo) & (q_pos < hi)).any()}
-    (mapdir / 'scores.json').write_text(json.dumps(out, indent=1))
+    if a.diagnostics:
+        from .diagnostics import coranking_metrics, false_neighbor_excess, global_shepard_spearman, spatial_clumping_panel
+        rng = np.random.default_rng(a.seed)
+        ref_n = min(100_000, n)
+        ref_idx = np.sort(rng.choice(n, ref_n, replace=False))
+        X_ref = np.asarray(X[ref_idx], np.float32)
+        Y_ref = np.asarray(R[ref_idx], np.float32)
+        q_ref_idx = None
+        if not inductive:
+            pos_in_ref = np.searchsorted(ref_idx, q_pos)
+            in_ref = (pos_in_ref < ref_n) & (ref_idx[np.minimum(pos_in_ref, ref_n - 1)] == q_pos)
+            q_ref_idx = np.where(in_ref, pos_in_ref, -1)
+        q_c_eff = q_coords if inductive else np.asarray(R[q_pos], np.float32)
+        cr = coranking_metrics(X_ref, Y_ref, q_vecs, q_c_eff, q_ref_idx=q_ref_idx, device=dev)
+        cr_pub = {k: v for k, v in cr.items() if k != 'per_query'}
+        ex = false_neighbor_excess(q_vecs, sc['top15'], truth[:, :15], lambda idx: np.asarray(X[idx], np.float32))
+        ex_pub = {k: v for k, v in ex.items() if k != 'per_query'}
+        sh_n = min(2048, ref_n)
+        sh_idx = np.linspace(0, ref_n - 1, sh_n, dtype=np.int64)
+        sh = global_shepard_spearman(X_ref[sh_idx], Y_ref[sh_idx])
+        gap_n = min(50_000 if R.shape[1] == 2 else 15_000, ref_n)
+        gap_sel = np.sort(rng.choice(ref_n, gap_n, replace=False))
+        W_fine = np.load(mapdir / 'world.npz')['W'] if (mapdir / 'world.npz').exists() else None
+        c0 = np.load(mapdir / 'top15.i32.npy', mmap_mode='r')[:, 0] if (mapdir / 'top15.i32.npy').exists() else None
+        cl = spatial_clumping_panel(np.asarray(R), W_fine=W_fine, c0=c0, X_gap=X_ref[gap_sel], Y_gap=Y_ref[gap_sel], seed=a.seed)
+        out['diagnostics'] = {'coranking': cr_pub, 'excess': ex_pub, 'shepard': sh, 'clumping': cl}
+    (mapdir / f'{out_prefix}scores.json').write_text(json.dumps(out, indent=1))
     log('score', json.dumps(out))
 
 
@@ -717,11 +767,17 @@ def main(argv=None):
     q = sub.add_parser('build', help='levels, top, chain, rows'); common(q, vectors=True); levels_args(q); top_args(q); dim_arg(q, 3)
     q.add_argument('--search', action='store_true', help=argparse.SUPPRESS)
     q.add_argument('--levels-python', help='interpreter with faiss.contrib.e_means, used for the levels step only'); q.set_defaults(fn=step_build)
-    q = sub.add_parser('score', help='wider score and B15'); common(q, vectors=True)
+    q = sub.add_parser('score', help='wider score, B@k, frozen-T0, OOS, and diagnostics'); common(q, vectors=True)
     q.add_argument('--queries', type=int, default=4096); q.add_argument('--seed', type=int, default=0)
     q.add_argument('--queries-pos', help='.npy of query row numbers (overrides sampling)')
     q.add_argument('--new-queries', action='store_true', help='resample even if queries-pos.npy exists')
     q.add_argument('--groups', help='row boundaries, comma separated, to report scores per row range (e.g. rows before and after an update)')
+    q.add_argument('--truth-n', type=int, default=None, help='frozen base population size N0 for wide_t0@k / R01_t0')
+    q.add_argument('--query-vectors', help='.npy of inductive out-of-sample query vectors (no self-exclusion)')
+    q.add_argument('--query-coords', help='.npy of inductive out-of-sample query map positions')
+    q.add_argument('--full-bk', action='store_true', help='compute truth up to max(KS)=10000 for exact B@15..10000')
+    q.add_argument('--diagnostics', action='store_true', help='also compute co-ranking T/C/Rnx, excess15, Shepard, and clumping panel')
+    q.add_argument('--out-prefix', default='', help='optional prefix for scores.{npz,json}')
     q.set_defaults(fn=step_score)
     q = sub.add_parser('rooms', help='base room cut (unified hierarchical e3dbal by default), spheres and spacing'); common(q)
     q.add_argument('--target-room-size', type=int, default=cfg.FROZEN_UPDATE_SETTINGS['target_room_size'])
