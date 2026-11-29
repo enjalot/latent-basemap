@@ -118,9 +118,10 @@ However, it has only been measured on **one seed in the forward 7-dataset order 
   loss and half of MONET's.
 - Note on `cuML` vs. standard `umap-learn`: `cuML 25.02` was used in G2/L1 mostly as carry-over from
   the 262K/4M/8M GPU UMAP runs, and could not take custom `init` positions. At `32,768` points,
-  standard CPU `umap-learn` only took `10–17` seconds in G2 (`g2-learning.md`), supports custom
-  initializations, avoids the RAPIDS dependency, and was never benchmarked fresh against `cuML`
-  fresh (nor with the latest `umap-learn` releases).
+  even `umap-learn 0.5.12` on CPU only took `10–17` seconds in G2 (`g2-learning.md`), supports
+  custom initializations, avoids the RAPIDS dependency, and was never benchmarked fresh against
+  `cuML` fresh — and **`umap-learn 0.6`** brings further performance and algorithmic improvements
+  over `0.5`.
 - `net-c100` (a ~25-minute network trained directly on the `2^15` centroids) matched N6 to `2,000`
   on both MiniLM and MONET, but wasn't run on the fresh Part L spaces (`fineweb-jina`, `jina30m`,
   `wiki-minilm`) and still trails N6 slightly at `10,000` on MONET (`63.4` vs `64.7`).
@@ -136,7 +137,7 @@ However, it has only been measured on **one seed in the forward 7-dataset order 
      canyons between unrelated semantic continents.
   3. **SOM-initialized `umap-learn` (or U-matrix-weighted spring relaxation)**, testing whether a
      fast SOM provides the same global scaffold at `2,000–10,000` that N6 gave `umap-net` in G2.
-- **Standard `umap-learn` fresh vs. `cuML` and `net-c100`:** benchmark current `umap-learn` (CPU,
+- **Standard `umap-learn 0.6` fresh vs. `cuML` and `net-c100`:** benchmark `umap-learn 0.6` (CPU,
   no RAPIDS stack) and `net-c100` across `fineweb-jina`, `jina30m`, MiniLM, and MONET to see if a
   fast, portable, network-free top can drop the 6M-row graph + 3-hour N6 training step without
   giving up `2,000–10,000` global order.
