@@ -107,22 +107,39 @@ However, it has only been measured on **one seed in the forward 7-dataset order 
 
 ---
 
-## 4. Fast, network-free top level that holds order past 2,000 neighbors
+## 4. Fast, network-free top level that holds order past 2,000 neighbors (including 3D SOM & `umap-learn`)
 
-**Background.** In Part J and Part L ([`g10-report.md`](lab-notes/campaigns/basemap-ruler-20261109/g10-report.md),
+**Background.** In Part J and Part L ([`g2-learning.md`](lab-notes/campaigns/basemap-ruler-20261109/g2-learning.md),
+[`g10-report.md`](lab-notes/campaigns/basemap-ruler-20261109/g10-report.md),
 [`g11-report.md`](lab-notes/campaigns/basemap-ruler-20261109/g11-report.md)):
 - A 1-second cuML UMAP of the `2^15` centroids replaces the 3-hour N6 top network out to `400–2,000`
   neighbors on MONET and MiniLM, but loses `1.1–4.8` points at `10,000` and failed `fineweb-jina` at
-  `2,000` (`−2.8`).
+  `2,000` (`−2.8`). Starting `umap-learn` from N6's positions recovered all of MiniLM's `10,000`
+  loss and half of MONET's.
+- Note on `cuML` vs. standard `umap-learn`: `cuML 25.02` was used in G2/L1 mostly as carry-over from
+  the 262K/4M/8M GPU UMAP runs, and could not take custom `init` positions. At `32,768` points,
+  standard CPU `umap-learn` only took `10–17` seconds in G2 (`g2-learning.md`), supports custom
+  initializations, avoids the RAPIDS dependency, and was never benchmarked fresh against `cuML`
+  fresh (nor with the latest `umap-learn` releases).
 - `net-c100` (a ~25-minute network trained directly on the `2^15` centroids) matched N6 to `2,000`
   on both MiniLM and MONET, but wasn't run on the fresh Part L spaces (`fineweb-jina`, `jina30m`,
   `wiki-minilm`) and still trails N6 slightly at `10,000` on MONET (`63.4` vs `64.7`).
 
 **What to test next:**
-- Test `net-c100` (or multi-scale graph/spectral/parametric layouts trained directly on `2^15`
-  centroids with mass weights and long-range negative sampling) across `fineweb-jina`, `jina30m`,
-  and MONET to see if the recipe can drop the 6M-row graph + 3-hour N6 training step completely
-  without giving up `2,000–10,000` global order.
+- **3D Self-Organizing Map (SOM) for the `2^15` top:** `2^15 = 32,768 = 32 × 32 × 32` is an exact
+  3D lattice. A PCA-initialized batch cosine 3D SOM streams linearly over 100M–1B+ vectors (or fits
+  directly on the `2^15` e-means centroids in ~1–2 minutes on GPU) with guaranteed uniform spacing
+  (`NN gap = 1.0`, well-conditioned local charts for `chain_step`, and a free 3D U-matrix). Because
+  a filled cube risks the Part H1 "no-gaps" / fold-seam problem, test three variants:
+  1. **Plain `32³` SOM** (direct lattice positions).
+  2. **Oversized lattice (`36³`–`40³`) with empty bridge nodes dropped**, carving natural empty
+     canyons between unrelated semantic continents.
+  3. **SOM-initialized `umap-learn` (or U-matrix-weighted spring relaxation)**, testing whether a
+     fast SOM provides the same global scaffold at `2,000–10,000` that N6 gave `umap-net` in G2.
+- **Standard `umap-learn` fresh vs. `cuML` and `net-c100`:** benchmark current `umap-learn` (CPU,
+  no RAPIDS stack) and `net-c100` across `fineweb-jina`, `jina30m`, MiniLM, and MONET to see if a
+  fast, portable, network-free top can drop the 6M-row graph + 3-hour N6 training step without
+  giving up `2,000–10,000` global order.
 
 ---
 
