@@ -158,19 +158,19 @@ def main() -> int:
 
     (OUT / "index.html").write_text(f"""<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>latent-basemap — the scale ladder</title>
+<title>Latent Basemap — Scale Ladder Gallery</title>
 <script>
  // Google Analytics — only on the public site; the same page is served on
  // gsv.local / localhost and those views should not be counted.
  if (location.hostname === 'enjalot.github.io') {{
    var gaScript = document.createElement('script');
    gaScript.async = true;
-   gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-DZJP5PPBF7';
+   gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-W8EM95KSJZ';
    document.head.appendChild(gaScript);
    window.dataLayer = window.dataLayer || [];
    function gtag() {{ dataLayer.push(arguments); }}
    gtag('js', new Date());
-   gtag('config', 'G-DZJP5PPBF7');
+   gtag('config', 'G-W8EM95KSJZ');
  }}
 </script>
 <style>
