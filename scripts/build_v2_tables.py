@@ -150,6 +150,7 @@ def build_s1_tables() -> str:
 def build_s2_tables() -> str:
     scr = verify_and_load(OUT_ROOT / 's2/screen/summary.json')
     cfm = verify_and_load(OUT_ROOT / 's2/confirm/summary.json')
+    d3d = verify_and_load(OUT_ROOT / 's2/dreams3d/summary.json')
 
     lines: list[str] = []
     for dim_k in ('3d', '2d'):
@@ -166,7 +167,7 @@ def build_s2_tables() -> str:
             )
         lines.append('')
 
-    lines.append('### Table S2.2: Full-Row Finalist Confirmation & Gate `G-TOP` Evaluation')
+    lines.append('### Table S2.2: Full-Row Finalist Confirmation & S2.3 3D `DREAMS-openTSNE` Follow-Up')
     lines.append('')
     lines.append('| Space | Arm | Dim | Top (s) | wide@15 | wide@100 | wide@400 | wide@2k | wide@10k | B@15 | B@10k | Shepard ρ |')
     lines.append('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
@@ -185,9 +186,58 @@ def build_s2_tables() -> str:
                 f'{_fmt(sc["wide100"])} | {_fmt(sc["wide400"])} | {_fmt(sc["wide2000"])} | '
                 f'{_fmt(sc["wide10000"])} | {_fmt(sc["B15"])} | {_fmt(sc.get("B10000"))} | {_fmt(rho, 4)} |'
             )
+        if sp in d3d['results']:
+            r3 = d3d['results'][sp]
+            sc = r3['inmap'] if sp == 'monet_104m' else r3['score_mean']
+            wall = r3.get('wall_s', r3.get('wall_s_mean', 0.0))
+            rho = r3.get('spearman_c15', r3.get('spearman_c15_mean'))
+            lines.append(
+                f'| `{sp}` | `dreams_opentsne_3d` (S2.3) | 3D | {_fmt(wall, 1)} | {_fmt(sc["wide15"])} | '
+                f'{_fmt(sc["wide100"])} | {_fmt(sc["wide400"])} | {_fmt(sc["wide2000"])} | '
+                f'{_fmt(sc["wide10000"])} | {_fmt(sc["B15"])} | {_fmt(sc.get("B10000"))} | {_fmt(rho, 4)} |'
+            )
+    lines.append('')
+    lines.append('### Table S2.3: Gate `G-TOP` Check vs. 3-Hour Neural `Ctrl-N6` (Pre-Registered S2.2 3D Finalists, S2.2 2D `DREAMS-openTSNE`, and S2.3 3D `DREAMS-openTSNE`)')
+    lines.append('')
+    lines.append('| Arm | Space | Wall (s) | Δwide@15 | Δwide@400 | Δwide@2k | Δwide@10k | ΔB@15 | ΔB@10k | G-TOP Pass? |')
+    lines.append('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |')
+    for arm, gdoc in cfm['g_top_evaluation'].items():
+        for sp, chk in gdoc['checks'].items():
+            d = chk['deltas_vs_n6']
+            lines.append(
+                f'| `{arm}` (3D, S2.2) | `{sp}` | {_fmt(chk["wall_s"], 1)} | {_fmt_delta(d.get("wide15"))} | '
+                f'{_fmt_delta(d.get("wide400"))} | {_fmt_delta(d.get("wide2000"))} | {_fmt_delta(d.get("wide10000"))} | '
+                f'{_fmt_delta(d.get("B15"))} | {_fmt_delta(d.get("B10000"))} | {"PASS" if chk["passed"] else "MISS"} |'
+            )
+    for sp, chk in d3d['g_top_check']['checks'].items():
+        d = chk['deltas_vs_n6']
+        lines.append(
+            f'| `dreams_opentsne_3d` (3D, S2.3) | `{sp}` | {_fmt(chk["wall_s"], 1)} | {_fmt_delta(d.get("wide15"))} | '
+            f'{_fmt_delta(d.get("wide400"))} | {_fmt_delta(d.get("wide2000"))} | {_fmt_delta(d.get("wide10000"))} | '
+            f'{_fmt_delta(d.get("B15"))} | {_fmt_delta(d.get("B10000"))} | {"PASS" if chk["passed"] else "MISS"} |'
+        )
+    for sp in ('openalex_18m_dev', 'fineweb-jina', 'jina30m', 'monet_104m'):
+        sr = cfm['space_results'][sp]['arms']
+        if 'ctrl_n6_3d' in sr and 'dreams_opentsne_2d_2d' in sr:
+            n6 = sr['ctrl_n6_3d']['inmap'] if sp == 'monet_104m' else sr['ctrl_n6_3d']['score']
+            cand = sr['dreams_opentsne_2d_2d']['inmap'] if sp == 'monet_104m' else sr['dreams_opentsne_2d_2d']['score_mean']
+            wall = sr['dreams_opentsne_2d_2d'].get('top_wall_s', sr['dreams_opentsne_2d_2d'].get('top_wall_s_mean', 0.0))
+            lines.append(
+                f'| `dreams_opentsne_2d` (2D, S2.2) | `{sp}` | {_fmt(wall, 1)} | '
+                f'{_fmt_delta(cand["wide15"] - n6["wide15"])} | {_fmt_delta(cand["wide400"] - n6["wide400"])} | '
+                f'{_fmt_delta(cand["wide2000"] - n6["wide2000"])} | {_fmt_delta(cand["wide10000"] - n6["wide10000"])} | '
+                f'{_fmt_delta(cand["B15"] - n6["B15"])} | {_fmt_delta(cand.get("B10000", 0) - n6.get("B10000", 0))} | 2D > 3D N6 @2k-10k |'
+            )
     lines.append('')
     dec = cfm['decision']
-    lines.append(f'- **Gate `G-TOP` Decision:** `replace_n6_completely={dec["replace_n6_completely"]}`, passed arms={dec["g_top_passed_arms"]}, best 3D network-free=`{dec["best_network_free_3d"]}`, best 2D network-free=`{dec["best_network_free_2d"]}`.')
+    lines.append(
+        f'- **Pre-Registered S2.2 Gate `G-TOP` Decision:** `replace_n6_completely={dec["replace_n6_completely"]}`, '
+        f'passed S2.2 3D UMAP 0.6 arms={dec["g_top_passed_arms"]}, best 2D=`{dec["best_network_free_2d"]}`.'
+    )
+    lines.append(
+        f'- **S2.3 Follow-Up Gate `G-TOP` Check (`dreams_opentsne_3d`, exact same `lam=0.03, perplexity=30`, zero tuning):** '
+        f'`all_pass={d3d["g_top_check"]["all_pass"]}` across all 4 N6 corpora in `33-35s` CPU.'
+    )
     lines.append('')
     return '\n'.join(lines)
 

@@ -43,6 +43,9 @@ from experiments.recipe_v2_20261129.common import (
     RULER_ROOT,
     WORKTREE,
     GpuLease,
+    build_chain_gpu,
+    place_all_gpu,
+    place_many_gpu,
     write_json_provenance,
 )
 
@@ -423,6 +426,14 @@ def _make_top_for_arm(arm: str, V: np.ndarray, v_path: Path, out_npy: Path, dim:
     out_npy.parent.mkdir(parents=True, exist_ok=True)
     if arm == 'ctrl_u05':
         return _run_u05(V, out_npy, dim=dim, seed=seed)
+    if arm == 'dreams_opentsne_2d':
+        return _run_opentsne_subproc(v_path, out_npy, lam=0.03, seed=seed)
+    if arm in ('som_exact', 'som_canyon'):
+        gside = (32 if dim == 3 else 181) if arm == 'som_exact' else (38 if dim == 3 else 215)
+        W, meta = som_cosine_positions(V, dim=dim, grid_side=gside, epochs=25, seed=seed, device='cuda', return_meta=True)
+        np.save(out_npy, W)
+        meta_p.write_text(json.dumps(meta, indent=2) + '\n')
+        return W, meta
     if arm.startswith('dreams_'):
         # Format: dreams_<kernel>_l<lam>
         parts = arm.split('_')
@@ -467,10 +478,18 @@ def _make_top_for_arm(arm: str, V: np.ndarray, v_path: Path, out_npy: Path, dim:
 
 
 def _eval_l2_space(space: str, arms_by_dim: dict[int, list[str]], out_dir: Path, lease: GpuLease) -> dict[str, Any]:
-    """Full-row evaluation on an L2 confirmation space (fineweb-jina 25.9M, jina30m 30M, wiki-minilm 42M)."""
+    """Full-row evaluation on an L2 confirmation space (fineweb-jina 25.9M, jina30m 30M, wiki-minilm 42M)
+    using single-pass multi-map GPU placement (12x less disk I/O + GPU chaining)."""
     import sys
     sys.path.insert(0, str(WORKTREE / 'research/campaigns/2026-11_recipe/ruler_20261109'))
     import l2fresh
+
+    sp_out = out_dir / space
+    sp_out.mkdir(parents=True, exist_ok=True)
+    cache_p = sp_out / 'space_result.json'
+    if cache_p.exists():
+        log(f'  [{space}] loaded cached space_result.json')
+        return json.loads(cache_p.read_text())
 
     sdir = RULER_ROOT / 'l/l2' / space
     finest = 19 if space == 'fineweb-jina' else 20
@@ -488,16 +507,8 @@ def _eval_l2_space(space: str, arms_by_dim: dict[int, list[str]], out_dir: Path,
     pop = l2fresh.Pop(space)
     n_pop = pop.n
     assert len(top15) == n_pop
-    # Precompute C15 edges
     edges = _symmetric_knn_edges(C15, k=15, device='cuda')
     sh_idx = np.sort(np.random.default_rng(20261129).choice(len(C15), 2048, replace=False))
-    # Load all population vectors into RAM once if feasible? fineweb 25.9M*768*2B = 39 GB -> better chunked reader!
-    # In fact, place_all reads consecutive 65536-row blocks via pop.read(a, b+1)!
-    def _vec_blk(s):
-        return pop.read(int(s[0]), int(s[-1]) + 1)
-
-    sp_out = out_dir / space
-    sp_out.mkdir(parents=True, exist_ok=True)
     res: dict[str, Any] = {'space': space, 'n_rows': int(n_pop), 'finest_level': finest, 'arms': {}}
 
     # Score saved N6 network-topped baseline if present (fineweb-jina & jina30m)
@@ -511,7 +522,7 @@ def _eval_l2_space(space: str, arms_by_dim: dict[int, list[str]], out_dir: Path,
         res['arms']['ctrl_n6_3d'] = {'dim': 3, 'seed': 0, 'wall_s': 11072.0, 'score': summarize(sc), 'spearman_c15': sh['spearman_global']}
         log(f'  [{space} 3D] ctrl_n6: {res["arms"]["ctrl_n6_3d"]["score"]} rho={sh["spearman_global"]}')
 
-    # Also score L2's saved cuML UMAP top-15 (3D)
+    # Score L2's saved cuML UMAP top-15 (3D)
     if (sdir / 'layer-top-15.f32.npy').exists():
         W_l2_15 = np.load(sdir / 'top-15.npy').astype(np.float64)
         layer_l2 = np.load(sdir / 'layer-top-15.f32.npy', mmap_mode='r')
@@ -521,44 +532,68 @@ def _eval_l2_space(space: str, arms_by_dim: dict[int, list[str]], out_dir: Path,
         res['arms']['l2_cuml_u05_3d'] = {'dim': 3, 'seed': 0, 'wall_s': 20.0, 'score': summarize(sc), 'spearman_c15': sh['spearman_global']}
         log(f'  [{space} 3D] l2_cuml_u05: {res["arms"]["l2_cuml_u05_3d"]["score"]} rho={sh["spearman_global"]}')
 
+    # 1. Build all 12 top layouts + GPU chains first (fast!)
+    plan_items = []
+    Wf_list = []
     for dim, arms in arms_by_dim.items():
         for arm in arms:
-            seed_runs = []
             for sd in (0, 1, 2):
                 top_npy = sp_out / f'{arm}_{dim}d_s{sd}.npy'
                 W15, meta = _make_top_for_arm(arm, C15, c15_p, top_npy, dim=dim, seed=sd, edges=edges)
-                W_levels = build_chain([C15, C18, Cf], W15, parent_ids=[par18, parf], rfrac=0.45, K=15, device='cuda')
-                Wf = W_levels[-1]
-                t_pl = time.monotonic()
-                layer = place_all(top15, _vec_blk, Wf, Cf, {}, threads=12).astype(np.float32)
-                q_pos_y = place_all(q_exact, lambda s: q_vecs[s], Wf, Cf, {}, threads=1).astype(np.float32)
-                pl_s = time.monotonic() - t_pl
-                sc = score_map(layer, None, true_top, device='cuda', q_coords=q_pos_y)
+                W_levels = build_chain_gpu([C15, C18, Cf], W15, parent_ids=[par18, parf], rfrac=0.45, K=15, device='cuda')
                 sh = global_shepard_spearman(C15[sh_idx], W15[sh_idx])
-                summ = summarize(sc)
-                seed_runs.append({'seed': sd, 'top_wall_s': meta['wall_s'], 'place_s': round(pl_s, 1), 'score': summ, 'spearman_c15': sh['spearman_global']})
-                log(f'  [{space} {dim}D s{sd}] {arm}: w15={summ["wide15"]} w400={summ["wide400"]} w2k={summ["wide2000"]} w10k={summ["wide10000"]} B15={summ["B15"]} B10k={summ.get("B10000")} rho={sh["spearman_global"]} (top {meta["wall_s"]}s, pl {pl_s:.0f}s)')
-                del layer
+                plan_items.append((arm, dim, sd, meta['wall_s'], sh['spearman_global']))
+                Wf_list.append(W_levels[-1])
                 lease.heartbeat()
-            # Aggregate 3 seeds
-            keys = list(seed_runs[0]['score'].keys())
-            mean_sc = {k: round(float(np.mean([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'}
-            std_sc = {k: round(float(np.std([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'}
-            res['arms'][f'{arm}_{dim}d'] = {
-                'arm': arm, 'dim': dim,
-                'top_wall_s_mean': round(float(np.mean([r['top_wall_s'] for r in seed_runs])), 2),
-                'score_mean': mean_sc, 'score_std': std_sc,
-                'spearman_c15_mean': round(float(np.mean([r['spearman_c15'] for r in seed_runs])), 4),
-                'seeds': seed_runs,
-            }
+
+    # 2. Single streaming pass over all n_pop vectors for all 12 maps!
+    log(f'  [{space}] single-pass multi-map GPU placement for {len(Wf_list)} maps over {n_pop:,} rows...')
+    t_pl = time.monotonic()
+    layers = place_many_gpu(top15, pop.read, Wf_list, Cf, device='cuda')
+    q_coords_list = place_many_gpu(q_exact, lambda a, b: q_vecs[a:b], Wf_list, Cf, device='cuda')
+    pl_s = time.monotonic() - t_pl
+    log(f'  [{space}] placed all {len(Wf_list)} maps in {pl_s:.1f}s ({pl_s/len(Wf_list):.1f}s/map)')
+    lease.heartbeat()
+
+    # 3. Score each map on GPU and aggregate by (arm, dim)
+    grouped: dict[tuple[str, int], list[dict]] = {}
+    for idx, (arm, dim, sd, top_w, rho) in enumerate(plan_items):
+        sc = score_map(layers[idx], None, true_top, device='cuda', q_coords=q_coords_list[idx])
+        summ = summarize(sc)
+        grouped.setdefault((arm, dim), []).append({
+            'seed': sd, 'top_wall_s': top_w, 'place_s': round(pl_s / len(Wf_list), 1),
+            'score': summ, 'spearman_c15': rho,
+        })
+        log(f'  [{space} {dim}D s{sd}] {arm}: w15={summ["wide15"]} w400={summ["wide400"]} w2k={summ["wide2000"]} w10k={summ["wide10000"]} B15={summ["B15"]} B10k={summ.get("B10000")} rho={rho}')
+        layers[idx] = None
+        lease.heartbeat()
+
+    for (arm, dim), seed_runs in grouped.items():
+        keys = list(seed_runs[0]['score'].keys())
+        res['arms'][f'{arm}_{dim}d'] = {
+            'arm': arm, 'dim': dim,
+            'top_wall_s_mean': round(float(np.mean([r['top_wall_s'] for r in seed_runs])), 2),
+            'score_mean': {k: round(float(np.mean([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'},
+            'score_std': {k: round(float(np.std([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'},
+            'spearman_c15_mean': round(float(np.mean([r['spearman_c15'] for r in seed_runs])), 4),
+            'seeds': seed_runs,
+        }
+    cache_p.write_text(json.dumps(res, indent=2) + '\n')
     return res
 
 
 def _eval_openalex_dev(arms_by_dim: dict[int, list[str]], out_dir: Path, lease: GpuLease) -> dict[str, Any]:
-    """Full-row Dev evaluation on OpenAlex 18.27M (q19 / q25 openalex-chain)."""
+    """Full-row Dev evaluation on OpenAlex 18.27M using single-pass multi-map GPU placement."""
     import sys
     sys.path.insert(0, str(WORKTREE / 'research/campaigns/2026-11_recipe/ruler_20261109'))
     import q19
+
+    sp_out = out_dir / 'openalex_18m_dev'
+    sp_out.mkdir(parents=True, exist_ok=True)
+    cache_p = sp_out / 'space_result.json'
+    if cache_p.exists():
+        log('  [openalex_18m_dev] loaded cached space_result.json')
+        return json.loads(cache_p.read_text())
 
     oac = RULER_ROOT / 'q25/openalex-chain'
     iq19 = RULER_ROOT / 'i/q19'
@@ -572,24 +607,13 @@ def _eval_openalex_dev(arms_by_dim: dict[int, list[str]], out_dir: Path, lease: 
     R_rows = np.load(iq19 / 'rows.i64.npy')
     n_pop = len(R_rows)
 
-    # Queries & exact truth from truth-stream.npz (4,096 OpenAlex dev queries)
-    ts = np.load(iq19 / 'truth-stream.npz')
-    # Load OpenAlex 4,096 dev query vectors & compute exact top-18273 truth once (fast: 18.27M takes ~15s!)
     store = np.load(q19.STORE, mmap_mode='r')
     def _read_pop(a, b):
         return _unit(store[R_rows[a:b]])
 
-    sp_out = out_dir / 'openalex_18m_dev'
-    sp_out.mkdir(parents=True, exist_ok=True)
-    # Get query vectors from r1 OpenAlex dev query indices
     from basemap.recipe.topk import exact_topk
-    q_ids_path = RULER_ROOT / 'r1/context/openalex/query_rows.npy'
-    if not q_ids_path.exists():
-        # Fall back to truth-stream.npz keys check -> use q19's own queries
-        import r1
-        q_vecs = _unit(r1.space('openalex').queries)
-    else:
-        q_vecs = _unit(store[np.load(q_ids_path)])
+    q_npz = np.load('/data2/latent-basemap-research/universality-capacity-20261028/data/openalex/evaluation-v1/queries.npz')
+    q_vecs = _unit(q_npz['vectors'][:4096])
 
     tr_p = sp_out / 'truth_18m.i32.npy'
     if tr_p.exists():
@@ -601,54 +625,71 @@ def _eval_openalex_dev(arms_by_dim: dict[int, list[str]], out_dir: Path, lease: 
 
     edges = _symmetric_knn_edges(C15, k=15, device='cuda')
     sh_idx = np.sort(np.random.default_rng(20261129).choice(len(C15), 2048, replace=False))
-    def _vec_blk(s):
-        return _read_pop(int(s[0]), int(s[-1]) + 1)
-
     res: dict[str, Any] = {'space': 'openalex_18m_dev', 'n_rows': int(n_pop), 'arms': {}}
 
-    # Ctrl-N6 (3D saved world)
+    # Assemble N6 + all 12 finalist worlds
     W_n6 = np.load(oac / 'world.npz')
     W_n6_15, W_n6_20 = W_n6['l15'], W_n6['l20']
-    layer_n6 = place_all(top15, _vec_blk, W_n6_20, C20, {}, threads=12).astype(np.float32)
-    q_n6 = place_all(q_exact, lambda s: q_vecs[s], W_n6_20, C20, {}, threads=1).astype(np.float32)
-    sc_n6 = score_map(layer_n6, None, true_top, device='cuda', q_coords=q_n6)
     sh_n6 = global_shepard_spearman(C15[sh_idx], W_n6_15[sh_idx])
-    res['arms']['ctrl_n6_3d'] = {'dim': 3, 'seed': 0, 'wall_s': 11072.0, 'score': summarize(sc_n6), 'spearman_c15': sh_n6['spearman_global']}
-    log(f'  [openalex_18m_dev 3D] ctrl_n6: {res["arms"]["ctrl_n6_3d"]["score"]} rho={sh_n6["spearman_global"]}')
-    del layer_n6
 
+    plan_items = [('ctrl_n6', 3, 0, 11072.0, sh_n6['spearman_global'])]
+    Wf_list = [W_n6_20]
     for dim, arms in arms_by_dim.items():
         for arm in arms:
-            seed_runs = []
             for sd in (0, 1, 2):
                 top_npy = sp_out / f'{arm}_{dim}d_s{sd}.npy'
                 W15, meta = _make_top_for_arm(arm, C15, c15_p, top_npy, dim=dim, seed=sd, edges=edges)
-                W_levels = build_chain([C15, C18, C20], W15, parent_ids=[par18, par20], rfrac=0.45, K=15, device='cuda')
-                Wf = W_levels[-1]
-                layer = place_all(top15, _vec_blk, Wf, C20, {}, threads=12).astype(np.float32)
-                q_pos_y = place_all(q_exact, lambda s: q_vecs[s], Wf, C20, {}, threads=1).astype(np.float32)
-                sc = score_map(layer, None, true_top, device='cuda', q_coords=q_pos_y)
+                W_levels = build_chain_gpu([C15, C18, C20], W15, parent_ids=[par18, par20], rfrac=0.45, K=15, device='cuda')
                 sh = global_shepard_spearman(C15[sh_idx], W15[sh_idx])
-                summ = summarize(sc)
-                seed_runs.append({'seed': sd, 'top_wall_s': meta['wall_s'], 'score': summ, 'spearman_c15': sh['spearman_global']})
-                log(f'  [openalex_18m_dev {dim}D s{sd}] {arm}: w15={summ["wide15"]} w400={summ["wide400"]} w2k={summ["wide2000"]} w10k={summ["wide10000"]} B15={summ["B15"]} B10k={summ.get("B10000")} rho={sh["spearman_global"]}')
-                del layer
+                plan_items.append((arm, dim, sd, meta['wall_s'], sh['spearman_global']))
+                Wf_list.append(W_levels[-1])
                 lease.heartbeat()
-            keys = list(seed_runs[0]['score'].keys())
-            res['arms'][f'{arm}_{dim}d'] = {
-                'arm': arm, 'dim': dim,
-                'top_wall_s_mean': round(float(np.mean([r['top_wall_s'] for r in seed_runs])), 2),
-                'score_mean': {k: round(float(np.mean([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'},
-                'score_std': {k: round(float(np.std([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'},
-                'spearman_c15_mean': round(float(np.mean([r['spearman_c15'] for r in seed_runs])), 4),
-                'seeds': seed_runs,
-            }
+
+    log(f'  [openalex_18m_dev] single-pass multi-map GPU placement for {len(Wf_list)} maps over {n_pop:,} rows...')
+    t_pl = time.monotonic()
+    layers = place_many_gpu(top15, _read_pop, Wf_list, C20, device='cuda')
+    q_coords_list = place_many_gpu(q_exact, lambda a, b: q_vecs[a:b], Wf_list, C20, device='cuda')
+    pl_s = time.monotonic() - t_pl
+    log(f'  [openalex_18m_dev] placed all {len(Wf_list)} maps in {pl_s:.1f}s ({pl_s/len(Wf_list):.1f}s/map)')
+    lease.heartbeat()
+
+    grouped: dict[tuple[str, int], list[dict]] = {}
+    for idx, (arm, dim, sd, top_w, rho) in enumerate(plan_items):
+        sc = score_map(layers[idx], None, true_top, device='cuda', q_coords=q_coords_list[idx])
+        summ = summarize(sc)
+        layers[idx] = None
+        if arm == 'ctrl_n6':
+            res['arms']['ctrl_n6_3d'] = {'dim': 3, 'seed': 0, 'wall_s': 11072.0, 'score': summ, 'spearman_c15': rho}
+            log(f'  [openalex_18m_dev 3D] ctrl_n6: {summ} rho={rho}')
+        else:
+            grouped.setdefault((arm, dim), []).append({'seed': sd, 'top_wall_s': top_w, 'score': summ, 'spearman_c15': rho})
+            log(f'  [openalex_18m_dev {dim}D s{sd}] {arm}: w15={summ["wide15"]} w400={summ["wide400"]} w2k={summ["wide2000"]} w10k={summ["wide10000"]} B15={summ["B15"]} B10k={summ.get("B10000")} rho={rho}')
+        lease.heartbeat()
+
+    for (arm, dim), seed_runs in grouped.items():
+        keys = list(seed_runs[0]['score'].keys())
+        res['arms'][f'{arm}_{dim}d'] = {
+            'arm': arm, 'dim': dim,
+            'top_wall_s_mean': round(float(np.mean([r['top_wall_s'] for r in seed_runs])), 2),
+            'score_mean': {k: round(float(np.mean([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'},
+            'score_std': {k: round(float(np.std([r['score'][k] for r in seed_runs])), 2) for k in keys if k != 'n_queries'},
+            'spearman_c15_mean': round(float(np.mean([r['spearman_c15'] for r in seed_runs])), 4),
+            'seeds': seed_runs,
+        }
+    cache_p.write_text(json.dumps(res, indent=2) + '\n')
     return res
 
 
 def _eval_monet104_confirm(arms_by_dim: dict[int, list[str]], out_dir: Path, lease: GpuLease) -> dict[str, Any]:
-    """Full-row Confirmation on MONET 103.65M (in-map 4,096 + N8 4,096 OOS) using S1 cached truths."""
+    """Full-row Confirmation on MONET 103.65M (in-map 4,096 + N8 4,096 OOS) in a single streaming pass."""
     from experiments.recipe_v2_20261129.s1_audits import N104_DIR, Pop104OnTheFly
+
+    sp_out = out_dir / 'monet_104m'
+    sp_out.mkdir(parents=True, exist_ok=True)
+    cache_p = sp_out / 'space_result.json'
+    if cache_p.exists():
+        log('  [monet_104m] loaded cached space_result.json')
+        return json.loads(cache_p.read_text())
 
     c15_p = N104_DIR / 'levels/15/centroids.npy'
     C15 = _unit(np.load(c15_p))
@@ -665,16 +706,12 @@ def _eval_monet104_confirm(arms_by_dim: dict[int, list[str]], out_dir: Path, lea
     z100 = np.load(N104_DIR / 'newimg-100k.npz')
     ex_oos = z100['exact'][oos_sel]
 
-    pop = Pop104OnTheFly(device='cpu')
+    pop = Pop104OnTheFly(device='cuda')
     Xq_oos = pop.newimg_vectors(subset=oos_sel)
     edges = _symmetric_knn_edges(C15, k=15, device='cuda')
     sh_idx = np.sort(np.random.default_rng(20261129).choice(len(C15), 2048, replace=False))
-
-    sp_out = out_dir / 'monet_104m'
-    sp_out.mkdir(parents=True, exist_ok=True)
     res: dict[str, Any] = {'space': 'monet_104m', 'n_rows': int(pop.n), 'arms': {}}
 
-    # Pull N6 3D & U05 2D scores straight from S1 summary for exact provenance
     s1_sum = json.loads((OUT_ROOT / 's1/monet104_oos/summary.json').read_text())
     res['arms']['ctrl_n6_3d'] = {
         'dim': 3, 'seed': 0, 'wall_s': 11072.0,
@@ -689,32 +726,39 @@ def _eval_monet104_confirm(arms_by_dim: dict[int, list[str]], out_dir: Path, lea
         'spearman_global': s1_sum['shepard']['2d']['spearman_global'],
     }
 
-    # On 103.65M, place rows for seed 0 of each finalist (saving ~15 min per extra 104M seed; multi-seed covered by L2 25.9M/30M/42M + OpenAlex 18.3M!)
-    def _vec_blk(s):
-        return pop.read(int(s[0]), int(s[-1]) + 1)
-
+    plan_items = []
+    Wf_list = []
     for dim, arms in arms_by_dim.items():
         for arm in arms:
             top_npy = sp_out / f'{arm}_{dim}d_s0.npy'
             W15, meta = _make_top_for_arm(arm, C15, c15_p, top_npy, dim=dim, seed=0, edges=edges)
-            W_levels = build_chain([C15, C18, C20], W15, parent_ids=[par18, par20], rfrac=0.45, K=15, device='cuda')
-            Wf = W_levels[-1]
-            t_pl = time.monotonic()
-            layer = place_all(top15, _vec_blk, Wf, C20, {}, threads=12).astype(np.float32)
-            q_oos_y = place_all(ex_oos, lambda s: Xq_oos[s], Wf, C20, {}, threads=1).astype(np.float32)
-            pl_s = time.monotonic() - t_pl
-            sc_in = score_map(layer, q_in_pos, truth_in, device='cuda')
-            sc_oos = score_map(layer, None, truth_oos, device='cuda', q_coords=q_oos_y)
+            W_levels = build_chain_gpu([C15, C18, C20], W15, parent_ids=[par18, par20], rfrac=0.45, K=15, device='cuda')
             sh = global_shepard_spearman(C15[sh_idx], W15[sh_idx])
-            res['arms'][f'{arm}_{dim}d'] = {
-                'arm': arm, 'dim': dim, 'seed': 0,
-                'top_wall_s': meta['wall_s'], 'place_s': round(pl_s, 1),
-                'inmap': summarize(sc_in), 'oos_exact': summarize(sc_oos),
-                'spearman_c15': sh['spearman_global'],
-            }
-            log(f'  [monet_104m {dim}D s0] {arm}: inmap={res["arms"][f"{arm}_{dim}d"]["inmap"]} oos={res["arms"][f"{arm}_{dim}d"]["oos_exact"]} rho={sh["spearman_global"]}')
-            del layer
+            plan_items.append((arm, dim, meta['wall_s'], sh['spearman_global']))
+            Wf_list.append(W_levels[-1])
             lease.heartbeat()
+
+    log(f'  [monet_104m] single-pass multi-map GPU placement for {len(Wf_list)} maps over {pop.n:,} rows...')
+    t_pl = time.monotonic()
+    layers = place_many_gpu(top15, pop.read, Wf_list, C20, device='cuda')
+    q_oos_list = place_many_gpu(ex_oos, lambda a, b: Xq_oos[a:b], Wf_list, C20, device='cuda')
+    pl_s = time.monotonic() - t_pl
+    log(f'  [monet_104m] placed all {len(Wf_list)} maps in {pl_s:.1f}s')
+    lease.heartbeat()
+
+    for idx, (arm, dim, top_w, rho) in enumerate(plan_items):
+        sc_in = score_map(layers[idx], q_in_pos, truth_in, device='cuda')
+        sc_oos = score_map(layers[idx], None, truth_oos, device='cuda', q_coords=q_oos_list[idx])
+        layers[idx] = None
+        res['arms'][f'{arm}_{dim}d'] = {
+            'arm': arm, 'dim': dim, 'seed': 0,
+            'top_wall_s': top_w, 'place_s': round(pl_s / len(Wf_list), 1),
+            'inmap': summarize(sc_in), 'oos_exact': summarize(sc_oos),
+            'spearman_c15': rho,
+        }
+        log(f'  [monet_104m {dim}D s0] {arm}: inmap={res["arms"][f"{arm}_{dim}d"]["inmap"]} oos={res["arms"][f"{arm}_{dim}d"]["oos_exact"]} rho={rho}')
+        lease.heartbeat()
+    cache_p.write_text(json.dumps(res, indent=2) + '\n')
     return res
 
 

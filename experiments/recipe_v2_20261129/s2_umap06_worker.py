@@ -115,12 +115,14 @@ def run_umap06(args) -> dict:
 def run_dreams_opentsne(args) -> dict:
     import openTSNE
 
-    assert int(args.dim) == 2, 'DREAMS-openTSNE parity check is 2D only'
+    dim = int(args.dim)
+    assert dim in (2, 3), f'DREAMS-openTSNE supports dim in (2, 3), got {dim}'
+    neg_method = 'fft' if dim == 2 else 'bh'
     V = np.load(args.vectors)
     V = np.asarray(V, dtype=np.float32)
     V /= np.maximum(np.linalg.norm(V, axis=1, keepdims=True), 1e-12)
 
-    P = _pca_top(V, 2)
+    P = _pca_top(V, dim)
     t0 = time.monotonic()
     aff = openTSNE.affinity.PerplexityBasedNN(
         V,
@@ -135,7 +137,7 @@ def run_dreams_opentsne(args) -> dict:
     emb = openTSNE.TSNEEmbedding(
         init_y,
         aff,
-        negative_gradient_method='fft',
+        negative_gradient_method=neg_method,
         n_jobs=int(args.threads),
         random_state=int(args.seed),
     )
@@ -156,7 +158,7 @@ def run_dreams_opentsne(args) -> dict:
         if lam > 0.0:
             Y_reg = _apply_pca_reg(np.asarray(emb, dtype=np.float64), step_weight=0.5)
             emb = openTSNE.TSNEEmbedding(
-                Y_reg, aff, negative_gradient_method='fft',
+                Y_reg, aff, negative_gradient_method=neg_method,
                 n_jobs=int(args.threads), random_state=int(args.seed),
             )
 
@@ -166,9 +168,10 @@ def run_dreams_opentsne(args) -> dict:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     np.save(args.out, Y)
     meta = {
-        'method': 'dreams_opentsne_2d',
+        'method': f'dreams_opentsne_{dim}d',
+        'negative_gradient_method': neg_method,
         'opentsne_version': getattr(openTSNE, '__version__', 'unknown'),
-        'dim': 2,
+        'dim': dim,
         'n': int(len(V)),
         'perplexity': float(args.perplexity),
         'lam': lam,
