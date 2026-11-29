@@ -1,4 +1,4 @@
-# READY: 2D maps from `basemap.recipe` (branch `recipe-2d-20261129`)
+# The recipe in 2D: commands and caveats
 
 The recipe builds and updates 2D maps with no campaign code. The CLI below is stable from this commit on.
 Interpreter used for every check: one with numpy, torch, scipy, scikit-learn, threadpoolctl, umap-learn 0.5.12
