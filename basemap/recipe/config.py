@@ -72,6 +72,56 @@ FROZEN_UPDATE_SETTINGS: dict[str, Any] = {
 """The recipe values of frozen-settings-r6-outskirts.json (metadata keys left out), copied so the
 package stands alone. ``load_update_settings`` checks a settings file against this copy."""
 
+DREAMS_TOP = {
+    'method': 'dreams_opentsne',
+    'perplexity': 30.0,
+    'lam': 0.03,
+    'n_iter': 750,
+    'seed': 0,
+    'metric': 'cosine',
+}
+"""Recipe v2 default network-free top layout (``top --dreams``): openTSNE FFT (2D) / BH (3D) + detached-alpha PCA tether."""
+
+# ---------------------------------------------------------------- Recipe v2 frozen configuration (Gate G1, 2026-11-30)
+FROZEN_RECIPE_V2: dict[str, Any] = {
+    **FROZEN_UPDATE_SETTINGS,
+    'top_layout': 'dreams_opentsne',
+    'top_perplexity': 30.0,
+    'top_dreams_lam': 0.03,
+    'direct_f64_gram': True,
+    'deterministic_gpu_kmeans': True,
+    'clump_mode': 'none',
+    'interior_anchor_relax_steps': 0,
+    'nested_4m_enabled': True,
+    'fit_all_margin_mode': 'raw',
+    'fit_all_margin': 0.033,
+    'outskirt_scale_invariant': True,
+    'outskirt_2d_perim_scale': 1.2,
+    'outskirt_shell_margin_mult': 20.0,
+    'outskirt_t0_clearance_mult': 18.0,
+    'outskirt_target_nn_mult': 2.4,
+    'outskirt_radius_clamp_mult': [4.5, 12.0],
+    'outskirt_dock_gap_mult': 9.5,
+    'outskirt_clearance_cap_mult': 40.0,
+    'per_component_routing': True,
+    'mutual_knn_k': 5,
+    'hubness_aware_outskirts': True,
+    'far_novel_soft_ratio_thr': 2.0,
+    'hub_uniq_top1_thr': 0.45,
+    'outskirt_rad_ratio_thr': 1.35,
+    'outskirt_csls_thr': -0.05,
+    'overload_child_split': True,
+    'overload_min_abs_mass': 512,
+    'overload_min_added_ratio': 0.5,
+    'prescreen_500k': True,
+}
+"""Complete frozen Recipe v2 configuration locked at Gate G1 after Stage S3 Dev ablations (before Stages S4-S5)."""
+
+FROZEN_RECIPE_V2_SHA256 = hashlib.sha256(
+    json.dumps(FROZEN_RECIPE_V2, sort_keys=True, separators=(',', ':')).encode('utf-8')
+).hexdigest()
+"""Canonical SHA-256 of FROZEN_RECIPE_V2; verified by scripts/build_v2_tables.py on all Stage S4-S5 confirmation runs."""
+
 SETTINGS_META_KEYS = frozenset({
     'settings_sha256', 'r2_settings_sha256', 'version', 'frozen_utc', 'chosen_from',
     'base_settings_file', 'base_settings_sha256', 'changes_from_base', 'provenance',
@@ -101,14 +151,14 @@ def sha256_file(path: Path | str) -> str:
 def load_update_settings(path: Path | str | None = None, strict: bool = True) -> tuple[dict[str, Any], str | None]:
     """Return ``(settings, sha256)`` for the update step.
 
-    path None: the built-in copy ``FROZEN_UPDATE_SETTINGS`` and ``None`` for the digest.
-    path given: the JSON file (format of experiments/local_surgery_20261123/r4_settings.py). Its
-    ``<name>.sha256`` sidecar is verified when present. With ``strict`` the file's recipe values
-    must equal the built-in copy, so a hand-edited file cannot pass as the frozen recipe; pass
+    path None: the built-in locked ``FROZEN_RECIPE_V2`` and ``FROZEN_RECIPE_V2_SHA256``.
+    path given: the JSON file. Its ``<name>.sha256`` sidecar is verified when present. With
+    ``strict`` the file's recipe values must equal either ``FROZEN_RECIPE_V2`` or legacy
+    ``FROZEN_UPDATE_SETTINGS`` so a hand-edited file cannot pass as the frozen recipe; pass
     ``strict=False`` to run a deliberate variant.
     """
     if path is None:
-        return dict(FROZEN_UPDATE_SETTINGS), None
+        return dict(FROZEN_RECIPE_V2), FROZEN_RECIPE_V2_SHA256
     p = Path(path)
     raw = p.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
@@ -118,8 +168,8 @@ def load_update_settings(path: Path | str | None = None, strict: bool = True) ->
     doc = json.loads(raw.decode('utf-8'))
     if strict:
         values = {k: v for k, v in doc.items() if k not in SETTINGS_META_KEYS}
-        if values != FROZEN_UPDATE_SETTINGS:
-            diff = sorted(k for k in set(values) | set(FROZEN_UPDATE_SETTINGS) if values.get(k) != FROZEN_UPDATE_SETTINGS.get(k))
+        if values != FROZEN_RECIPE_V2 and values != FROZEN_UPDATE_SETTINGS:
+            diff = sorted(k for k in set(values) | set(FROZEN_RECIPE_V2) if values.get(k) != FROZEN_RECIPE_V2.get(k))
             raise ValueError(f'{p} differs from the frozen update settings in: {diff}')
     return doc, digest
 

@@ -11,10 +11,16 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "torch", "scipy", "threadpoolctl"]
 
 [project.optional-dependencies]
-# rooms, update (scikit-learn KMeans), the built-in 2D top (umap-learn; pinned: a seeded UMAP layout is repeatable
-# only with the same umap-learn, pynndescent and numba versions) and the levels step (faiss-cpu >= 1.16 from PyPI ships
-# faiss.contrib.e_means). One PyPI environment with this extra runs every step.
-recipe = ["scikit-learn>=1.3", "umap-learn==0.5.12", "pynndescent==0.6.0", "faiss-cpu>=1.16"]
+# Full Recipe v2 runtime: DREAMS-openTSNE default 2D/3D top (openTSNE >= 1.0.4), rooms/update
+# (scikit-learn), legacy --umap top (umap-learn 0.5.12 + pynndescent 0.6.0), and levels
+# (faiss-cpu >= 1.16 ships faiss.contrib.e_means). One PyPI environment with this extra runs every step.
+recipe = [
+    "scikit-learn>=1.3",
+    "openTSNE>=1.0.4",
+    "umap-learn==0.5.12",
+    "pynndescent==0.6.0",
+    "faiss-cpu>=1.16",
+]
 test = ["pytest>=8"]
 coarse-figures = ["matplotlib"]
 reference-codec = ["numba"]

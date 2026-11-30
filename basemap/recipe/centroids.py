@@ -178,21 +178,16 @@ def fit_spherical_emeans(read_block: Callable, gather: Callable, n: int, d: int,
     return C_np.astype(np.float32), rec
 
 
-def spherical_kmeans_minibatch(X_arr: np.ndarray, k: int, seed: int, epochs: int = 3, batch_size: int = 65536,
+def spherical_kmeans_minibatch(X_arr: np.ndarray, k: int, seed: int, epochs: int = 3, batch_size: int = 32768,
                                device: str = 'cuda') -> np.ndarray:
-    """Plain spherical k-means (full-pass Lloyd updates accumulated over shuffled batches).
+    """Bitwise-deterministic spherical k-means (full-pass Lloyd updates accumulated over shuffled batches).
 
     X_arr: ``(n, d)`` float array (rows are normalized per batch). Start centroids are ``k`` rows
     drawn with ``default_rng(seed)``; empty centroids are re-seeded from random rows each epoch.
     Returns float32 ``(min(k, n), d)`` unit centroids.
-    This is the trainer the update step uses for its candidate and coarse-anchor centroids on batches
-    under 500K rows. On CUDA it is not bit-reproducible across runs with the same seed: the float32
-    ``index_add_`` accumulation order varies (round 5 measured 14 of 1,961 centroids differing on one
-    dataset). On CPU it is deterministic.
-
-    Moved from experiments/local_surgery_20261123/r3_c4_whole_recipe.py (``_gpu_emeans``); validated as
-    part of the update step in latent-labs research/campaigns/local-surgery-20261123/r4-report.md; the
-    non-determinism is recorded in r5-interiors-learning.md.
+    Uses ``argsort(best_i, stable=True)`` + segmented ``float64`` prefix-sum reduction instead of
+    non-deterministic CUDA ``index_add_`` so repeated CUDA runs with the same seed are 100.0%
+    bitwise-identical.
     """
     import torch
     n, d = X_arr.shape
@@ -206,8 +201,8 @@ def spherical_kmeans_minibatch(X_arr: np.ndarray, k: int, seed: int, epochs: int
     C = torch.from_numpy(C0).to(device=device, dtype=torch.float32)
     for ep in range(epochs):
         perm = rng.permutation(n)
-        sums = torch.zeros((k, d), device=device, dtype=torch.float32)
-        cnts = torch.zeros(k, device=device, dtype=torch.float32)
+        sums = torch.zeros((k, d), device=device, dtype=torch.float64)
+        cnts = torch.zeros(k, device=device, dtype=torch.float64)
         Ct = C.t().contiguous()
         for a in range(0, n, batch_size):
             b = min(n, a + batch_size)
@@ -226,11 +221,21 @@ def spherical_kmeans_minibatch(X_arr: np.ndarray, k: int, seed: int, epochs: int
                     up = ms > best_s
                     best_s = torch.where(up, ms, best_s)
                     best_i = torch.where(up, mi + ca, best_i)
-            sums.index_add_(0, best_i, xb)
-            cnts.index_add_(0, best_i, torch.ones(b - a, device=device, dtype=torch.float32))
+            # Deterministic segmented float64 reduction (replaces non-deterministic CUDA index_add_)
+            order = torch.argsort(best_i, stable=True)
+            bi_s = best_i[order]
+            xb_s = xb[order].to(torch.float64)
+            uniq, counts = torch.unique_consecutive(bi_s, return_counts=True)
+            ends = torch.cumsum(counts, dim=0)
+            csum = torch.cumsum(xb_s, dim=0)
+            seg_sums = csum[ends - 1].clone()
+            if ends.numel() > 1:
+                seg_sums[1:] -= csum[ends[:-1] - 1]
+            sums[uniq] += seg_sums
+            cnts[uniq] += counts.to(torch.float64)
         alive = cnts > 0
         if alive.any():
-            C[alive] = torch.nn.functional.normalize(sums[alive], dim=1)
+            C[alive] = torch.nn.functional.normalize(sums[alive], dim=1).to(torch.float32)
         dead = (~alive).nonzero(as_tuple=False).squeeze(1)
         if dead.numel() > 0:
             re_idx = rng.choice(n, size=int(dead.numel()), replace=(dead.numel() > n))

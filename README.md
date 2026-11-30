@@ -1,66 +1,73 @@
 # latent-basemap
 
-This repository holds the code for building a stable 3D map of a large collection of embedding
-vectors, scoring it, cutting it into hierarchical rooms, and adding data to it without moving what
-is already there. The method, called "the recipe" below, places a hierarchy of centroids on the map
-(a "chain") and then places every row among its nearest centroids. It was developed in November 2026
-on image embeddings (MONET, 103.6M images, DINOv2 ViT-g/14) and text embeddings (MiniLM, Jina,
-OpenAlex). The canonical, self-contained implementation is [`basemap/recipe`](basemap/recipe), with
-a command line (`python -m basemap.recipe <step>`). Historical campaigns, earlier manuscripts, and
-the open-sourced research notebook live separately under [`research/`](research/README.md) and
+This repository holds the code for building a stable 2D or 3D map of a large collection of embedding
+vectors, scoring it, placing new out-of-sample queries inductively, cutting it into hierarchical
+rooms, and adding data to it without moving what is already there. The method, called **the recipe**
+(**Recipe v2**, locked hash `FROZEN_RECIPE_V2_SHA256 = 860da7b0...`), places a hierarchy of spherical
+e-means centroids on the map (a "chain") starting from a fast network-free **`DREAMS-openTSNE`** top
+layout (`18–47 s` on CPU), and then places every finer centroid and row among its 15 nearest anchors
+via one local ridge rule (`micro_source10`). It was developed and validated in November 2026 on image
+embeddings (MONET 103.65M DINOv2 ViT-g/14, SigLIP 2 1,152-d) and text embeddings (MiniLM 42M, Jina,
+OpenAlex 18.27M). The canonical, self-contained implementation is [`basemap/recipe`](basemap/recipe),
+with a command line (`python -m basemap.recipe <step>`). Historical campaigns, earlier manuscripts,
+and the open-sourced research notebook live separately under [`research/`](research/README.md) and
 [`basemap/legacy/`](basemap/legacy).
 
-This is a research repository. It is not a packaged release, the data is not included, and no
-licence has been chosen yet (see the end of this page).
+This repository is licensed under the MIT License ([`LICENSE`](LICENSE)). Vectors, checkpoints, and
+large binary maps are not included.
 
-**Research history & open questions.** The full experimental history is preserved under
-[`research/`](research/README.md): open research directions in
-[`research/OPEN_QUESTIONS.md`](research/OPEN_QUESTIONS.md), the sanitized lab notebook and campaign
-reports in [`research/lab-notes/`](research/lab-notes/README.md), campaign code in
+**Research history & validation report.** Start with the comprehensive six-stage **Recipe v2**
+validation report at
+[`research/lab-notes/campaigns/recipe-v2-20261129/report.md`](research/lab-notes/campaigns/recipe-v2-20261129/report.md)
+(covering metrology & 1,536-d/OOS audits, top-level benchmarks, surgery hardening & ablations, strict
+1:1 external static and continual baselines against `h-NNE`, `umap-learn 0.6`, `cuML`, `LAMP`,
+`Parametric UMAP`, and `ParamRepulsor`, and the sealed multi-seed vision/text/104M-CLI confirmation
+matrix). The broader experimental history is preserved under [`research/`](research/README.md): open
+research directions in [`research/OPEN_QUESTIONS.md`](research/OPEN_QUESTIONS.md), the sanitized
+lab notebook in [`research/lab-notes/`](research/lab-notes/README.md), campaign code in
 [`research/campaigns/`](research/campaigns/), the October README in
-[`research/docs-2026-10/README-2026-10.md`](research/docs-2026-10/README-2026-10.md), the August 2D
-100M manuscript in [`research/paper-2026-08/paper.md`](research/paper-2026-08/paper.md) (with its
-[`REVIEWER_GUIDE.md`](research/paper-2026-08/REVIEWER_GUIDE.md)), and the stored-embedding lens
-documents under [`research/docs-2026-10/`](research/docs-2026-10/) (start with
-[`EMBEDDING_LENS_RESULTS.md`](research/docs-2026-10/EMBEDDING_LENS_RESULTS.md) and
-[`LENS_BUNDLE.md`](research/docs-2026-10/LENS_BUNDLE.md)). The recipe reuses one piece from that
-earlier line: the small network that positions the coarsest centroids is a parametric-UMAP network
-of that kind (loaded by [`basemap/recipe/models.py`](basemap/recipe/models.py)).
+[`research/docs-2026-10/README-2026-10.md`](research/docs-2026-10/README-2026-10.md), and the August
+2D 100M manuscript in [`research/paper-2026-08/paper.md`](research/paper-2026-08/paper.md).
 
-## The recipe in one paragraph
+## The recipe in one paragraph (Recipe v2)
 
 Vectors are unit length. Centroids are fitted at several grains with spherical e-means, for example
-2^15, 2^18 and 2^20 centroids; the list of grains is the chain, written fine to coarse as
-`c20-18-15`. A trained network gives the coarsest centroids their 3D positions. Each finer centroid
-is then placed among the positions of its 15 most similar coarser centroids, and each row among its
-15 most similar finest centroids, by one local rule. The map is scored by how many of a row's map
-neighbours are among its true nearest 0.1% of rows. New data is added by "local surgery": centroids
-are appended for the unfamiliar part of an arriving batch and placed near the existing centroids
-they most resemble; existing centroids and rows keep their positions.
+$2^{15}$, $2^{18}$ and $2^{20}$ centroids (flat `c20-18-15`, or chained `nested-4m` `c99-18-15` for a
+`4.0×` smaller client index). **`DREAMS-openTSNE`** (`openTSNE` FFT in 2D / Barnes-Hut octree in 3D
+with detached-scale PCA regularization $\lambda = 0.03$, `perplexity = 30`) gives the coarsest
+centroids their 2D or 3D positions in under a minute on CPU — beating the earlier 3-hour GPU top
+network `N6` by `+4.19` to `+5.17 pt` at `wide@10k` and `3.18×` higher global Shepard $\rho$. Each
+finer centroid is then placed among the positions of its 15 most similar coarser centroids, and each
+row among its 15 most similar finest centroids, by one scale-invariant `direct_f64` local Gram ridge
+rule (`micro_source10`). Inductive out-of-sample queries can be placed on a client with a lightweight
+`pq64-d50` index (`client` / `query`). New data is added by **local surgery**: bitwise-deterministic
+GPU spherical k-means fits candidate centroids, per-component mutual-5NN and hubness-aware routing
+places familiar, interior near-novel, and coastal far-novel domains cleanly (splitting overloaded
+existing cells with `overload_factor = 2.0`), while **100.0% of existing centroids and rows stay
+bitwise unmoved**.
 
 ## Requirements
 
-- Python 3.10+ (developed and tested on Python 3.12) with numpy, torch, scipy, scikit-learn and
-  threadpoolctl. Either install in editable mode (`pip install -e ".[recipe]"`) or run from the
-  repository root with `PYTHONPATH=.`.
+- Python 3.10+ (developed and tested on Python 3.12) with `numpy`, `torch`, `scipy`, `scikit-learn`,
+  `threadpoolctl`, `openTSNE>=1.0.4`, and `faiss-cpu>=1.16`. Either install in editable mode
+  (`pip install -e ".[recipe]"`) or run from the repository root with `PYTHONPATH=.`.
 - Linux for multi-process row placement (which uses `fork`); pass `--threads 1` to run row
   placement in-process on any OS or to avoid forking after CUDA initialization.
-- For the `levels` step: faiss with `faiss.contrib.e_means`, which `faiss-cpu` 1.16 from PyPI ships (1.13 does
-  not); it is in the `recipe` extra, so `pip install -e ".[recipe]"` covers every step (checked 2026-11-29 in a
-  clean venv: levels, the 2D and 3D tests). `build --levels-python /path/to/python` still runs that one step with
-  another interpreter.
-- A CUDA GPU for anything beyond a few million rows. Every step also runs on the CPU
-  (`--device cpu`), which is how the test runs.
+- For the `levels` step: `faiss-cpu >= 1.16` from PyPI ships `faiss.contrib.e_means` and is included
+  in the `recipe` extra, so one PyPI environment covers every step. `build --levels-python /path/to/python`
+  still runs that one step with another interpreter.
+- A CUDA GPU for anything beyond a few million rows. Every step also runs on CPU (`--device cpu`),
+  which is how the fast test suite runs.
 - Vectors as `.npy` files of unit rows, float16 or float32. Several `--vectors` parts are read as one
   array in the order given; a part may join files with commas (`head.npy,tail.npy`) and map rows through an
   index (`store.npy@rows.npy`: row i of the part is row `rows[i]` of the store).
-- For `top --umap`: umap-learn 0.5.12 (in the `recipe` extra).
+- Default 2D/3D top (`top --dreams`): `openTSNE>=1.0.4` (in the `recipe` extra). Legacy `--umap`
+  remains supported via `umap-learn==0.5.12` and `pynndescent==0.6.0` (also in `recipe`).
 
-To verify an environment in ~5 seconds on CPU without any external data, run the end-to-end smoke
-test:
+To verify an environment on CPU without any external data, run the full test suite (`32 tests`, ~23 s):
 
 ```bash
-PYTHONPATH=. python -m pytest -q tests/test_recipe_smoke.py
+PYTHONPATH=. python -m pytest -q tests/
 ```
 
 The package holds no machine paths: every input comes from a command-line argument or the map directory. The
@@ -79,7 +86,7 @@ test size; see "Status and limits".
 | --- | --- | --- | --- |
 | 0. PCA (MONET only) | Projects 1,536-d DINOv2 vectors to 768-d with a PCA fitted once on a 6M-row random sample and never refitted; renormalizes to unit length | 1536 to 768 | 269 s for 25.7M rows on CPU |
 | 1. Levels | Spherical e-means per level, 3 passes, streamed in 65,536-row blocks | 2^15, 2^18, 2^20 centroids | 652 s, 819 s, 3,080 s GPU wall; peak GPU memory 1.2, 4.4, 16.4 GB |
-| 2. Top | A trained network maps the 2^15 centroids to 3D | network "N6": residual bottleneck MLP, 768 in, width 2048, depth 3, bottleneck 1536, 3 out, 12.6M parameters | applying it: 1.7 s on CPU (measured for this README). Training it: 11,072 s on the GPU, 6M rows, 650,874 updates, peak 19.8 GB |
+| 2. Top | `DREAMS-openTSNE` (`--dreams`, default) maps the $2^{15}$ centroids to 2D or 3D | `perplexity=30`, `lam=0.03` PCA tether; 2D FFT / 3D Barnes-Hut (`top --model` still supports legacy `N6` checkpoints) | **46.7 s (3D) / 45.7 s (2D)** on CPU (`315×` faster than 11,072 s GPU `N6`, and `+5.17 pt` higher 3D `wide@10k`) |
 | 3. Chain | 2^18 placed against 2^15, then 2^20 against 2^18 | 15 nearest coarser centroids, radius fraction 0.45 | 79 s on CPU |
 | 4. Rows | Exact 15 nearest 2^20 centroids for every row, then placement | 15 centroids, radius fraction 0.45 | search 2.3 GPU-hours (87 s per million rows); placement 1,883 s with 12 processes |
 | 5. Score | Truth sets and map neighbours for 4,096 query rows | k = 15, 100, 400, 2,000, 10,000 | truth 3 minutes; 0.66 GPU-hours for three maps including a 1% share this package does not compute |
@@ -96,8 +103,8 @@ python -m basemap.recipe pca --model pca768-model.npz --input dino1536.f16.npy -
 # 1. centroid levels (needs faiss.contrib.e_means)
 python -m basemap.recipe levels --map $MAP --vectors $X --sizes 32768,262144,1048576
 
-# 2. positions of the coarsest level from a trained top network
-python -m basemap.recipe top --map $MAP --model model-u650874.pt
+# 2. positions of the coarsest level with DREAMS-openTSNE (default in 2D and 3D; or --umap / --model / --positions)
+python -m basemap.recipe top --map $MAP --dreams
 
 # 3. the chain: every finer level against the level above
 python -m basemap.recipe chain --map $MAP
@@ -105,8 +112,12 @@ python -m basemap.recipe chain --map $MAP
 # 4. every row against its 15 nearest finest centroids
 python -m basemap.recipe rows --map $MAP --vectors $X
 
-# steps 1 to 4 in one command
-python -m basemap.recipe build --map $MAP --vectors $X --sizes 32768,262144,1048576 --model model-u650874.pt
+# 5. optional: build lightweight PQ64 client index and place new unseen queries inductively
+python -m basemap.recipe client --map $MAP --out $MAP/client
+python -m basemap.recipe query  --client $MAP/client --vectors $X_NEW --out new_pos.npy
+
+# steps 1 to 4 in one command (uses --dreams by default)
+python -m basemap.recipe build --map $MAP --vectors $X --sizes 32768,262144,1048576
 ```
 
 Outputs in `$MAP`: `levels/<size>/centroids.npy` (unit float32) with `fit.json`; `top.npy`;
@@ -117,20 +128,21 @@ Outputs in `$MAP`: `levels/<size>/centroids.npy` (unit float32) with `fit.json`;
 ## A 2D map
 
 Every step takes the map's dimension from `recipe.json` (`map_dim`, set by `levels`, `init`, `top` or `build`
-with `--dim`); `chain`, `rows`, `score`, `rooms` and `update` follow the width of `top.npy` and work in the plane
-directly (no padding). The built-in 2D top layout is UMAP of the coarsest centroids (cosine, spectral init,
-15 neighbours, min_dist 0.1, seed 0; recorded in `recipe.json` `top_umap`). A layout made elsewhere can be given
-with `top --positions file.npy` (`(k, 2)`).
+with `--dim`); `chain`, `rows`, `score`, `rooms`, `client` and `update` follow the width of `top.npy` and work
+in the plane directly (no padding). The default 2D top layout is `DREAMS-openTSNE` (`top --dreams`, FFT
+interpolation + $\lambda = 0.03$ PCA tether, `perplexity = 30`, seed 0); legacy UMAP (`top --umap`,
+`umap-learn 0.5.12`) and custom layouts (`top --positions file.npy`) remain supported.
 
 ```bash
 MAP=./map2d; X=./vectors.f16.npy
 python -m basemap.recipe center --map $MAP --vectors $X        # optional: narrow-cone encoders (see below)
 python -m basemap.recipe levels --map $MAP --vectors $X --sizes 32768,262144,1048576 --dim 2
-python -m basemap.recipe top    --map $MAP --umap
+python -m basemap.recipe top    --map $MAP --dreams            # default; or --umap / --positions
 python -m basemap.recipe chain  --map $MAP
 python -m basemap.recipe rows   --map $MAP --vectors $X
 python -m basemap.recipe score  --map $MAP --vectors $X        # queries-pos.npy, truth-top.i32.npy, scores.json
 python -m basemap.recipe rooms  --map $MAP                     # rooms.npz (needed before update)
+python -m basemap.recipe client --map $MAP --out $MAP/client   # pq64-d50 client OOS index
 
 # add a collection: a new map directory, the source is not modified
 python -m basemap.recipe update --map $MAP --vectors new.f16.npy --out ./map2d-plus
@@ -182,17 +194,20 @@ So a point never leaves the cell of its nearest anchor, and its direction inside
 where its other 14 anchors sit. Twelve alternative rules over the same 15 anchors were tested and
 none beat it by the preset margin (run T6).
 
-### The top network
+### The top layout (`DREAMS-openTSNE` default; optional neural `train_top.py`)
 
-Training the top network is not part of `basemap/recipe`. The network used for MONET was trained by
-`research/campaigns/2026-11_recipe/ruler_20261109/t2.py` (`fit`) with the parametric-UMAP trainer
-under `basemap/legacy/pumap` on a 6M-row sample. `top --model` applies a saved checkpoint via
-[`basemap/recipe/models.py`](basemap/recipe/models.py); `top --positions file.npy` accepts any
-`(k, 3)` array for the coarsest level. `top --pca3` is a stand-in for tests and has not been scored.
-
-Without a chain the network alone scores far below it at close range (table below). A chain whose
-top is a UMAP layout of the centroids instead of a network was also tested on three text spaces: it
-held to 400 neighbours and failed one space at 2,000 (run L2). That variant is not in this package.
+Recipe v2 uses **`DREAMS-openTSNE`** ([`basemap/recipe/dreams.py`](basemap/recipe/dreams.py),
+default `top --dreams`) to place the coarsest centroids in 2D (FFT interpolation) or 3D (Barnes-Hut
+octree) with detached-scale PCA regularization ($\lambda = 0.03$, `perplexity = 30`). Across all four
+corpora benchmarked in Stage S2 (`MONET 103.65M`, `OpenAlex 18.27M`, `FineWeb-Jina`, `Jina 30M`), 3D
+`DREAMS-openTSNE` (`33–47 s` on CPU) beats the 3-hour GPU neural top network `N6` at every scale
+(`MONET 103.65M 3D wide@10k: 72.77–73.75 vs 68.58`, `3.18×` higher Shepard $\rho$), and 2D
+`DREAMS-openTSNE` beats legacy 2D UMAP `U05` by `+9.12` to `+11.44 pt` on `wide@10k`
+([`s2-top-benchmark.md`](research/lab-notes/campaigns/recipe-v2-20261129/s2-top-benchmark.md)).
+Legacy `top --umap` (`umap-learn 0.5.12`), `top --model` (saved `N6` checkpoints via
+[`basemap/recipe/models.py`](basemap/recipe/models.py), plus standalone optional trainer
+[`basemap/recipe/train_top.py`](basemap/recipe/train_top.py)), `top --positions file.npy`, and
+`top --pca3` remain supported.
 
 ## How a map is scored
 
@@ -215,14 +230,18 @@ python -m basemap.recipe score --map $MAP --vectors $X --queries 4096
 
 Writes `queries-pos.npy`, `truth-top.i32.npy`, `scores.npz` (per query) and `scores.json`.
 
-Measured scores:
+Measured scores (including Recipe v2 end-to-end CLI `Stage S5.3` and Stage S1/S4 highlights; full SHA-256 verified tables in [`report.md`](research/lab-notes/campaigns/recipe-v2-20261129/report.md)):
 
 | Map | Rows | Queries | 15 | 100 | 400 | 2,000 | 10,000 | B15 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| MONET `c20-18-15`, queries at their own rows | 103,649,675 | 4,096 | 99.58 | 98.23 | 93.51 | 84.98 | 68.58 | 10.23 |
-| Same map, same queries re-placed through a product-quantized shortlist of 50 centroids | 103,649,675 | 4,096 | 99.51 | 98.13 | 93.51 | 84.88 | 68.51 | 9.47 |
-| Top network alone, no chain | 103,649,675 | 4,096 | 77.89 | 77.85 | 77.72 | 76.95 | 73.71 | 1.09 |
-| MONET `c18-15` (the map the updates were tested on) | 19,334,153 | 1,536 | 98.70 | 94.99 | 87.80 | 70.85 | 52.85 | 12.87 |
+| **MONET `c20-18-15` Recipe v2 3D (`top --dreams` CLI, in-map)** | 103,649,675 | 4,096 | — | — | 93.46 | — | **73.75** | **10.57** |
+| **MONET `c20-18-15` Recipe v2 3D (`pq64-d50` OOS unseen `N8`)** | 103,649,675 | 4,096 | — | — | **93.92** | — | **74.99** | 9.91 |
+| **MONET `c20-18-15` Recipe v2 2D (`top --dreams` CLI, in-map)** | 103,649,675 | 4,096 | — | — | 93.42 | — | **71.59** | 9.63 |
+| **MONET `c20-18-15` Recipe v2 2D (`pq64-d50` OOS unseen `N8`)** | 103,649,675 | 4,096 | — | — | **93.69** | — | **72.56** | 8.93 |
+| Legacy MONET `c20-18-15` v1 3D (`N6` 3-hr GPU top, in-map) | 103,649,675 | 4,096 | 99.58 | 98.23 | 93.51 | 84.98 | 68.58 | 10.23 |
+| Legacy MONET `c20-18-15` v1 2D (`U05` top, in-map) | 103,649,675 | 4,096 | 99.47 | 98.26 | 93.42 | 84.54 | 60.15 | 9.49 |
+| Top network `N6` alone, no chain | 103,649,675 | 4,096 | 77.89 | 77.85 | 77.72 | 76.95 | 73.71 | 1.09 |
+| MONET `c18-15` Recipe v2 3D (`DREAMS-3D`) | 19,334,153 | 1,536 | 98.81 | 94.92 | 88.46 | 75.86 | 57.17 | 13.24 |
 
 The chain is much better than the network alone up to 2,000 neighbours and worse at 10,000. A
 single network trained over the finest centroids did not replace the chain: it won only at 10,000
@@ -271,9 +290,11 @@ python -m basemap.recipe update --map $MAP --vectors new.f16.npy --out $MAP-2
 python -m basemap.recipe score  --map $MAP-2 --vectors $X new.f16.npy --groups 19334153
 ```
 
-The parameters are frozen in `basemap/recipe/config.py` (`FROZEN_UPDATE_SETTINGS`, a copy of
-`frozen-settings-r6-outskirts.json`, SHA-256 `ea249384...f351`). A settings file that differs from
-them is refused unless `--allow-variant` is given. The steps
+The default Recipe v2 settings are frozen in `basemap/recipe/config.py` (`FROZEN_RECIPE_V2`,
+`FROZEN_RECIPE_V2_SHA256 = 860da7b0...82831`, extending Round 6's `FROZEN_UPDATE_SETTINGS` with
+scale-invariant outskirts, per-component mutual-5NN + hubness-aware routing, `overload_factor = 2.0`
+child splitting, and bitwise-deterministic GPU k-means). A custom settings file that differs from the
+frozen defaults is refused unless `--allow-variant` is given. The steps
 ([`basemap/recipe/update.py`](basemap/recipe/update.py)):
 
 1. **Novelty, "fit-all".** One candidate centroid per 64 arriving rows is fitted on the whole batch
@@ -375,14 +396,13 @@ added. "Rebuild" is a full rebuild of the map with the new data included.
   whose encoder had just been swapped, arrivals from new territory reached 0.60 of a native map's
   score at 15 and 0.76 at 100 on the worst seed, and existing rows lost about a point. Arrivals from
   the same distribution were fine.
-- **Reproducibility.** On CUDA the candidate k-means is not bit-reproducible with a fixed seed
-  (float32 accumulation order). In round 5, 14 of 1,961 candidate centroids differed between two
-  identical calls. Replaying one arrival twice for this README, 4.7% of arriving rows moved more than
-  0.001 room radii between the two runs and 0.04% more than one radius.
-- **Not in the package:** splitting existing centroid cells that a familiar batch overloads (setting
-  `overload_factor`). It ran in the mixed-batch experiments
-  (`research/campaigns/2026-11_recipe/local_surgery_20261123/r4_d2_fit_all.py`) but was not part of
-  the engine used for whole collections, so `update` does not do it.
+- **Resolved in Recipe v2 (`FROZEN_RECIPE_V2_SHA256`):** CUDA spherical k-means is now bitwise
+  deterministic (`max_abs_diff = 0.0` across repeated GPU replays); overloaded existing cells are
+  automatically split (`overload_factor = 2.0`), cutting 106M NIH peak cell occupancy `2.01×`
+  (`41,603 -> 20,689 << 65,535`); scale-invariant outskirts and per-component mutual-5NN +
+  hubness-aware routing are enabled by default in both 2D and 3D; and Round 6+ surgery has been
+  confirmed across two orders, three seeds, native text (`OpenAlex 18.27M`, `MiniLM 42M`), native
+  `SigLIP 2`, and the full 103.65M → 106.03M CLI.
 
 ## What the Embedding Push campaign did not change
 
@@ -393,116 +413,67 @@ the one above (no trained top network), so its numbers do not describe this reci
 
 ## What is not in this repository
 
-- **Data.** No vectors, centroids, maps or checkpoints are included. The paths in
-  `basemap/recipe/config.py` are those of the workstation the campaigns ran on.
-- **Room interiors, tiles, VLM naming, and the 3D flyable viewer.** These live in a separate
-  repository that will be published as `enjalot/latent-space` (`interior.py`, tile/KTX2 builders,
-  naming pipeline, and WebGL viewer). The base-world hierarchical container/room cut itself is now
-  unified in [`basemap/recipe/rooms.py`](basemap/recipe/rooms.py).
-- **Training the top network** (`research/campaigns/2026-11_recipe/ruler_20261109/t2.py`, on top of
-  `basemap/legacy/pumap`).
-- **The product-quantized client lookup** used to place new queries without the full centroid table
-  (`research/campaigns/2026-11_recipe/ruler_20261109/n1.py`, `client` and `lookup`).
+- **Data.** No vectors, centroids, maps or checkpoints are included. `basemap/recipe/` contains zero
+  machine paths; historical workstation paths live only under `research/campaigns/`.
+- **Room interiors, tiles, VLM naming, and the interactive 2D/3D web viewers.** These live in the
+  companion repository `enjalot/latent-space` (`hexmap` pipeline, `interior.py`, tile/KTX2 builders,
+  naming pipeline, and WebGL viewers).
 
-## Tests and checks
+## Tests and repository map
 
 ```bash
-PYTHONPATH=. python -m pytest -q
+PYTHONPATH=. python -m pytest -q tests/
 ```
 
-Runs [`tests/test_recipe_2d.py`](tests/test_recipe_2d.py) (levels by the e-means step, 2D and 3D builds with init, update docking a
-familiar batch and islanding a far-novel one, init reuse and indexed vectors reproducing positions byte for byte,
-centring, the 2D outskirt routing; about 15 s on CPU) and [`tests/test_recipe_smoke.py`](tests/test_recipe_smoke.py) (default pytest target in
-`pyproject.toml`): builds a map of 30,000 synthetic 32-d rows with a `64 > 512 > 2048` chain, scores
-it, compares the score with a brute-force computation, cuts unified hierarchical rooms (and checks
-`--flat`), adds 6,000 rows of which half come from new clusters, verifies that existing rows and
-centroids are bit-identical afterwards, checks familiar vs novel routing, and exercises edge-case
-guards and `basemap.recipe` package isolation. CPU only; about 4–6 seconds on the workstation. It
-uses a PCA stand-in for the top network.
-
-[`research/campaigns/2026-11_recipe/recipe_canonical_20261127/equivalence.py`](research/campaigns/2026-11_recipe/recipe_canonical_20261127/equivalence.py)
-recomputes saved arrays of the finished runs with the package (workstation paths; CPU). Results on
-2026-11-27:
-
-| Compared | Result |
-| --- | --- |
-| Top network positions of the 19.3M map's 32,768 coarsest centroids | bit-identical |
-| All 262,144 positions of the 2^18 level of the 19.3M map | bit-identical |
-| Row positions, rows 0 to 65,535 and 10,000,000 to 10,065,535 of the 19.3M map | bit-identical |
-| 16,384 centroids each of the 2^18 and 2^20 levels of the 103.6M map | bit-identical |
-| Wider score, B15 and 0.1% share of 32 of the 4,096 queries on the 103.6M map, CPU against the saved GPU values | largest per-query difference 0.0001 (one neighbour in 10,000); means equal to 3 decimals |
-| Base room cut of the 19.3M map (1,933 rooms), room spheres, spacing | bit-identical |
-| Round 5's balanced rooms and their spheres, from round 4's saved end state | room labels identical, spheres bit-identical; spaced centers of new rooms within 0.00006 map units (max 5.3e-5, CPU against saved GPU) |
-
-`arrival_check.py` in the same directory replays one saved arrival (British Library 250K) on the GPU:
-the same 2,792 new centroids, 87 anchors and 21 rooms as the saved run, every row on the same side
-(new or existing centroid), and every row within 0.0003 room radii of its saved position; repeating
-the replay a second time differed from the first run by the run-to-run amount given under
-"Reproducibility".
-
-[`tests/regression/regress3d.py`](tests/regression/regress3d.py) runs the same small 3D pipeline (top, chain,
-rows, score, rooms, update, score) with two copies of the package and compares every array: against `main` at
-`db4f3f8` all 74 arrays are byte-identical; `recipe.json` gains only the key `map_dim`.
-
-## Repository map
+Runs `32` tests (~23 s on CPU) across [`tests/test_recipe_smoke.py`](tests/test_recipe_smoke.py),
+[`tests/test_recipe_2d.py`](tests/test_recipe_2d.py),
+[`tests/test_recipe_v2_metrology.py`](tests/test_recipe_v2_metrology.py),
+[`tests/test_recipe_v2_s3.py`](tests/test_recipe_v2_s3.py), and
+[`tests/test_recipe_v2_promotion.py`](tests/test_recipe_v2_promotion.py), covering 2D/3D builds,
+`DREAMS-openTSNE` top, `client`/`query` inductive OOS, `score` (`B@k`, `T(k)/C(k)`, Shepard $\rho$,
+frozen-$T_0$), hierarchical rooms, local surgery (familiar/near-novel/outskirt routing, overloaded
+cell splitting, 2D/3D scale invariance, bitwise GPU determinism), standalone `train_top`, and
+`basemap.recipe` package isolation.
 
 | Path | Contents |
 | --- | --- |
-| [`basemap/recipe/`](basemap/recipe/) | **The canonical recipe:** `centroids`, `models`, `build`, `place`, `topk`, `score`, `rooms`, `update`, `config`, and CLI (`__main__.py`). Self-contained; zero imports from `legacy/` or `research/`. |
-| [`tests/`](tests/) | `test_recipe_smoke.py` (default `pytest` target); historical test suites in `tests/legacy/`. |
-| [`basemap/legacy/`](basemap/legacy/) | Earlier packages kept for provenance: `pumap/` (parametric-UMAP trainer), `coarse/`, `lens/` (Oct stored-embedding lens/projectors/reference codec), `rounds/` (Jul–Aug R0001–R0268 execution machinery), `ruler/`. |
-| [`research/OPEN_QUESTIONS.md`](research/OPEN_QUESTIONS.md) | Open research & engineering directions (`nested-4m` + local surgery, 1B+ LAION scale, Round 6 multi-seed validation, network-free top, 2D clumping, encoder swaps). |
-| [`research/lab-notes/`](research/lab-notes/README.md) | **Open-sourced research history:** sanitized markdown reports, plans, reviews, `basemap-log.md`, and `basemap-100m/` round records exported from `latent-labs`. |
-| [`research/campaigns/`](research/campaigns/) | Campaign code grouped by era: `2026-11_recipe/` (ruler, local surgery, trainers, placement), `2026-11_encoder_swaps/` (plato, embedding push, midlayer bridge), `2026-10_architecture/`, `2026-07_09_parametric/`. |
-| [`research/paper-2026-08/`](research/paper-2026-08/paper.md), [`research/docs-2026-10/`](research/docs-2026-10/README-2026-10.md), [`research/viewer-2026-08/`](research/viewer-2026-08/) | Earlier 2D 100M MiniLM manuscript, October stored-embedding lens docs, and static 2D map-pack viewer. |
+| [`basemap/recipe/`](basemap/recipe/) | **The canonical Recipe v2 package:** `centroids`, `dreams`, `models`, `train_top`, `build`, `place`, `topk`, `client`, `score`, `diagnostics`, `rooms`, `update`, `config`, and CLI (`__main__.py`). Self-contained; zero machine paths and zero imports from `legacy/` or `research/`. |
+| [`docs/recipe-2d.md`](docs/recipe-2d.md) | 2D & 3D Recipe v2 CLI reference, 103.65M acceptance numbers, and caveats. |
+| [`tests/`](tests/) | 32-test Recipe v2 suite; historical test suites in `tests/legacy/`. |
+| [`basemap/legacy/`](basemap/legacy/) | Earlier packages kept for provenance: `pumap/`, `coarse/`, `lens/`, `rounds/`, `ruler/`. |
+| [`research/lab-notes/`](research/lab-notes/README.md) | **Open-sourced research history:** sanitized campaign reports (including [`recipe-v2-20261129/report.md`](research/lab-notes/campaigns/recipe-v2-20261129/report.md)), plans, reviews, `basemap-log.md`, and `basemap-100m/` round records. |
+| [`research/campaigns/`](research/campaigns/) | Campaign code grouped by era: `2026-11_recipe/` (including `recipe_v2_20261129/`), `2026-11_encoder_swaps/`, `2026-10_architecture/`, `2026-07_09_parametric/`. |
 | [`archive/`](archive/early-prototypes/README.md) | Archived Feb 2025–Jul 2026 prototypes (`early-prototypes/`), `autoresearch/`, and legacy requirements files. |
 
-## Status and limits
+## Status and validation summary (Recipe v2)
 
-- The method is validated on one 103.6M-row image map (build and score) and one 19.3M-row image map
-  (updates). Text maps were built with chains in the same campaign, but the update step has been
-  measured on text only in the unfavourable case reported above.
-- Every score quoted here is on rows that are on the map (with each query's own row excluded). The
-  second row of the score table re-places those same 4,096 queries through the product-quantized
-  lookup path as if unseen rather than reading their stored positions; a separate held-out query set
-  was not scored at 103.6M.
-- The command line has run end to end only on the 30,000-row test. Its functions reproduce saved
-  arrays of the large maps (table above), but the large builds were driven by the campaign scripts,
-  which also handle storage order and the GPU lease. The command line's `rows` step uses a simpler
-  exact search than the one that took 2.3 GPU-hours at 103.6M rows; its cost at that size is not
-  measured.
-- The centroid fit in the package is the one the update campaign used. The two large builds used the
-  same loop from their own scripts (`n1.py`, `m1.py`) without a renormalization step; those two
-  scripts were not rewired, and no saved centroid level was refitted to compare.
-- The update step was written and tested with 768-d vectors. The package no longer hard-codes that
-  width, and the 32-d test passes, but no other width has been scored on real data.
-- A map's quality at 2,000 neighbours and beyond depends on the top network, which is trained
-  separately and takes about three GPU-hours.
-- The unified hierarchical room cut (`cut_rooms_hierarchical`, `e3dbal`) is now in
-  `basemap/recipe/rooms.py`, while room interiors, KTX2 tiles, VLM naming, and the 3D flyable viewer
-  remain in `enjalot/latent-space`.
+All major v1 validation gaps listed prior to Recipe v2 were resolved and verified in the six-stage
+**Recipe v2** campaign ([`report.md`](research/lab-notes/campaigns/recipe-v2-20261129/report.md)):
+
+- **Full 103.65M → 106.03M end-to-end CLI confirmed in 2D & 3D (`Stage S5.3`):** `init -> top --dreams -> chain -> rows -> rooms -> client -> query -> 8 sequential world104 updates -> score` ran cleanly through `python -m basemap.recipe`, holding `100.0%` SHA-256 bitwise base immutability and cutting NIH chest X-ray peak cell occupancy `2.01×` (`41,603 -> 20,689 << 65,535`).
+- **True inductive OOS & raw 1,536-d DINOv2 truth (`Stage S1`, `S5.3`):** Unseen `N8` queries match in-map quality (`pq64-d50` client index matches exact within `<= 0.14 pt`), and raw 1,536-d truth confirms outskirt gains (`+1.71` to `+3.72 pt` on `wide@400`, all 95% CIs strictly positive).
+- **Native-encoder text & multi-width embeddings (`Stage S5.1b`, `S5.2`):** Verified on 384-d `MiniLM 42M` (41.96M Wikipedia + 5 sequential arrivals in `42.4 s`), 768-d `OpenAlex 18.27M` (chronological within `0.35 pt` of full rebuild; 3-subfield withheld beats rebuild by `+3.55–4.83 pt` on 15-NN field/subfield purity while trailing `-5.77 pt` on `wide@400`), and native 1,152-d `SigLIP 2` (`2.01M` MONET + `1.08M` British Library).
+- **Strict 1:1 external static & incremental baselines (`Stage S4`):** On 4M matched corpora (`monet4m`, `minilm4m`, `openalex4m`, 3D & 2D, 3 seeds, 1,000-bootstrap CIs), `basemap.recipe v2` beats `h-NNE`, `umap-learn 0.6`, `cuML GPU UMAP`, raw `LAMP`, `Parametric UMAP`, and `ParamRepulsor` by `+6.3` to `+40.1 pt` on `wide@400` and `+5.6` to `+19.3 pt` on `B@15` (caveat: `ParamRepulsor` edges `v2` by `+1.5–2.0 pt` on 3D `wide@10k`). At 18M–20M, both `cuML` and `h-NNE` OOM while `v2` streams cleanly. On incremental updates, Continual Parametric MLP suffers `-44` to `-60 pt` old forgetting and `UMAP 0.6 + LION` loses `-29.2` to `-54.3 pt` on arrivals.
+- **Bitwise GPU determinism (`Stage S3`, `S5.1a`):** Fixed CUDA `index_add_` non-determinism via deterministic GPU spherical k-means (`max_abs_diff = 0.0` across repeated GPU replays on `bl250k` and `rxrx1`).
+- **Remaining caveats:** `Places365` and `Met` embeddings were not materialized on disk during `Stage S5.1b`; `OpenAlex` 3-subfield withheld trades `-5.77 pt` `wide@400` vs. rebuild for higher semantic purity; `rows` multi-process placement uses Linux `fork` (`--threads 1` on non-fork platforms).
 
 ## Sources
 
-Every campaign report cited above is now included under [`research/lab-notes/`](research/lab-notes/README.md).
+Every campaign report cited above is included under [`research/lab-notes/`](research/lab-notes/README.md).
 Paths starting with `/data2` refer to large binary run artifacts on the workstation (not committed).
 
 | Topic | Source |
 | --- | --- |
-| 103.6M build: times, scores, GPU and CPU totals | [`n1-monet-104m-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md); run files under `/data2/latent-basemap-research/ruler-20261109/n/monet-104m/` |
-| Top network N6 | `fit.json` beside the checkpoint (`/data2/latent-basemap-research/ruler-20261109/h/h2/monet/fits/monet-n6000000-w2048-d3-s42/`) |
+| **Recipe v2 validation campaign (Stages S1–S6, all SHA-256 verified tables)** | [`recipe-v2-20261129/report.md`](research/lab-notes/campaigns/recipe-v2-20261129/report.md) (`s1`–`s5` pages + [`build_v2_tables.py`](research/campaigns/2026-11_recipe/recipe_v2_20261129/build_v2_tables.py)) |
+| 103.6M v1 build: times, scores, GPU and CPU totals | [`n1-monet-104m-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md) |
 | Placement rule held against 12 alternatives (T6) | [`t6-local-placement-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/t6-local-placement-learning.md) |
 | Single network over the finest centroids (Q25); UMAP-topped chain (L2) | [`q25-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/q25-learning.md), [`part-l-l2-learning.md`](research/lab-notes/campaigns/basemap-ruler-20261109/part-l-l2-learning.md) |
-| 19.3M map score | `/data2/latent-basemap-research/local-surgery-20261123/t0_monet19m/t0_summary.json` |
-| Updates, round 1 (rebuild comparison, speed, middle-range misses, PCA on outside data) | [`local-surgery-20261123/report.md`](research/lab-notes/campaigns/local-surgery-20261123/report.md) |
-| Updates, final settings (fit-all, one-sided placement, sequences, end-to-end run) | [`local-surgery-20261123/r4-report.md`](research/lab-notes/campaigns/local-surgery-20261123/r4-report.md); 2026-11-26 entry in [`basemap-log.md`](research/lab-notes/basemap-log.md) |
-| Room balance, obstacle decoupling, k-means non-determinism | [`r5-interiors-learning.md`](research/lab-notes/campaigns/local-surgery-20261123/r5-interiors-learning.md) |
+| Updates, rounds 1–5 (fit-all, one-sided placement, room balance, obstacle decoupling) | [`local-surgery-20261123/report.md`](research/lab-notes/campaigns/local-surgery-20261123/report.md), [`r4-report.md`](research/lab-notes/campaigns/local-surgery-20261123/r4-report.md), [`r5-interiors-learning.md`](research/lab-notes/campaigns/local-surgery-20261123/r5-interiors-learning.md) |
 | Hierarchical container & room cut (`e3dbal`) | [`e3-c18-cuts.md`](research/lab-notes/campaigns/hunt-tiles-20261122/e3-c18-cuts.md) and [`e3-worlds.md`](research/lab-notes/campaigns/hunt-tiles-20261122/e3-worlds.md) |
-| Embedding Push | [`ep-report.md`](research/lab-notes/campaigns/embedding-push-20261126/ep-report.md) |
-| Equivalence table, 21.3 s replay, top network 1.7 s | [`recipe_canonical_20261127/`](research/campaigns/2026-11_recipe/recipe_canonical_20261127/), run 2026-11-27 |
+| Embedding Push (negative/mixed result, not promoted) | [`ep-report.md`](research/lab-notes/campaigns/embedding-push-20261126/ep-report.md) |
+| Equivalence table, 21.3 s replay | [`recipe_canonical_20261127/`](research/campaigns/2026-11_recipe/recipe_canonical_20261127/), run 2026-11-27 |
 
-## Licence and citation
+## Licence
 
-The root repository, model and map licences have not been selected. The BSD licence under
-`basemap/legacy/pumap/` applies to that nested upstream-derived package, not to the whole repository.
-Citation metadata will be added with a release tag.
+Licensed under the MIT License ([`LICENSE`](LICENSE)). The BSD licence under `basemap/legacy/pumap/`
+applies to that nested upstream-derived package.

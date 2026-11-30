@@ -150,7 +150,7 @@ def test_update_keeps_existing_rows_and_finds_new_material(built, data):
     assert all((built / f).read_bytes() == b for f, b in before.items()), 'the source map was modified'
 
     doc = json.loads((out / 'update.json').read_text())
-    assert doc['settings_sha256'] == cfg.FROZEN_UPDATE_SETTINGS_SHA256
+    assert doc['settings_sha256'] == cfg.FROZEN_RECIPE_V2_SHA256
     assert doc['settings_used']['novelty_mode'] == 'fit_all' and doc['settings_used']['fit_all_margin'] == 0.033
     assert doc['settings_used']['placement_rule'] == '1c' and doc['settings_used']['majority_side_placement'] is True
     assert doc['settings_used']['far_novel_outskirts'] is True

@@ -15,6 +15,7 @@ the original notebook so asset paths remain legible.
 | --- | --- |
 | [`basemap-log.md`](basemap-log.md) | Chronological topic log (newest entries on top) covering May–Nov 2026. |
 | [`campaigns/`](campaigns/) | Per-campaign reports and learning logs: |
+| | • [`campaigns/recipe-v2-20261129/`](campaigns/recipe-v2-20261129/report.md) — **Recipe v2 validation campaign (Stages S1–S6):** metrology overhaul & 1,536-d/OOS audits (`s1`), `DREAMS-openTSNE` 2D/3D top benchmark (`s2`), surgery hardening & `Gate G1` freeze (`s3`), strict 1:1 external static/incremental baselines (`s4`), sealed multi-seed vision/text/104M-CLI confirmation matrix (`s5`). |
 | | • [`campaigns/basemap-ruler-20261109/`](campaigns/basemap-ruler-20261109/) — the chained 3D recipe, 103.6M MONET build (`n1-monet-104m-learning.md`), placement-rule comparisons (`t6-local-placement-learning.md`), Q25 and UMAP-top ablations. |
 | | • [`campaigns/local-surgery-20261123/`](campaigns/local-surgery-20261123/) — local surgery rounds 1–5 (`report.md`, `r2-report.md`, `r3-report.md`, `r4-report.md`, `r5-interiors-learning.md`). |
 | | • [`campaigns/hunt-tiles-20261122/`](campaigns/hunt-tiles-20261122/) — E3 hierarchical container and room cuts (`e3-c18-cuts.md`, `e3-worlds.md`). |

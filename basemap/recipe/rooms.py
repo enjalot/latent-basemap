@@ -197,7 +197,13 @@ def cut_rooms_hierarchical(
         used_micro = 0
     else:
         if micro_cells > 0 and len(live) > micro_cells and micro_cells > k_cont:
-            km_m = KMeans(n_clusters=micro_cells, n_init=1, random_state=seed).fit(live_pos, sample_weight=live_mass)
+            if len(live) > 300_000:
+                from sklearn.cluster import MiniBatchKMeans
+                km_m = MiniBatchKMeans(
+                    n_clusters=micro_cells, batch_size=32768, max_iter=50, n_init=1, random_state=seed,
+                ).fit(live_pos, sample_weight=live_mass)
+            else:
+                km_m = KMeans(n_clusters=micro_cells, n_init=1, random_state=seed).fit(live_pos, sample_weight=live_mass)
             cell = np.unique(km_m.labels_, return_inverse=True)[1].astype(np.int64)
             kc = int(cell.max()) + 1
             c_mass = np.bincount(cell, weights=live_mass, minlength=kc)
@@ -368,7 +374,7 @@ def room_stats(node_pos: np.ndarray, node_mass: np.ndarray, node_room: np.ndarra
     d2 = np.sum((pos - centers[node_room]) ** 2, axis=1)
     var = np.bincount(node_room, weights=d2 * mass, minlength=n_rooms)
     radii = np.zeros(n_rooms, dtype=np.float64)
-    radii[nz] = np.sqrt(np.maximum(var[nz] / rmass[nz], 1e-12)) * 1.5
+    radii[nz] = np.sqrt(np.maximum(var[nz] / rmass[nz], 1e-30)) * 1.5
     # Floor tiny/single-centroid rooms to median/4
     med_r = float(np.median(radii[nz])) if nz.any() else 0.5
     radii = np.maximum(radii, med_r * 0.25)
@@ -473,7 +479,7 @@ def space_rooms_numpy(
             mask = overlap > 0
         if not mask.any():
             break
-        safe_d = np.where(mask, np.maximum(dist, 1e-9), 1.0)
+        safe_d = np.where(mask, np.maximum(dist, 1e-18), 1.0)
         safe_ov = np.where(mask, overlap, 0.0)
         unit = np.where(mask[:, :, None], diff / safe_d[:, :, None], 0.0)
         push = safe_ov[:, :, None] * unit
@@ -491,8 +497,8 @@ def space_rooms_numpy(
         if hard_pin:
             step[fm] = 0.0
         max_step = np.linalg.norm(step, axis=1)
-        cap = np.maximum(rad, 1e-6) * 0.5
-        shrink = np.where(max_step > cap, cap / np.maximum(max_step, 1e-12), 1.0)
+        cap = np.maximum(rad, 1e-18) * 0.5
+        shrink = np.where(max_step > cap, cap / np.maximum(max_step, 1e-30), 1.0)
         pos += step * shrink[:, None]
         if (not hard_pin) and spring_weight > 0 and fm.any():
             pos[fm] += spring_weight * 0.25 * (orig[fm] - pos[fm])
@@ -528,7 +534,7 @@ def space_rooms(
     f_i = fm[:, None]
     f_j = fm[None, :]
     min_d = (rad[:, None] + rad[None, :]) * gap
-    cap = torch.clamp(rad, min=1e-6) * 0.5
+    cap = torch.clamp(rad, min=1e-18) * 0.5
     if spring_weight > 0:
         alpha = 1.0 / (1.0 + 4.0 * spring_weight)
         w = torch.where(f_i & ~f_j, alpha, torch.where(~f_i & f_j, 1.0 - alpha, 0.5))
@@ -544,12 +550,12 @@ def space_rooms(
         mask = overlap > 0
         if not bool(mask.any().item()):
             break
-        safe_d = torch.where(mask, torch.clamp(dist, min=1e-9), 1.0)
+        safe_d = torch.where(mask, torch.clamp(dist, min=1e-18), 1.0)
         safe_ov = torch.where(mask, overlap, 0.0)
         scale_ij = (safe_ov / safe_d) * w
         step = (diff * scale_ij[:, :, None]).sum(dim=1)
         max_step = torch.linalg.norm(step, dim=1)
-        shrink = torch.where(max_step > cap, cap / torch.clamp(max_step, min=1e-12), 1.0)
+        shrink = torch.where(max_step > cap, cap / torch.clamp(max_step, min=1e-30), 1.0)
         pos = pos + step * shrink[:, None]
         if spring_weight > 0 and bool(fm.any().item()):
             pos[fm] = pos[fm] + spring_weight * 0.25 * (orig[fm] - pos[fm])

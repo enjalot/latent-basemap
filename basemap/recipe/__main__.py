@@ -313,6 +313,7 @@ def _map_dim(rec: dict, a=None) -> int:
 
 def step_top(a):
     from .build import pca_positions, project_net, umap_positions
+    from .dreams import dreams_opentsne_positions
     mapdir = Path(a.map)
     rec = _recipe(mapdir)
     dim = _map_dim(rec, a)
@@ -333,8 +334,15 @@ def step_top(a):
     elif a.pca3 or a.pca:
         W = pca_positions(C, dim)
         src = f'pca{dim} (stand-in, not a validated top)'
+    elif a.dreams or not (a.model or a.positions or a.umap or a.pca3 or a.pca):
+        W, dmeta = dreams_opentsne_positions(
+            C, dim=dim, perplexity=a.dreams_perplexity, lam=a.dreams_lam,
+            seed=a.dreams_seed, threads=a.threads, python_exe=a.dreams_python,
+        )
+        src = 'dreams_opentsne'
+        rec['top_dreams'] = dmeta
     else:
-        raise SystemExit('top: give --model, --positions, --umap or --pca')
+        raise SystemExit('top: give --dreams, --model, --positions, --umap or --pca')
     if W.shape != (len(C), dim) or not np.isfinite(W).all():
         raise SystemExit(f'top: positions have shape {W.shape}, expected ({len(C)}, {dim}) (--dim {dim})')
     np.save(mapdir / 'top.npy', W)
@@ -342,6 +350,33 @@ def step_top(a):
     rec['map_dim'] = dim
     (mapdir / 'recipe.json').write_text(json.dumps(rec, indent=1))
     log('top', src, W.shape)
+
+
+def step_client(a):
+    from .client import build_client_index
+    mapdir = Path(a.map)
+    X = _vectors(mapdir, a.vectors, check=False) if a.vectors else None
+    meta = build_client_index(
+        mapdir, train_vectors=X, m=a.pq_m, nbits=a.pq_nbits,
+        train_sample=a.train_sample, seed=a.seed, threads=a.threads,
+    )
+    log('client', json.dumps(meta))
+
+
+def step_query(a):
+    from .client import query_client_positions
+    mapdir = Path(a.map)
+    Xv = Vectors(a.vectors)
+    Xq = np.asarray(Xv[0:len(Xv)], dtype=np.float32)
+    coords, ids, meta = query_client_positions(
+        mapdir, Xq, shortlist=a.shortlist, k=a.k, threads=a.threads, exact=a.exact,
+    )
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    np.save(out, coords)
+    if a.out_ids:
+        np.save(a.out_ids, ids)
+    log('query', json.dumps(meta))
 
 
 def step_chain(a):
@@ -488,31 +523,81 @@ def step_score(a):
     n = len(R)
     assert len(X) == n, f'{len(X)} vector rows, {n} map rows'
     dev = _device(a.device)
-    qp_path = mapdir / 'queries-pos.npy'
-    if a.queries_pos:
-        q_pos = np.load(a.queries_pos).astype(np.int64)
-    elif qp_path.exists() and not a.new_queries:
-        q_pos = np.load(qp_path)
+    inductive = bool(a.query_vectors or a.query_coords)
+    if inductive:
+        if not (a.query_vectors and a.query_coords):
+            raise SystemExit('score: --query-vectors and --query-coords must both be provided for inductive OOS mode')
+        Xq = _vectors(mapdir, [a.query_vectors], check=False)
+        q_vecs = np.asarray(Xq[0:len(Xq)], np.float32)
+        q_coords = np.asarray(np.load(a.query_coords), np.float32)
+        assert len(q_vecs) == len(q_coords), f'{len(q_vecs)} query vectors, {len(q_coords)} query coords'
+        q_pos = None
     else:
-        q_pos = np.sort(np.random.default_rng(a.seed).choice(n, min(a.queries, n), replace=False)).astype(np.int64)
-    np.save(qp_path, q_pos)
+        q_coords = None
+        qp_path = mapdir / 'queries-pos.npy'
+        if a.queries_pos:
+            q_pos = np.load(a.queries_pos).astype(np.int64)
+        elif qp_path.exists() and not a.new_queries:
+            q_pos = np.load(qp_path)
+        else:
+            q_pos = np.sort(np.random.default_rng(a.seed).choice(n, min(a.queries, n), replace=False)).astype(np.int64)
+        np.save(qp_path, q_pos)
+        q_vecs = np.asarray(X[q_pos], np.float32)
+
+    ntop = max(15, n // 1000)
+    if a.truth_n is not None:
+        ntop = max(ntop, max(15, int(a.truth_n) // 1000))
+    if a.full_bk:
+        from . import KS
+        ntop = max(ntop, min(max(KS), n - (0 if inductive else 1)))
+
     t = time.monotonic()
-    truth, _ = compute_truth(lambda s, e: np.asarray(X[s:e], np.float32), n, q_pos, np.asarray(X[q_pos], np.float32), device=dev)
-    np.save(mapdir / 'truth-top.i32.npy', truth)
+    truth, _ = compute_truth(lambda s, e: np.asarray(X[s:e], np.float32), n, q_pos, q_vecs, device=dev, ntop=ntop, exclude_self=not inductive)
+    if not inductive:
+        np.save(mapdir / 'truth-top.i32.npy', truth)
     tt = time.monotonic() - t
-    sc = score_map(np.asarray(R), q_pos, truth, device=dev)
-    np.savez(mapdir / 'scores.npz', **sc)
-    out = {'rows': n, 'truth_size': int(truth.shape[1]), **summarize(sc), 'truth_seconds': round(tt, 1), 'score_seconds': round(time.monotonic() - t - tt, 1)}
-    if a.groups:
+    sc = score_map(np.asarray(R), q_pos, truth, device=dev, q_coords=q_coords, truth_n=a.truth_n)
+    out_prefix = a.out_prefix or ''
+    np.savez(mapdir / f'{out_prefix}scores.npz', **sc)
+    out = {'rows': n, 'truth_size': int(truth.shape[1]), 'inductive': inductive, **summarize(sc), 'truth_seconds': round(tt, 1), 'score_seconds': round(time.monotonic() - t - tt, 1)}
+    if a.truth_n is not None:
+        out['truth_n'] = int(a.truth_n)
+    if a.groups and not inductive:
         bounds = [int(b) for b in a.groups.split(',')]
         edges = [0] + bounds + [n]
         out['groups'] = {f'rows {lo}..{hi}': summarize(sc, (q_pos >= lo) & (q_pos < hi)) for lo, hi in zip(edges[:-1], edges[1:]) if ((q_pos >= lo) & (q_pos < hi)).any()}
-    (mapdir / 'scores.json').write_text(json.dumps(out, indent=1))
+    if a.diagnostics:
+        from .diagnostics import coranking_metrics, false_neighbor_excess, global_shepard_spearman, spatial_clumping_panel
+        rng = np.random.default_rng(a.seed)
+        ref_n = min(100_000, n)
+        ref_idx = np.sort(rng.choice(n, ref_n, replace=False))
+        X_ref = np.asarray(X[ref_idx], np.float32)
+        Y_ref = np.asarray(R[ref_idx], np.float32)
+        q_ref_idx = None
+        if not inductive:
+            pos_in_ref = np.searchsorted(ref_idx, q_pos)
+            in_ref = (pos_in_ref < ref_n) & (ref_idx[np.minimum(pos_in_ref, ref_n - 1)] == q_pos)
+            q_ref_idx = np.where(in_ref, pos_in_ref, -1)
+        q_c_eff = q_coords if inductive else np.asarray(R[q_pos], np.float32)
+        cr = coranking_metrics(X_ref, Y_ref, q_vecs, q_c_eff, q_ref_idx=q_ref_idx, device=dev)
+        cr_pub = {k: v for k, v in cr.items() if k != 'per_query'}
+        ex = false_neighbor_excess(q_vecs, sc['top15'], truth[:, :15], lambda idx: np.asarray(X[idx], np.float32))
+        ex_pub = {k: v for k, v in ex.items() if k != 'per_query'}
+        sh_n = min(2048, ref_n)
+        sh_idx = np.linspace(0, ref_n - 1, sh_n, dtype=np.int64)
+        sh = global_shepard_spearman(X_ref[sh_idx], Y_ref[sh_idx])
+        gap_n = min(50_000 if R.shape[1] == 2 else 15_000, ref_n)
+        gap_sel = np.sort(rng.choice(ref_n, gap_n, replace=False))
+        W_fine = np.load(mapdir / 'world.npz')['W'] if (mapdir / 'world.npz').exists() else None
+        c0 = np.load(mapdir / 'top15.i32.npy', mmap_mode='r')[:, 0] if (mapdir / 'top15.i32.npy').exists() else None
+        cl = spatial_clumping_panel(np.asarray(R), W_fine=W_fine, c0=c0, X_gap=X_ref[gap_sel], Y_gap=Y_ref[gap_sel], seed=a.seed)
+        out['diagnostics'] = {'coranking': cr_pub, 'excess': ex_pub, 'shepard': sh, 'clumping': cl}
+    (mapdir / f'{out_prefix}scores.json').write_text(json.dumps(out, indent=1))
     log('score', json.dumps(out))
 
 
 def step_rooms(a):
-    from .rooms import cut_rooms_hierarchical, cut_rooms_kmeans, room_stats, space_rooms_numpy
+    from .rooms import cut_rooms_hierarchical, cut_rooms_kmeans, room_stats, space_rooms
     from .topk import centroid_radii
     mapdir = Path(a.map)
     rec = _recipe(mapdir)
@@ -522,6 +607,7 @@ def step_rooms(a):
     c_mass = np.bincount(np.asarray(I15[:, 0]), minlength=len(W)).astype(np.int64)
     node_container = None
     thresholds = None
+    dev = _device(a.device)
     if a.labels:
         node_room = np.load(a.labels).astype(np.int32)
         node_room_display = node_room
@@ -537,6 +623,7 @@ def step_rooms(a):
             target_room_size=a.target_room_size,
             target_containers=a.containers,
             seed=a.seed,
+            workers=12,
         )
         node_container = cut['node_container']
         node_room = cut['node_room_raw']
@@ -544,8 +631,8 @@ def step_rooms(a):
         k_rooms = cut['n_rooms_raw']
         thresholds = cut['thresholds']
     rmass, rcen, rrad = room_stats(W, c_mass, node_room, k_rooms)
-    rspaced = space_rooms_numpy(rcen, rrad, scale=cfg.FROZEN_UPDATE_SETTINGS['spacing_scale'], gap=cfg.FROZEN_UPDATE_SETTINGS['spacing_gap'])
-    rad = centroid_radii(_centroids(mapdir, fine), k=cfg.CHAIN_K, device=_device(a.device))
+    rspaced = space_rooms(rcen, rrad, scale=cfg.FROZEN_RECIPE_V2['spacing_scale'], gap=cfg.FROZEN_RECIPE_V2['spacing_gap'], device=dev)
+    rad = centroid_radii(_centroids(mapdir, fine), k=cfg.CHAIN_K, device=dev)
     save_kw = dict(
         c_mass=c_mass, node_room=node_room, node_room_display=node_room_display,
         rmass=rmass, rmass_home=rmass, rcen=rcen, rcen_home=rcen, rrad=rrad, rrad_home=rrad,
@@ -597,10 +684,13 @@ def step_update(a):
         cos1_p01=float(np.percentile(cos1_old[:n_rows_t0], float(frozen['novelty_cos1_percentile']))), seed=a.seed, tag=f'update-{step}',
         device=dev, threads=a.threads, rcen_t0=rcen_home, rrad_t0=rrad_home, rmass_t0=rmass_home,
         prior_outskirt_islands=prior_islands,
+        c_mass_cur=rooms['c_mass'],
+        median_cos1_t0=float(np.median(cos1_old[:n_rows_t0])),
     )
     c0 = res['I15_app'][:, 0]
     rm = update_rooms(res['W_next'], c0, len(C_cur), rooms['c_mass'], rooms['node_room'], rooms['rspaced'], rooms['rspaced_home'],
-                      frozen, seed=a.seed, step=step, device=dev, pos_arr=res['pos_arr'])
+                      frozen, seed=a.seed, step=step, device=dev, pos_arr=res['pos_arr'],
+                      overload_parent_ids=res['overload_parent_ids'])
     wall = time.monotonic() - t
 
     out.mkdir(parents=True, exist_ok=True)
@@ -622,17 +712,78 @@ def step_update(a):
     np.save(out / 'top15.i32.npy', np.concatenate([np.load(src / 'top15.i32.npy'), res['I15_app']], axis=0))
     S1 = np.einsum('nd,nd->n', np.asarray(X_arr, np.float32), res['C_next'][c0])
     np.save(out / 'cos1.f32.npy', np.concatenate([cos1_old, S1.astype(np.float32)]))
-    disp = np.concatenate([rooms['node_room_display'], rm['node_room_display'][len(C_cur):] - rm['new_rooms'][0] + int(rooms['node_room_display'].max()) + 1])
+    k_nov = int(res['k_nf_nov'])
+    ov_par = res['overload_parent_ids']
+    old_disp = rooms['node_room_display']
+    disp = np.full(len(res['W_next']), -1, dtype=np.int32)
+    disp[:len(C_cur)] = old_disp
+    if k_nov > 0:
+        disp[len(C_cur):len(C_cur) + k_nov] = rm['node_room_display'][len(C_cur):len(C_cur) + k_nov] - rm['new_rooms'][0] + int(old_disp.max()) + 1
+    if len(ov_par) > 0:
+        disp[len(C_cur) + k_nov:] = old_disp[ov_par]
     out_rooms = dict(
         c_mass=rm['c_mass'], node_room=rm['node_room'], node_room_display=disp, rmass=rm['rmass'], rmass_home=rmass_home,
         rcen=rm['rcen'], rcen_home=rcen_home, rrad=rm['rrad'], rrad_home=rrad_home, rspaced=rm['rspaced'],
         rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'],
     )
     if 'node_container' in rooms:
+        from scipy.spatial import cKDTree
+        from sklearn.cluster import KMeans
+        old_nc = rooms['node_container'].astype(np.int32)
         nc_next = np.full(len(res['W_next']), -1, dtype=np.int32)
-        nc_next[:len(C_cur)] = rooms['node_container']
-        if len(res['W_next']) > len(C_cur):
-            nc_next[len(C_cur):] = int(rooms['node_container'].max()) + 1
+        nc_next[:len(C_cur)] = old_nc
+        nxt_cid = int(old_nc.max()) + 1 if len(old_nc) else 0
+        if len(ov_par) > 0:
+            nc_next[len(C_cur) + k_nov:] = old_nc[ov_par]
+        if k_nov > 0:
+            od = res['outskirt_diag']
+            nf_anc = res['nf_anchor_idx']
+            anc_modes = od.get('anchor_modes') if isinstance(od, dict) else None
+            anc_tags = od.get('anchor_tags') if isinstance(od, dict) else None
+            if anc_modes is None:
+                anc_modes = ['interior_1c'] * max(len(res['C_nc']), 1)
+                anc_tags = [f'update-{step}'] * max(len(res['C_nc']), 1)
+            t0_tree = cKDTree(W_cur)
+            tag_to_cid: dict[str, int] = {}
+            # Map existing island tags to their container ids if present on prior islands
+            for isl in prior_islands:
+                if 'container_id' in isl:
+                    tag_to_cid[isl['tag']] = int(isl['container_id'])
+            for i_nf in range(k_nov):
+                a_id = int(nf_anc[i_nf]) if i_nf < len(nf_anc) else 0
+                mode = anc_modes[a_id] if a_id < len(anc_modes) else 'interior_1c'
+                atag = anc_tags[a_id] if a_id < len(anc_tags) else f'update-{step}'
+                if mode == 'interior_1c':
+                    _, nn_i = t0_tree.query(res['W_next'][len(C_cur) + i_nf])
+                    nc_next[len(C_cur) + i_nf] = int(old_nc[int(nn_i)])
+                else:
+                    paired = (od.get('anchor_paired')[a_id] if (isinstance(od, dict) and od.get('anchor_paired') is not None and a_id < len(od['anchor_paired'])) else None)
+                    key = paired if (paired is not None and paired in tag_to_cid) else atag
+                    if key not in tag_to_cid:
+                        tag_to_cid[key] = nxt_cid
+                        nxt_cid += 1
+                    nc_next[len(C_cur) + i_nf] = tag_to_cid[key]
+            # Split any interior container pushed over 2.5x median container mass
+            c_sz = np.bincount(nc_next, weights=rm['c_mass'].astype(np.float64), minlength=nxt_cid)
+            nz_sz = c_sz[c_sz > 0]
+            med_c = float(np.median(nz_sz)) if len(nz_sz) else 0.0
+            if med_c > 0:
+                for cid in range(int(old_nc.max()) + 1):
+                    if c_sz[cid] > 2.5 * med_c:
+                        # Split only newly added interior centroids in this container so T0 labels stay untouched
+                        m_new = len(C_cur) + np.flatnonzero(nc_next[len(C_cur):len(C_cur) + k_nov] == cid)
+                        parts = min(int(np.ceil(c_sz[cid] / (1.5 * med_c))), len(m_new))
+                        if parts >= 2:
+                            km_c = KMeans(n_clusters=parts, n_init=2, random_state=a.seed).fit(
+                                res['W_next'][m_new], sample_weight=np.maximum(rm['c_mass'][m_new].astype(np.float64), 1.0)
+                            )
+                            lbl = km_c.labels_
+                            for p_i in range(1, int(lbl.max()) + 1):
+                                nc_next[m_new[lbl == p_i]] = nxt_cid
+                                nxt_cid += 1
+            for isl in res['outskirt_islands']:
+                if isl['tag'] in tag_to_cid:
+                    isl['container_id'] = tag_to_cid[isl['tag']]
         out_rooms['node_container'] = nc_next
     if 'balance_thresholds' in rooms:
         out_rooms['balance_thresholds'] = rooms['balance_thresholds']
@@ -652,8 +803,8 @@ def step_update(a):
         'display_rooms_added': int(rm['n_rooms_display'] - rm['new_rooms'][0]), 'balance': rm['balance'],
         'outskirt_diag': res['outskirt_diag'],
         'meta': res['meta'], 'majority_side': res['maj_side_stats'], 'timings': res['timings'], 'wall_s': round(wall, 2),
-        'stability': stab, 'settings_file': str(a.settings) if a.settings else 'built-in FROZEN_UPDATE_SETTINGS',
-        'settings_sha256': sha or cfg.FROZEN_UPDATE_SETTINGS_SHA256, 'settings_used': settings_used, 'seed': a.seed, 'device': dev,
+        'stability': stab, 'settings_file': str(a.settings) if a.settings else 'built-in FROZEN_RECIPE_V2',
+        'settings_sha256': sha or cfg.FROZEN_RECIPE_V2_SHA256, 'settings_used': settings_used, 'seed': a.seed, 'device': dev,
     }
     (out / 'update.json').write_text(json.dumps(doc, indent=1))
     rec['updates'] = step
@@ -690,11 +841,16 @@ def main(argv=None):
 
     def top_args(q):
         g = q.add_mutually_exclusive_group()
+        g.add_argument('--dreams', action='store_true', help='DREAMS-openTSNE top layout (Recipe v2 default; 2D FFT / 3D Barnes-Hut)')
         g.add_argument('--model', help='trained top network checkpoint (3 outputs)')
         g.add_argument('--positions', help='.npy (k, dim) positions of the coarsest centroids, made elsewhere')
         g.add_argument('--umap', action='store_true', help='UMAP of the coarsest centroids (cosine, spectral init; needs umap-learn)')
         g.add_argument('--pca', action='store_true', help='stand-in top from PCA (not validated; for tests)')
         g.add_argument('--pca3', action='store_true', help='--pca (earlier name)')
+        q.add_argument('--dreams-perplexity', type=float, default=cfg.FROZEN_RECIPE_V2['top_perplexity'])
+        q.add_argument('--dreams-lam', type=float, default=cfg.FROZEN_RECIPE_V2['top_dreams_lam'])
+        q.add_argument('--dreams-seed', type=int, default=0)
+        q.add_argument('--dreams-python', default=None, help='optional Python executable with openTSNE installed')
         q.add_argument('--umap-neighbors', type=int, default=cfg.UMAP_TOP['n_neighbors'])
         q.add_argument('--umap-min-dist', type=float, default=cfg.UMAP_TOP['min_dist'])
         q.add_argument('--umap-seed', type=int, default=cfg.UMAP_TOP['seed'])
@@ -717,11 +873,17 @@ def main(argv=None):
     q = sub.add_parser('build', help='levels, top, chain, rows'); common(q, vectors=True); levels_args(q); top_args(q); dim_arg(q, 3)
     q.add_argument('--search', action='store_true', help=argparse.SUPPRESS)
     q.add_argument('--levels-python', help='interpreter with faiss.contrib.e_means, used for the levels step only'); q.set_defaults(fn=step_build)
-    q = sub.add_parser('score', help='wider score and B15'); common(q, vectors=True)
+    q = sub.add_parser('score', help='wider score, B@k, frozen-T0, OOS, and diagnostics'); common(q, vectors=True)
     q.add_argument('--queries', type=int, default=4096); q.add_argument('--seed', type=int, default=0)
     q.add_argument('--queries-pos', help='.npy of query row numbers (overrides sampling)')
     q.add_argument('--new-queries', action='store_true', help='resample even if queries-pos.npy exists')
     q.add_argument('--groups', help='row boundaries, comma separated, to report scores per row range (e.g. rows before and after an update)')
+    q.add_argument('--truth-n', type=int, default=None, help='frozen base population size N0 for wide_t0@k / R01_t0')
+    q.add_argument('--query-vectors', help='.npy of inductive out-of-sample query vectors (no self-exclusion)')
+    q.add_argument('--query-coords', help='.npy of inductive out-of-sample query map positions')
+    q.add_argument('--full-bk', action='store_true', help='compute truth up to max(KS)=10000 for exact B@15..10000')
+    q.add_argument('--diagnostics', action='store_true', help='also compute co-ranking T/C/Rnx, excess15, Shepard, and clumping panel')
+    q.add_argument('--out-prefix', default='', help='optional prefix for scores.{npz,json}')
     q.set_defaults(fn=step_score)
     q = sub.add_parser('rooms', help='base room cut (unified hierarchical e3dbal by default), spheres and spacing'); common(q)
     q.add_argument('--target-room-size', type=int, default=cfg.FROZEN_UPDATE_SETTINGS['target_room_size'])
@@ -731,10 +893,29 @@ def main(argv=None):
     q.set_defaults(fn=step_rooms)
     q = sub.add_parser('update', help='local surgery: add rows without moving existing ones'); common(q, vectors=True)
     q.add_argument('--out', required=True, help='new map directory (the source map is left as it is)')
-    q.add_argument('--settings', help='frozen settings JSON, checked against the built-in copy (default: the built-in copy)')
+    q.add_argument('--settings', help='frozen settings JSON, checked against the built-in copy (default: built-in FROZEN_RECIPE_V2)')
     q.add_argument('--allow-variant', action='store_true', help='accept a settings file that differs from the frozen recipe')
     q.add_argument('--seed', type=int, default=0); q.add_argument('--threads', type=int, default=10)
     q.set_defaults(fn=step_update)
+
+    q = sub.add_parser('client', help='build client PQ64-d50 + fp16 rerank lookup index inside <map>/client/')
+    common(q, vectors=False, device=False)
+    q.add_argument('--vectors', nargs='+', default=None, help='optional base vector .npy file(s) for PQ codebook training')
+    q.add_argument('--pq-m', type=int, default=64, help='number of PQ subquantizers (default 64, falls back to largest divisor of d)')
+    q.add_argument('--pq-nbits', type=int, default=8, help='bits per subquantizer (default 8)')
+    q.add_argument('--train-sample', type=int, default=500000, help='max training vectors for PQ codebook')
+    q.add_argument('--seed', type=int, default=0); q.add_argument('--threads', type=int, default=12)
+    q.set_defaults(fn=step_client)
+
+    q = sub.add_parser('query', help='place out-of-sample query vectors via client PQ64-d50 + micro_source10')
+    common(q, vectors=True, device=False)
+    q.add_argument('--out', required=True, help='output .npy float32 (nq, map_dim) placed coordinates')
+    q.add_argument('--out-ids', default=None, help='optional output .npy int32 (nq, k) top-k centroid IDs')
+    q.add_argument('--shortlist', type=int, default=50, help='PQ shortlist size before exact fp16 rerank (default 50)')
+    q.add_argument('--k', type=int, default=cfg.CHAIN_K, help='number of local placement anchors (default 15)')
+    q.add_argument('--exact', action='store_true', help='use exact fp16/fp32 search instead of PQ shortlist')
+    q.add_argument('--threads', type=int, default=10)
+    q.set_defaults(fn=step_query)
 
     a = p.parse_args(argv)
     a.fn(a)
