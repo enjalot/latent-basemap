@@ -313,6 +313,7 @@ def _map_dim(rec: dict, a=None) -> int:
 
 def step_top(a):
     from .build import pca_positions, project_net, umap_positions
+    from .dreams import dreams_opentsne_positions
     mapdir = Path(a.map)
     rec = _recipe(mapdir)
     dim = _map_dim(rec, a)
@@ -333,8 +334,15 @@ def step_top(a):
     elif a.pca3 or a.pca:
         W = pca_positions(C, dim)
         src = f'pca{dim} (stand-in, not a validated top)'
+    elif a.dreams or not (a.model or a.positions or a.umap or a.pca3 or a.pca):
+        W, dmeta = dreams_opentsne_positions(
+            C, dim=dim, perplexity=a.dreams_perplexity, lam=a.dreams_lam,
+            seed=a.dreams_seed, threads=a.threads, python_exe=a.dreams_python,
+        )
+        src = 'dreams_opentsne'
+        rec['top_dreams'] = dmeta
     else:
-        raise SystemExit('top: give --model, --positions, --umap or --pca')
+        raise SystemExit('top: give --dreams, --model, --positions, --umap or --pca')
     if W.shape != (len(C), dim) or not np.isfinite(W).all():
         raise SystemExit(f'top: positions have shape {W.shape}, expected ({len(C)}, {dim}) (--dim {dim})')
     np.save(mapdir / 'top.npy', W)
@@ -342,6 +350,33 @@ def step_top(a):
     rec['map_dim'] = dim
     (mapdir / 'recipe.json').write_text(json.dumps(rec, indent=1))
     log('top', src, W.shape)
+
+
+def step_client(a):
+    from .client import build_client_index
+    mapdir = Path(a.map)
+    X = _vectors(mapdir, a.vectors, check=False) if a.vectors else None
+    meta = build_client_index(
+        mapdir, train_vectors=X, m=a.pq_m, nbits=a.pq_nbits,
+        train_sample=a.train_sample, seed=a.seed, threads=a.threads,
+    )
+    log('client', json.dumps(meta))
+
+
+def step_query(a):
+    from .client import query_client_positions
+    mapdir = Path(a.map)
+    Xv = Vectors(a.vectors)
+    Xq = np.asarray(Xv[0:len(Xv)], dtype=np.float32)
+    coords, ids, meta = query_client_positions(
+        mapdir, Xq, shortlist=a.shortlist, k=a.k, threads=a.threads, exact=a.exact,
+    )
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    np.save(out, coords)
+    if a.out_ids:
+        np.save(a.out_ids, ids)
+    log('query', json.dumps(meta))
 
 
 def step_chain(a):
@@ -562,7 +597,7 @@ def step_score(a):
 
 
 def step_rooms(a):
-    from .rooms import cut_rooms_hierarchical, cut_rooms_kmeans, room_stats, space_rooms_numpy
+    from .rooms import cut_rooms_hierarchical, cut_rooms_kmeans, room_stats, space_rooms
     from .topk import centroid_radii
     mapdir = Path(a.map)
     rec = _recipe(mapdir)
@@ -572,6 +607,7 @@ def step_rooms(a):
     c_mass = np.bincount(np.asarray(I15[:, 0]), minlength=len(W)).astype(np.int64)
     node_container = None
     thresholds = None
+    dev = _device(a.device)
     if a.labels:
         node_room = np.load(a.labels).astype(np.int32)
         node_room_display = node_room
@@ -587,6 +623,7 @@ def step_rooms(a):
             target_room_size=a.target_room_size,
             target_containers=a.containers,
             seed=a.seed,
+            workers=12,
         )
         node_container = cut['node_container']
         node_room = cut['node_room_raw']
@@ -594,8 +631,8 @@ def step_rooms(a):
         k_rooms = cut['n_rooms_raw']
         thresholds = cut['thresholds']
     rmass, rcen, rrad = room_stats(W, c_mass, node_room, k_rooms)
-    rspaced = space_rooms_numpy(rcen, rrad, scale=cfg.FROZEN_UPDATE_SETTINGS['spacing_scale'], gap=cfg.FROZEN_UPDATE_SETTINGS['spacing_gap'])
-    rad = centroid_radii(_centroids(mapdir, fine), k=cfg.CHAIN_K, device=_device(a.device))
+    rspaced = space_rooms(rcen, rrad, scale=cfg.FROZEN_RECIPE_V2['spacing_scale'], gap=cfg.FROZEN_RECIPE_V2['spacing_gap'], device=dev)
+    rad = centroid_radii(_centroids(mapdir, fine), k=cfg.CHAIN_K, device=dev)
     save_kw = dict(
         c_mass=c_mass, node_room=node_room, node_room_display=node_room_display,
         rmass=rmass, rmass_home=rmass, rcen=rcen, rcen_home=rcen, rrad=rrad, rrad_home=rrad,
@@ -766,8 +803,8 @@ def step_update(a):
         'display_rooms_added': int(rm['n_rooms_display'] - rm['new_rooms'][0]), 'balance': rm['balance'],
         'outskirt_diag': res['outskirt_diag'],
         'meta': res['meta'], 'majority_side': res['maj_side_stats'], 'timings': res['timings'], 'wall_s': round(wall, 2),
-        'stability': stab, 'settings_file': str(a.settings) if a.settings else 'built-in FROZEN_UPDATE_SETTINGS',
-        'settings_sha256': sha or cfg.FROZEN_UPDATE_SETTINGS_SHA256, 'settings_used': settings_used, 'seed': a.seed, 'device': dev,
+        'stability': stab, 'settings_file': str(a.settings) if a.settings else 'built-in FROZEN_RECIPE_V2',
+        'settings_sha256': sha or cfg.FROZEN_RECIPE_V2_SHA256, 'settings_used': settings_used, 'seed': a.seed, 'device': dev,
     }
     (out / 'update.json').write_text(json.dumps(doc, indent=1))
     rec['updates'] = step
@@ -804,11 +841,16 @@ def main(argv=None):
 
     def top_args(q):
         g = q.add_mutually_exclusive_group()
+        g.add_argument('--dreams', action='store_true', help='DREAMS-openTSNE top layout (Recipe v2 default; 2D FFT / 3D Barnes-Hut)')
         g.add_argument('--model', help='trained top network checkpoint (3 outputs)')
         g.add_argument('--positions', help='.npy (k, dim) positions of the coarsest centroids, made elsewhere')
         g.add_argument('--umap', action='store_true', help='UMAP of the coarsest centroids (cosine, spectral init; needs umap-learn)')
         g.add_argument('--pca', action='store_true', help='stand-in top from PCA (not validated; for tests)')
         g.add_argument('--pca3', action='store_true', help='--pca (earlier name)')
+        q.add_argument('--dreams-perplexity', type=float, default=cfg.FROZEN_RECIPE_V2['top_perplexity'])
+        q.add_argument('--dreams-lam', type=float, default=cfg.FROZEN_RECIPE_V2['top_dreams_lam'])
+        q.add_argument('--dreams-seed', type=int, default=0)
+        q.add_argument('--dreams-python', default=None, help='optional Python executable with openTSNE installed')
         q.add_argument('--umap-neighbors', type=int, default=cfg.UMAP_TOP['n_neighbors'])
         q.add_argument('--umap-min-dist', type=float, default=cfg.UMAP_TOP['min_dist'])
         q.add_argument('--umap-seed', type=int, default=cfg.UMAP_TOP['seed'])
@@ -851,10 +893,29 @@ def main(argv=None):
     q.set_defaults(fn=step_rooms)
     q = sub.add_parser('update', help='local surgery: add rows without moving existing ones'); common(q, vectors=True)
     q.add_argument('--out', required=True, help='new map directory (the source map is left as it is)')
-    q.add_argument('--settings', help='frozen settings JSON, checked against the built-in copy (default: the built-in copy)')
+    q.add_argument('--settings', help='frozen settings JSON, checked against the built-in copy (default: built-in FROZEN_RECIPE_V2)')
     q.add_argument('--allow-variant', action='store_true', help='accept a settings file that differs from the frozen recipe')
     q.add_argument('--seed', type=int, default=0); q.add_argument('--threads', type=int, default=10)
     q.set_defaults(fn=step_update)
+
+    q = sub.add_parser('client', help='build client PQ64-d50 + fp16 rerank lookup index inside <map>/client/')
+    common(q, vectors=False, device=False)
+    q.add_argument('--vectors', nargs='+', default=None, help='optional base vector .npy file(s) for PQ codebook training')
+    q.add_argument('--pq-m', type=int, default=64, help='number of PQ subquantizers (default 64, falls back to largest divisor of d)')
+    q.add_argument('--pq-nbits', type=int, default=8, help='bits per subquantizer (default 8)')
+    q.add_argument('--train-sample', type=int, default=500000, help='max training vectors for PQ codebook')
+    q.add_argument('--seed', type=int, default=0); q.add_argument('--threads', type=int, default=12)
+    q.set_defaults(fn=step_client)
+
+    q = sub.add_parser('query', help='place out-of-sample query vectors via client PQ64-d50 + micro_source10')
+    common(q, vectors=True, device=False)
+    q.add_argument('--out', required=True, help='output .npy float32 (nq, map_dim) placed coordinates')
+    q.add_argument('--out-ids', default=None, help='optional output .npy int32 (nq, k) top-k centroid IDs')
+    q.add_argument('--shortlist', type=int, default=50, help='PQ shortlist size before exact fp16 rerank (default 50)')
+    q.add_argument('--k', type=int, default=cfg.CHAIN_K, help='number of local placement anchors (default 15)')
+    q.add_argument('--exact', action='store_true', help='use exact fp16/fp32 search instead of PQ shortlist')
+    q.add_argument('--threads', type=int, default=10)
+    q.set_defaults(fn=step_query)
 
     a = p.parse_args(argv)
     a.fn(a)

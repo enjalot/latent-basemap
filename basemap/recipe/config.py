@@ -151,14 +151,14 @@ def sha256_file(path: Path | str) -> str:
 def load_update_settings(path: Path | str | None = None, strict: bool = True) -> tuple[dict[str, Any], str | None]:
     """Return ``(settings, sha256)`` for the update step.
 
-    path None: the built-in copy ``FROZEN_UPDATE_SETTINGS`` and ``None`` for the digest.
-    path given: the JSON file (format of experiments/local_surgery_20261123/r4_settings.py). Its
-    ``<name>.sha256`` sidecar is verified when present. With ``strict`` the file's recipe values
-    must equal the built-in copy, so a hand-edited file cannot pass as the frozen recipe; pass
+    path None: the built-in locked ``FROZEN_RECIPE_V2`` and ``FROZEN_RECIPE_V2_SHA256``.
+    path given: the JSON file. Its ``<name>.sha256`` sidecar is verified when present. With
+    ``strict`` the file's recipe values must equal either ``FROZEN_RECIPE_V2`` or legacy
+    ``FROZEN_UPDATE_SETTINGS`` so a hand-edited file cannot pass as the frozen recipe; pass
     ``strict=False`` to run a deliberate variant.
     """
     if path is None:
-        return dict(FROZEN_UPDATE_SETTINGS), None
+        return dict(FROZEN_RECIPE_V2), FROZEN_RECIPE_V2_SHA256
     p = Path(path)
     raw = p.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
@@ -168,8 +168,8 @@ def load_update_settings(path: Path | str | None = None, strict: bool = True) ->
     doc = json.loads(raw.decode('utf-8'))
     if strict:
         values = {k: v for k, v in doc.items() if k not in SETTINGS_META_KEYS}
-        if values != FROZEN_UPDATE_SETTINGS:
-            diff = sorted(k for k in set(values) | set(FROZEN_UPDATE_SETTINGS) if values.get(k) != FROZEN_UPDATE_SETTINGS.get(k))
+        if values != FROZEN_RECIPE_V2 and values != FROZEN_UPDATE_SETTINGS:
+            diff = sorted(k for k in set(values) | set(FROZEN_RECIPE_V2) if values.get(k) != FROZEN_RECIPE_V2.get(k))
             raise ValueError(f'{p} differs from the frozen update settings in: {diff}')
     return doc, digest
 

@@ -197,7 +197,13 @@ def cut_rooms_hierarchical(
         used_micro = 0
     else:
         if micro_cells > 0 and len(live) > micro_cells and micro_cells > k_cont:
-            km_m = KMeans(n_clusters=micro_cells, n_init=1, random_state=seed).fit(live_pos, sample_weight=live_mass)
+            if len(live) > 300_000:
+                from sklearn.cluster import MiniBatchKMeans
+                km_m = MiniBatchKMeans(
+                    n_clusters=micro_cells, batch_size=32768, max_iter=50, n_init=1, random_state=seed,
+                ).fit(live_pos, sample_weight=live_mass)
+            else:
+                km_m = KMeans(n_clusters=micro_cells, n_init=1, random_state=seed).fit(live_pos, sample_weight=live_mass)
             cell = np.unique(km_m.labels_, return_inverse=True)[1].astype(np.int64)
             kc = int(cell.max()) + 1
             c_mass = np.bincount(cell, weights=live_mass, minlength=kc)
