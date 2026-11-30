@@ -473,12 +473,170 @@ def build_s4_tables() -> str:
     return '\n'.join(lines)
 
 
+def build_s5_tables() -> str:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from basemap.recipe.config import FROZEN_RECIPE_V2_SHA256
+
+    s5 = verify_and_load(OUT_ROOT / 's5/summary.json', expected_recipe_sha=FROZEN_RECIPE_V2_SHA256)
+    vis = s5['s5_1_vision']
+    txt = s5['s5_2_text']
+    cli = s5['s5_3_cli_104m']
+
+    lines: list[str] = []
+    lines.append(f'> Verified locked `FROZEN_RECIPE_V2_SHA256 = {FROZEN_RECIPE_V2_SHA256}` on `s5/summary.json`.')
+    lines.append('')
+
+    # Table S5.1a: 7-Dataset Forward + Reverse (3D & 2D, 3 seeds) + PCA-768 vs 1536-d DINOv2 truth
+    lines.append('### Table S5.1a: Vision 7-Dataset Sequential Confirmation on `MONET 19.33M` (Forward + Reverse, 3D & 2D, 3 Seeds)')
+    lines.append('')
+    lines.append('| Dim | Dataset | Fwd w@15 | Fwd w@400 | Fwd w@10k | Fwd B@15 | Fwd wide_t0@400 | Rev w@400 | Order Spread (w@400) | Intra PCA-768 / DINO-1536 w@400 |')
+    lines.append('| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    ds_order = ('bl250k', 'rxrx1', 'nct_crc', 'prelinger', 'rxrx3', 'gz2', 'nih_cxr')
+    for dim in ('3d', '2d'):
+        s7 = vis['seven_seq']['by_dim'][dim]
+        fwd_p = s7['forward']['per_dataset']
+        rev_p = s7['reverse']['per_dataset']
+        sp_d = s7['order_spread_abs']
+        for d in ds_order:
+            fd = fwd_p[d]
+            rd = rev_p[d]
+            intra = (
+                f'{_fmt(fd.get("intra_pca768_w400_mean"))} / {_fmt(fd.get("intra_dino1536_w400_mean"))}'
+                if fd.get('intra_dino1536_w400_mean') is not None else '— (no 1536d)'
+            )
+            lines.append(
+                f'| {dim.upper()} | `{d}` | {_fmt(fd["w15_mean"])} | {_fmt(fd["w400_mean"])} | '
+                f'{_fmt(fd["w10k_mean"])} | {_fmt(fd["B15_mean"])} | {_fmt(fd["wide_t0_w400_mean"])} | '
+                f'{_fmt(rd["w400_mean"])} | {_fmt(sp_d[d]["w400_diff"])} | {intra} |'
+            )
+    det = vis['seven_seq']['gpu_replay_bitwise_determinism']
+    s7_3 = vis['seven_seq']['by_dim']['3d']
+    s7_2 = vis['seven_seq']['by_dim']['2d']
+    lines.append('')
+    lines.append(
+        f'- **Invariants:** 3D max order spread `wide@400 = {_fmt(s7_3["max_order_spread_w400"])} pt`, '
+        f'2D max order spread `{_fmt(s7_2["max_order_spread_w400"])} pt`; '
+        f'max cell occupancy `<= {max(s7_3["forward"]["max_cell_occupancy_max"], s7_3["reverse"]["max_cell_occupancy_max"]):,}` (`<< 65,535`); '
+        f'100.0% $T_0$ bitwise unmoved (`3D={s7_3["forward"]["t0_bitwise_unmoved_all"]}`, `2D={s7_2["forward"]["t0_bitwise_unmoved_all"]}`); '
+        f'GPU replay bitwise determinism: `bl250k max_diff={det["bl250k"]["max_abs_diff"]}`, `rxrx1 max_diff={det["rxrx1"]["max_abs_diff"]}`.'
+    )
+    lines.append('')
+
+    # Table S5.1b: Unseen Arrival Suite (Quick, Draw! & SigLIP 2)
+    lines.append('### Table S5.1b: Unseen Arrival Suite (`Quick, Draw!` 517.5K & Native 1,152-d `SigLIP 2` 2.01M+1.08M, 3 Seeds)')
+    lines.append('')
+    lines.append('| Unseen Arrival | Dim | Base Old w@400 | Arr w@15 | Arr w@400 | Arr w@10k | Arr B@15 | Arr wide_t0@400 | Notes |')
+    lines.append('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |')
+    for dim in ('3d', '2d'):
+        qd = vis['unseen_suite']['quickdraw_517k'][dim]
+        u0 = qd['runs'][0]['outskirt_diag'].get('uniq_top1_ratio')
+        lines.append(
+            f'| `Quick, Draw!` (`517.5K`) | {dim.upper()} | {_fmt(qd["old_w400_mean"])} | {_fmt(qd["arr_w15_mean"])} | '
+            f'{_fmt(qd["arr_w400_mean"])} | {_fmt(qd["arr_w10k_mean"])} | {_fmt(qd["arr_B15_mean"])} | '
+            f'{_fmt(qd["wide_t0_w400_mean"])} | hub collapse caught (`uniq_top1={_fmt(u0, 3)}`) |'
+        )
+    sig = vis['unseen_suite']['siglip2_monet2m_bl1m']['by_dim']
+    for dim in ('3d', '2d'):
+        sg = sig[dim]
+        lines.append(
+            f'| `SigLIP 2` (`2.01M + 1.08M BL`) | {dim.upper()} | {_fmt(sg["old_w400_mean"])} | {_fmt(sg["arr_w15_mean"])} | '
+            f'{_fmt(sg["arr_w400_mean"])} | {_fmt(sg["arr_w10k_mean"])} | {_fmt(sg["arr_B15_mean"])} | '
+            f'{_fmt(sg["wide_t0_w400_mean"])} | native 1,152-d vision-language |'
+        )
+    lines.append('| `Places365` & `Met` | — | — | — | — | — | — | — | not materialized on disk (`/data`, `/data2`) |')
+    lines.append('')
+
+    # Table S5.1c: 4-Way Mixed Batch
+    lines.append('### Table S5.1c: 4-Way Mixed Batch Single-Call Routing (`200K fam MONET + 100K bl250k + 100K gz2 + 100K nih_cxr`, 3 Seeds)')
+    lines.append('')
+    lines.append('| Dim | Slice | Outside $T_0$ $r_{95}$% | w@15 | w@400 | w@10k | B@15 | `gz2`–`nih_cxr` Island Sep ($r_{\\text{unit}}$) |')
+    lines.append('| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for dim in ('3d', '2d'):
+        mb = vis['mixed_batch']['by_dim'][dim]
+        for sl in ('old', 'familiar_monet', 'bl250k', 'gz2', 'nih_cxr'):
+            sc = mb['scores_mean'][sl]
+            out_f = f'{mb["outside_t0_r95_mean"][sl] * 100:.2f}%' if sl in mb['outside_t0_r95_mean'] else '—'
+            sep = _fmt(mb['gz2_nih_sep_ru_mean']) if sl == 'nih_cxr' else '—'
+            lines.append(
+                f'| {dim.upper()} | `{sl}` | {out_f} | {_fmt(sc["w15"])} | {_fmt(sc["w400"])} | '
+                f'{_fmt(sc["w10k"])} | {_fmt(sc["B15"])} | {sep} |'
+            )
+    lines.append('')
+
+    # Table S5.2a: OpenAlex 18.27M
+    lines.append('### Table S5.2a: Native-Encoder Text Surgery — `OpenAlex 18.27M` Chronological & 3-Subfield Withheld (3D, 3 Seeds)')
+    lines.append('')
+    lines.append('| Scenario | Arm | Wall (s) | $T_0$ Unmoved | Old w@400 | New w@15 | New w@400 | New B@15 | New Field@15 | New Subfield@15 | New Topic@15 |')
+    lines.append('| --- | --- | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for sc_k, sc_lbl in (('chronological', 'Chronological (`<2023` + 3 annual waves)'), ('withheld_3subfields', '3-Subfield Withheld (`665.7K`)')):
+        o = txt['openalex_18m'][sc_k]
+        sg, rb = o['surgery'], o['full_rebuild']
+        lines.append(
+            f'| {sc_lbl} | **`Recipe v2` Surgery** | {_fmt(sg["wall_s_mean"], 1)} | {"100.0%" if sg["t0_bitwise_unmoved_all"] else "NO"} | '
+            f'{_fmt(sg["old_mean"]["wide400"])} | {_fmt(sg["new_mean"]["wide15"])} | {_fmt(sg["new_mean"]["wide400"])} | '
+            f'{_fmt(sg["new_mean"]["B15"])} | {_fmt(sg["new_purity_mean"]["agree_field_15"])} | '
+            f'{_fmt(sg["new_purity_mean"]["agree_subfield_15"])} | {_fmt(sg["new_purity_mean"]["agree_topic_15"])} |'
+        )
+        lines.append(
+            f'| {sc_lbl} | Full 18.27M Rebuild | full | 0.0% | '
+            f'{_fmt(rb["old_mean"]["wide400"])} | {_fmt(rb["new_mean"]["wide15"])} | {_fmt(rb["new_mean"]["wide400"])} | '
+            f'{_fmt(rb["new_mean"]["B15"])} | {_fmt(rb["new_purity_mean"]["agree_field_15"])} | '
+            f'{_fmt(rb["new_purity_mean"]["agree_subfield_15"])} | {_fmt(rb["new_purity_mean"]["agree_topic_15"])} |'
+        )
+    lines.append('')
+
+    # Table S5.2b: MiniLM 42M
+    lines.append('### Table S5.2b: Native-Encoder Text Surgery — `MiniLM 42M` (`wiki-minilm` 41.96M + 5 Sequential Arrivals, 3D, 3 Seeds)')
+    lines.append('')
+    lines.append('| Domain | Rows | w@15 | w@400 | w@10k | B@15 | wide_t0@400 |')
+    lines.append('| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
+    ml = txt['minilm_42m']
+    lines.append(f'| `wikipedia-en` (base $T_0$, 100.0% unmoved) | {ml["n_t0"]:,} | — | {_fmt(ml["old_w400_mean"])} | {_fmt(ml["old_w10k_mean"])} | — | — |')
+    for dom in ('code', 'bluesky', 'danish', 'latin', 'cebuano'):
+        dv = ml['per_domain'][dom]
+        lines.append(
+            f'| `{dom}` | {dv["n"]:,} | {_fmt(dv["w15_mean"])} | {_fmt(dv["w400_mean"])} | '
+            f'{_fmt(dv["w10k_mean"])} | {_fmt(dv["B15_mean"])} | {_fmt(dv["wide_t0_w400_mean"])} |'
+        )
+    lines.append('')
+    lines.append(f'- **Total wall time for all 5 sequential arrivals on 41.96M base:** `{_fmt(ml["wall_s_mean"], 1)} s` (`t0_bitwise_unmoved_all={ml["t0_bitwise_unmoved_all"]}`).')
+    lines.append('')
+
+    # Table S5.3: 103.65M End-to-End CLI Confirmation (3D & 2D)
+    lines.append('### Table S5.3: 103.65M MONET End-to-End `python -m basemap.recipe` CLI Confirmation (3D & 2D, Base + 8 `world104` Collections -> 106.00M Rows)')
+    lines.append('')
+    lines.append('| Dim | Base Rows -> Final Rows | `top --dreams` (s) | Base In w@400 / w@10k / B@15 | Base OOS `pq64-d50` w@400 / w@10k / B@15 | 100K Client `query` (s) | Base Max Occ -> Final Max Occ | 103.65M Bitwise Unmoved |')
+    lines.append('| ---: | --- | ---: | ---: | ---: | ---: | ---: | :---: |')
+    for dim in ('3d', '2d'):
+        c = cli[dim]
+        bi = c['base_score_inmap']
+        bo = c['base_score_oos_pq64_d50']
+        lines.append(
+            f'| {dim.upper()} | {c["n_base"]:,} -> {c["n_final"]:,} | {_fmt(c["timings"]["top_dreams_s"], 1)} | '
+            f'{_fmt(bi["wide400"])} / {_fmt(bi["wide10000"])} / {_fmt(bi["B15"])} | '
+            f'{_fmt(bo["wide400"])} / {_fmt(bo["wide10000"])} / {_fmt(bo["B15"])} | '
+            f'{_fmt(c["timings"]["query_100k_s"], 1)} | {c["base_max_cell_occupancy"]:,} -> {c["final_max_cell_occupancy"]:,} | '
+            f'{"100.0% (SHA-256 eq)" if c["t0_104m_bitwise_unmoved"] else "FAIL"} |'
+        )
+    lines.append('')
+    lines.append('| Step | Collection | Rows Added | 3D Centroids Added / Wall (s) / Max Occ | 2D Centroids Added / Wall (s) / Max Occ |')
+    lines.append('| ---: | --- | ---: | ---: | ---: |')
+    for s3_st, s2_st in zip(cli['3d']['update_steps'], cli['2d']['update_steps']):
+        lines.append(
+            f'| {s3_st["step"]} | `{s3_st["collection"]}` | {s3_st["rows_added"]:,} | '
+            f'+{s3_st["centroids_added"]:,} / {_fmt(s3_st["wall_s"], 1)}s / {s3_st["max_cell_occupancy"]:,} | '
+            f'+{s2_st["centroids_added"]:,} / {_fmt(s2_st["wall_s"], 1)}s / {s2_st["max_cell_occupancy"]:,} |'
+        )
+    lines.append('')
+    return '\n'.join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--stage', choices=('s1', 's2', 's3', 's4', 's5', 'all'), default='all')
     ap.add_argument('--out', default=None)
     args = ap.parse_args()
-    builders = {'s1': build_s1_tables, 's2': build_s2_tables, 's3': build_s3_tables, 's4': build_s4_tables}
+    builders = {'s1': build_s1_tables, 's2': build_s2_tables, 's3': build_s3_tables, 's4': build_s4_tables, 's5': build_s5_tables}
     stages = [args.stage] if args.stage != 'all' else [s for s in ('s1', 's2', 's3', 's4', 's5') if s in builders]
     parts = []
     for st in stages:
