@@ -242,12 +242,105 @@ def build_s2_tables() -> str:
     return '\n'.join(lines)
 
 
+def build_s3_tables() -> str:
+    s3 = verify_and_load(OUT_ROOT / 's3/summary.json')
+    s3a = s3['s3a_clumping']
+    s3b1 = s3['s3b1_surgery']
+    s3b2 = s3['s3b2_nested']
+    s3c = s3['s3c_text_3seed']
+
+    lines: list[str] = []
+    lines.append('### Table S3.1: Ablation S3-A — Micro-Bead Clumping vs. Neighborhood Preservation (Gate `G-PLACE`)')
+    lines.append('')
+    lines.append('| Space | Dim | Arm (`clump_mode`) | wide@15 | wide@100 | wide@400 | B@15 | B@100 | d13 over64% | Gap Index | Radial med |')
+    lines.append('| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for sp in ('monet_19m', 'minilm_84m_dev'):
+        for dim in (3, 2):
+            for arm in ('A0', 'A1', 'A2'):
+                r = s3a['spaces'][sp][f'{dim}d_{arm}']
+                sc, cl = r['score'], r['clumping']
+                lines.append(
+                    f'| `{sp}` | {dim}D | `{arm}` (`{r["clump_mode"]}`) | {_fmt(sc["wide15"])} | {_fmt(sc["wide100"])} | '
+                    f'{_fmt(sc["wide400"])} | {_fmt(sc["B15"])} | {_fmt(sc["B100"])} | '
+                    f'{_fmt(cl["depth13"]["over64_share"])} | {_fmt(cl["gap"]["gap_index"], 4)} | {_fmt(cl["radial_ratio_median"], 4)} |'
+                )
+    lines.append('')
+    lines.append(f'- **Gate `G-PLACE` Decision:** Chosen `{s3a["decision"]["chosen_arm"]}` (`clump_mode={s3a["decision"]["chosen_clump_mode"]}`).')
+    lines.append('')
+
+    lines.append('### Table S3.2: Ablation S3-B1 — Anchored SMACOF Relaxation (0 vs. 60 Steps, Gate `G-SURG-B1`)')
+    lines.append('')
+    lines.append('| Dev Benchmark | Arm | wide@15 | wide@100 | wide@400 | B@15 | B@100 | B@400 | Δw100 / Δw400 |')
+    lines.append('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for label, d_base, d_rel, dk in (
+        ('Tier 1 1-shot (novel)', s3b1['tier1_1shot']['relax_0']['scores']['novel'], s3b1['tier1_1shot']['relax_60']['scores']['novel'], 't1_1shot_nov'),
+        ('Tier 1 8-wave (novel)', s3b1['tier1_8wave']['relax_0']['scores']['novel'], s3b1['tier1_8wave']['relax_60']['scores']['novel'], 't1_8wave_nov'),
+        ('bl250k single arrival', s3b1['bl250k']['relax_0']['score'], s3b1['bl250k']['relax_60']['score'], 'bl250k'),
+    ):
+        dd = s3b1['b1_deltas'][dk]
+        lines.append(
+            f'| {label} | `relax=0` | {_fmt(d_base["wide15"])} | {_fmt(d_base["wide100"])} | {_fmt(d_base["wide400"])} | '
+            f'{_fmt(d_base["B15"])} | {_fmt(d_base["B100"])} | {_fmt(d_base["B400"])} | — |'
+        )
+        lines.append(
+            f'| {label} | `relax=60` | {_fmt(d_rel["wide15"])} | {_fmt(d_rel["wide100"])} | {_fmt(d_rel["wide400"])} | '
+            f'{_fmt(d_rel["B15"])} | {_fmt(d_rel["B100"])} | {_fmt(d_rel["B400"])} | {_fmt_delta(dd["wide100"])} / {_fmt_delta(dd["wide400"])} |'
+        )
+    lines.append('')
+    dec_b1 = s3b1['decision']
+    lines.append(f'- **Gate `G-SURG-B1` Decision:** `adopt_b1_relax={dec_b1["adopt_b1_relax"]}` (`mean_mid_gain={_fmt_delta(dec_b1["mean_mid_gain"])}`, `worst_delta={_fmt_delta(dec_b1["worst_delta"])}`).')
+    lines.append('')
+
+    lines.append('### Table S3.3: Ablation S3-B2 — Chained `nested-4m` (`c99-18-15`) vs. Flat `c18` & `c20` on MONET 19.33M')
+    lines.append('')
+    lines.append('| Hierarchy | Searchable Centroids | Client PQ64 (MB) | wide@15 | wide@100 | wide@400 | wide@2k | wide@10k | B@15 | B@10k | R0.1% |')
+    lines.append('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for label, key, cnt_str in (
+        ('Flat `c18-15`', 'flat_c18', f'{s3b2["flat_c18"]["n_centroids"]:,}'),
+        ('Flat `c20-18-15`', 'flat_c20', f'{s3b2["flat_c20"]["n_centroids"]:,}'),
+        ('Nested `c99-18-15`', 'nested_c99_18_15', f'{s3b2["nested_c99_18_15"]["n_parents"]:,} (+{s3b2["nested_c99_18_15"]["n_children"]:,} nested)'),
+    ):
+        d = s3b2[key]
+        sc = d['score']
+        lines.append(
+            f'| {label} | {cnt_str} | {_fmt(d["client_pq64_mb"])} | {_fmt(sc["wide15"])} | {_fmt(sc["wide100"])} | '
+            f'{_fmt(sc["wide400"])} | {_fmt(sc["wide2000"])} | {_fmt(sc["wide10000"])} | {_fmt(sc["B15"])} | '
+            f'{_fmt(sc["B10000"])} | {_fmt(sc["R01"])} |'
+        )
+    lines.append('')
+    lines.append(f'- **Gate `G-SURG-B2` Decision:** `adopt_nested_4m={s3b2["decision"]["adopt_nested_4m"]}` (client PQ64 shrink `{s3b2["client_shrink_ratio_vs_c20"]}x` vs. flat `c20`).')
+    lines.append('')
+
+    lines.append('### Table S3.4: Ablation S3-C — Cross-Encoder `fit_all` Margin Sweep & 3-Seed Dev Verification')
+    lines.append('')
+    lines.append('| Mode | Param | OA4M eff thr | OA4M fam leak% | OA4M nov recall% | MONET eff thr | MONET fam leak% | MONET nov recall% |')
+    lines.append('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for r in s3c['margin_sweep']:
+        lines.append(
+            f'| `{r["mode"]}` | {_fmt(r["param"], 3)} | {_fmt(r["oa_eff_thr"], 4)} | {_fmt(r["oa_fam_leak_pct"])} | '
+            f'{_fmt(r["oa_nov_recall_pct"])} | {_fmt(r["monet_eff_thr"], 4)} | {_fmt(r["monet_fam_leak_pct"])} | {_fmt(r["monet_nov_recall_pct"])} |'
+        )
+    lines.append('')
+    lines.append('| Dev 3-Seed Verification | Seed | Old wide@400 | Familiar wide@400 | Novel wide@15 | Novel wide@400 | Novel B@15 |')
+    lines.append('| --- | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for label, runs in (('OpenAlex 4M Dev', s3c['openalex4m_3seed']), ('Tier 1 MONET Dev', s3c['tier1_monet_3seed'])):
+        for r in runs:
+            lines.append(
+                f'| {label} | {r["seed"]} | {_fmt(r["old"]["wide400"])} | {_fmt(r["familiar"]["wide400"])} | '
+                f'{_fmt(r["novel"]["wide15"])} | {_fmt(r["novel"]["wide400"])} | {_fmt(r["novel"]["B15"])} |'
+            )
+    lines.append('')
+    lines.append(f'- **Gate `G1` Frozen `Recipe v2` Choices:** `{json.dumps(s3["frozen_v2_choices"], sort_keys=True)}`')
+    lines.append('')
+    return '\n'.join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--stage', choices=('s1', 's2', 's3', 's4', 's5', 'all'), default='all')
     ap.add_argument('--out', default=None)
     args = ap.parse_args()
-    builders = {'s1': build_s1_tables, 's2': build_s2_tables}
+    builders = {'s1': build_s1_tables, 's2': build_s2_tables, 's3': build_s3_tables}
     stages = [args.stage] if args.stage != 'all' else [s for s in ('s1', 's2', 's3', 's4', 's5') if s in builders]
     parts = []
     for st in stages:

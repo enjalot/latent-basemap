@@ -193,11 +193,12 @@ def place_all_gpu(
     ridge_fraction: float = 0.10,
     batch_rows: int = 16384,
     device: str = 'cuda',
+    clump_mode: str = 'none',
+    vor_k: int = 32,
 ) -> np.ndarray:
-    """Fast exact GPU micro_source10 row placement (~670K rows/s on RTX 5090, <4e-6 parity with CPU).
+    """Fast exact GPU micro_source10 row placement (~500-670K rows/s on RTX 5090, <1e-5 parity with CPU).
 
-    Uses direct difference Gram (a_i - a_0) dot (a_j - a_0) in float32 (TF32 off) on CUDA,
-    eliminating subtraction cancellation while running at full FP32 GPU throughput.
+    Supports ``clump_mode`` in ``('none', 'radial_power', 'voronoi_power')`` matching ``basemap.recipe.place``.
     """
     import numpy as np
     import torch
@@ -209,8 +210,9 @@ def place_all_gpu(
     W64 = np.asarray(W, dtype=np.float64)
     D32 = np.ascontiguousarray(D, dtype=np.float32)
 
-    tree = cKDTree(np.unique(W64, axis=0))
-    gap_all = tree.query(W64, k=2)[0][:, 1].astype(np.float32)
+    W_uniq = np.unique(W64, axis=0)
+    tree = cKDTree(W_uniq)
+    gap_all = tree.query(W64, k=2)[0][:, 1].astype(np.float32) if len(W_uniq) >= 2 else np.zeros(len(W64), dtype=np.float32)
 
     dev = torch.device(device)
     if dev.type != 'cpu':
@@ -218,6 +220,18 @@ def place_all_gpu(
     Wt = torch.from_numpy(np.ascontiguousarray(W64, dtype=np.float32)).to(dev)
     Dt = torch.from_numpy(D32).to(dev)
     gt = torch.from_numpy(gap_all).to(dev)
+
+    nbr_diff_t = None
+    nbr_d2_t = None
+    if clump_mode == 'voronoi_power' and len(W_uniq) >= 2:
+        kq = min(int(vor_k) + 1, len(W_uniq))
+        _, nidx = tree.query(W64, k=kq, workers=-1)
+        nbrs = W_uniq[nidx[:, 1:]]  # (M, kq-1, dim)
+        ndiff = (nbrs - W64[:, None, :]).astype(np.float32)
+        nd2 = (ndiff * ndiff).sum(axis=2).astype(np.float32)
+        nbr_diff_t = torch.from_numpy(np.ascontiguousarray(ndiff)).to(dev)
+        nbr_d2_t = torch.from_numpy(np.ascontiguousarray(nd2)).to(dev)
+        del nbrs, ndiff, nd2
 
     w_rank = 1.0 / (torch.arange(K, device=dev, dtype=torch.float32) + 1.0)
     w_rank = w_rank / w_rank.sum()
@@ -254,12 +268,35 @@ def place_all_gpu(
         direction = (coeff * (root[None, :] * cross_q).unsqueeze(2)).sum(dim=1)
         scale2 = (w_rank[None, :] * (relative * relative).sum(dim=2)).sum(dim=1).clamp(min=1e-24)
         offset = direction / torch.sqrt(scale2 + (direction * direction).sum(dim=1)).unsqueeze(1)
-        radius = rfrac * gt[loc[:, 0]]
-        pos = c0 + radius.unsqueeze(1) * offset
+        g_loc = gt[loc[:, 0]]
+        if clump_mode == 'none':
+            pos = c0 + (rfrac * g_loc).unsqueeze(1) * offset
+        else:
+            norm_o = torch.linalg.norm(offset, dim=1)
+            nz = norm_o > 1e-12
+            u = torch.where(nz.unsqueeze(1), offset / norm_o.clamp(min=1e-12).unsqueeze(1), torch.zeros_like(offset))
+            r_pow = torch.where(nz, torch.pow(norm_o.clamp(0.0, 1.0), 1.0 / float(dim)), torch.zeros_like(norm_o))
+            if clump_mode == 'radial_power' or nbr_diff_t is None:
+                pos = c0 + (rfrac * g_loc * r_pow).unsqueeze(1) * u
+            elif clump_mode == 'voronoi_power':
+                db = nbr_diff_t[loc[:, 0]]
+                d2b = nbr_d2_t[loc[:, 0]]
+                proj = (u.unsqueeze(1) * db).sum(dim=2)
+                valid = proj > 1e-12 * g_loc.clamp(min=1e-12).unsqueeze(1)
+                ratio = torch.where(valid, d2b / torch.where(valid, proj, torch.ones_like(proj)), torch.full_like(proj, float('inf')))
+                r_vor = 0.42 * ratio.min(dim=1).values
+                cap = 2.5 * rfrac * g_loc
+                r_eff = torch.where(torch.isfinite(r_vor), torch.minimum(r_vor, cap), rfrac * g_loc)
+                pos = c0 + (r_eff * r_pow).unsqueeze(1) * u
+                del db, d2b, proj, valid, ratio, r_vor, cap, r_eff
+            else:
+                raise ValueError(f'Unknown clump_mode={clump_mode!r}')
         out[a:b] = pos.cpu().numpy()
-        del loc, hess, cross_q, tr_gram_mean, system, tr_sys, jitter, ridge, target, c0, relative, rhs, coeff, direction, scale2, offset, radius, pos
+        del loc, hess, cross_q, tr_gram_mean, system, tr_sys, jitter, ridge, target, c0, relative, rhs, coeff, direction, scale2, offset, g_loc, pos
 
     del Wt, Dt, gt, w_rank, root, eye_k
+    if nbr_diff_t is not None:
+        del nbr_diff_t, nbr_d2_t
     if dev.type != 'cpu':
         torch.cuda.empty_cache()
     return out
@@ -358,7 +395,7 @@ def place_many_gpu(
 
 
 def build_chain_gpu(levels: list[np.ndarray], W_top: np.ndarray, parent_ids: list[np.ndarray],
-                    rfrac: float = 0.45, K: int = 15, device: str = 'cuda') -> list[np.ndarray]:
+                    rfrac: float = 0.45, K: int = 15, device: str = 'cuda', clump_mode: str = 'none') -> list[np.ndarray]:
     """GPU-accelerated build_chain (~2s for 1M centroids vs ~90s on CPU)."""
     import numpy as np
     W = [np.asarray(W_top, dtype=np.float64)]
@@ -366,6 +403,6 @@ def build_chain_gpu(levels: list[np.ndarray], W_top: np.ndarray, parent_ids: lis
         par = parent_ids[i - 1][:, :min(K, len(levels[i - 1]))]
         Vf = np.asarray(levels[i], dtype=np.float32)
         Vc = np.asarray(levels[i - 1], dtype=np.float32)
-        Wf = place_all_gpu(par, lambda a, b, _Vf=Vf: _Vf[a:b], W[-1], Vc, rfrac=rfrac, device=device).astype(np.float64)
+        Wf = place_all_gpu(par, lambda a, b, _Vf=Vf: _Vf[a:b], W[-1], Vc, rfrac=rfrac, device=device, clump_mode=clump_mode).astype(np.float64)
         W.append(Wf)
     return W

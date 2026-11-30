@@ -72,6 +72,56 @@ FROZEN_UPDATE_SETTINGS: dict[str, Any] = {
 """The recipe values of frozen-settings-r6-outskirts.json (metadata keys left out), copied so the
 package stands alone. ``load_update_settings`` checks a settings file against this copy."""
 
+DREAMS_TOP = {
+    'method': 'dreams_opentsne',
+    'perplexity': 30.0,
+    'lam': 0.03,
+    'n_iter': 750,
+    'seed': 0,
+    'metric': 'cosine',
+}
+"""Recipe v2 default network-free top layout (``top --dreams``): openTSNE FFT (2D) / BH (3D) + detached-alpha PCA tether."""
+
+# ---------------------------------------------------------------- Recipe v2 frozen configuration (Gate G1, 2026-11-30)
+FROZEN_RECIPE_V2: dict[str, Any] = {
+    **FROZEN_UPDATE_SETTINGS,
+    'top_layout': 'dreams_opentsne',
+    'top_perplexity': 30.0,
+    'top_dreams_lam': 0.03,
+    'direct_f64_gram': True,
+    'deterministic_gpu_kmeans': True,
+    'clump_mode': 'none',
+    'interior_anchor_relax_steps': 0,
+    'nested_4m_enabled': True,
+    'fit_all_margin_mode': 'raw',
+    'fit_all_margin': 0.033,
+    'outskirt_scale_invariant': True,
+    'outskirt_2d_perim_scale': 1.2,
+    'outskirt_shell_margin_mult': 20.0,
+    'outskirt_t0_clearance_mult': 18.0,
+    'outskirt_target_nn_mult': 2.4,
+    'outskirt_radius_clamp_mult': [4.5, 12.0],
+    'outskirt_dock_gap_mult': 9.5,
+    'outskirt_clearance_cap_mult': 40.0,
+    'per_component_routing': True,
+    'mutual_knn_k': 5,
+    'hubness_aware_outskirts': True,
+    'far_novel_soft_ratio_thr': 2.0,
+    'hub_uniq_top1_thr': 0.45,
+    'outskirt_rad_ratio_thr': 1.35,
+    'outskirt_csls_thr': -0.05,
+    'overload_child_split': True,
+    'overload_min_abs_mass': 512,
+    'overload_min_added_ratio': 0.5,
+    'prescreen_500k': True,
+}
+"""Complete frozen Recipe v2 configuration locked at Gate G1 after Stage S3 Dev ablations (before Stages S4-S5)."""
+
+FROZEN_RECIPE_V2_SHA256 = hashlib.sha256(
+    json.dumps(FROZEN_RECIPE_V2, sort_keys=True, separators=(',', ':')).encode('utf-8')
+).hexdigest()
+"""Canonical SHA-256 of FROZEN_RECIPE_V2; verified by scripts/build_v2_tables.py on all Stage S4-S5 confirmation runs."""
+
 SETTINGS_META_KEYS = frozenset({
     'settings_sha256', 'r2_settings_sha256', 'version', 'frozen_utc', 'chosen_from',
     'base_settings_file', 'base_settings_sha256', 'changes_from_base', 'provenance',

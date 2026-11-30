@@ -89,7 +89,7 @@ def _local_3d_pca_layout(
     dmat = np.linalg.norm(pts[:, None, :] - pts[None, :, :], axis=2)
     np.fill_diagonal(dmat, np.inf)
     nn1 = float(np.median(dmat.min(axis=1)))
-    if nn1 < 1e-9:
+    if nn1 < 1e-12:
         pts = _fibonacci_sphere(k) * rad_min
         return pts, float(rad_min)
 
@@ -99,7 +99,7 @@ def _local_3d_pca_layout(
         pts *= rad_max / r_p90
         r_p90 = float(rad_max)
     elif r_p90 < rad_min:
-        pts *= rad_min / max(r_p90, 1e-6)
+        pts *= rad_min / max(r_p90, 1e-18)
         r_p90 = float(rad_min)
     return pts, r_p90
 
@@ -110,9 +110,10 @@ def _align_rotation_3d(src: np.ndarray, tgt: np.ndarray) -> np.ndarray:
         return np.eye(3, dtype=np.float64)
     A = src - src.mean(axis=0, keepdims=True)
     B = tgt - tgt.mean(axis=0, keepdims=True)
-    if np.linalg.norm(A) < 1e-9 or np.linalg.norm(B) < 1e-9:
+    nA, nB = float(np.linalg.norm(A)), float(np.linalg.norm(B))
+    if nA < 1e-18 or nB < 1e-18:
         return np.eye(3, dtype=np.float64)
-    H = A.T @ B
+    H = (A / nA).T @ (B / nB)
     U, _, Vt = np.linalg.svd(H)
     d = -1.0 if float(np.linalg.det(Vt.T @ U.T)) < 0.0 else 1.0
     return Vt.T @ np.diag([1.0, 1.0, d]) @ U.T
@@ -130,8 +131,7 @@ def _local_2d_pca_layout(
     rad_min: float = 1.0,
     rad_max: float = 2.8,
 ) -> tuple[np.ndarray, float]:
-    """``_local_3d_pca_layout`` in the plane: the first two principal axes, same scaling and clamp.
-    Moved from research/campaigns/2026-11_recipe/map2d_20261128/surgery2d.py (where it ran with z = 0)."""
+    """``_local_3d_pca_layout`` in the plane: the first two principal axes, same scaling and clamp."""
     k = len(C_nc)
     if k == 1:
         return np.zeros((1, 2), dtype=np.float64), float(rad_min)
@@ -149,7 +149,7 @@ def _local_2d_pca_layout(
     dmat = np.linalg.norm(pts[:, None, :] - pts[None, :, :], axis=2)
     np.fill_diagonal(dmat, np.inf)
     nn1 = float(np.median(dmat.min(axis=1)))
-    if nn1 < 1e-9:
+    if nn1 < 1e-12:
         return _ring_2d(k) * rad_min, float(rad_min)
     pts *= target_nn / nn1
     r_p90 = float(np.percentile(np.linalg.norm(pts, axis=1), 90))
@@ -157,7 +157,7 @@ def _local_2d_pca_layout(
         pts *= rad_max / r_p90
         r_p90 = float(rad_max)
     elif r_p90 < rad_min:
-        pts *= rad_min / max(r_p90, 1e-6)
+        pts *= rad_min / max(r_p90, 1e-18)
         r_p90 = float(rad_min)
     return pts, r_p90
 
@@ -168,14 +168,186 @@ def _align_rotation_2d(src: np.ndarray, tgt: np.ndarray) -> np.ndarray:
         return np.eye(2, dtype=np.float64)
     A = src - src.mean(axis=0, keepdims=True)
     B = tgt - tgt.mean(axis=0, keepdims=True)
-    if np.linalg.norm(A) < 1e-9 or np.linalg.norm(B) < 1e-9:
+    nA, nB = float(np.linalg.norm(A)), float(np.linalg.norm(B))
+    if nA < 1e-18 or nB < 1e-18:
         return np.eye(2, dtype=np.float64)
-    U, _, Vt = np.linalg.svd(A.T @ B)
+    U, _, Vt = np.linalg.svd((A / nA).T @ (B / nB))
     d = -1.0 if float(np.linalg.det(Vt.T @ U.T)) < 0.0 else 1.0
     return Vt.T @ np.diag([1.0, d]) @ U.T
 
 
-def place_coarse_outskirts(
+def _mutual_knn_components(
+    C_nc: np.ndarray,
+    k_mut: int = 5,
+    min_comp_size: int = 4,
+    merge_cos_thr: float = 0.35,
+    min_edge_cos: float = 0.15,
+) -> list[np.ndarray]:
+    """Partition ``C_nc`` into connected components on its mutual-kNN graph.
+
+    Only edges with positive cosine similarity > ``min_edge_cos`` are kept, so orthogonal domains
+    never fuse even when ``k_nc`` is small. Small debris components (< ``min_comp_size``) are
+    attached to the nearest major component only when their best cross-component cosine similarity
+    >= ``merge_cos_thr``.
+    """
+    k = len(C_nc)
+    if k <= 2:
+        return [np.arange(k, dtype=np.int32)]
+    S = np.asarray(C_nc, np.float32) @ np.asarray(C_nc, np.float32).T
+    np.fill_diagonal(S, -2.0)
+    km = min(int(k_mut), max(1, (k - 1) if k > 2 * int(k_mut) else max(1, k // 2)))
+    top_idx = np.argpartition(-S, kth=km - 1, axis=1)[:, :km]
+    adj = np.zeros((k, k), dtype=bool)
+    rows = np.arange(k)[:, None]
+    adj[rows, top_idx] = True
+    adj &= (S > float(min_edge_cos))
+    mut = adj & adj.T
+
+    seen = np.zeros(k, dtype=bool)
+    comps: list[list[int]] = []
+    for i in range(k):
+        if seen[i]:
+            continue
+        stack = [i]
+        seen[i] = True
+        comp = []
+        while stack:
+            u = stack.pop()
+            comp.append(u)
+            for v in np.flatnonzero(mut[u]):
+                vi = int(v)
+                if not seen[vi]:
+                    seen[vi] = True
+                    stack.append(vi)
+        comps.append(sorted(comp))
+
+    if len(comps) <= 1:
+        return [np.arange(k, dtype=np.int32)]
+
+    eff_min = min(int(min_comp_size), max(2, k // 4))
+    major = [c for c in comps if len(c) >= eff_min]
+    minor = [c for c in comps if len(c) < eff_min]
+    if not major:
+        return [np.arange(k, dtype=np.int32)]
+
+    out_comps = [list(c) for c in major]
+    for mc in minor:
+        best_j, best_s = -1, -2.0
+        for j, maj in enumerate(major):
+            s_val = float(S[np.ix_(mc, maj)].max())
+            if s_val > best_s:
+                best_s = s_val
+                best_j = j
+        if best_j >= 0 and best_s >= merge_cos_thr:
+            out_comps[best_j].extend(mc)
+        else:
+            out_comps.append(list(mc))
+
+    out_arrs = [np.array(sorted(c), dtype=np.int32) for c in out_comps]
+    out_arrs.sort(key=lambda a: (-len(a), int(a[0])))
+    return out_arrs
+
+
+def compute_c15_hub_stats(C15_t0: np.ndarray, k: int = 15, device: str = 'cuda') -> tuple[np.ndarray, np.ndarray]:
+    """Return ``(c15_radii, c15_hub_r)`` for the coarsest T0 centroids:
+    ``c15_radii`` = mean chord distance to 15 nearest peers in ``C15_t0``;
+    ``c15_hub_r`` = mean cosine to 15 nearest peers in ``C15_t0`` (for CSLS anti-hubness)."""
+    k_eff = min(int(k), max(len(C15_t0) - 1, 1))
+    ids, sims = exact_topk(C15_t0, len(C15_t0), C15_t0, k=k_eff + 1, tag='c15-hub', device=device)
+    idx = np.arange(len(C15_t0), dtype=np.int32)
+    sm = ids[:, 0] == idx
+    so = np.where(sm[:, None], sims[:, 1:k_eff + 1], sims[:, :k_eff]).astype(np.float64)
+    c15_hub_r = so.mean(axis=1).astype(np.float32)
+    c15_radii = np.sqrt(np.maximum(2.0 - 2.0 * so, 0.0)).mean(axis=1).astype(np.float32)
+    return c15_radii, c15_hub_r
+
+
+def _relax_interior_anchors(
+    W_init: np.ndarray,
+    C_comp: np.ndarray,
+    par_c: np.ndarray,
+    sim_c: np.ndarray,
+    W15_t0: np.ndarray,
+    obs_cen: np.ndarray,
+    obs_rad: np.ndarray,
+    r_unit: float,
+    steps: int = 60,
+) -> np.ndarray:
+    """Scale-invariant anchored SMACOF relaxation on ``k_c <= 128`` new interior coarse anchors
+    against their frozen 15-NN ``W15_t0`` anchors + internal sibling geometry + smooth obstacle barrier."""
+    k_c = len(W_init)
+    if k_c == 0 or steps <= 0:
+        return W_init
+    W = np.asarray(W_init, dtype=np.float64).copy()
+    anc_pos = np.asarray(W15_t0[par_c], dtype=np.float64)  # (k_c, K, dim)
+    w_a = np.clip(sim_c.astype(np.float64), 0.0, 1.0) ** 4
+    w_a /= np.maximum(w_a.sum(axis=1, keepdims=True), 1e-12)
+
+    # Target map distances to frozen T0 anchors: scale source chord distances by local map spread
+    d_src_a = np.sqrt(np.maximum(2.0 - 2.0 * sim_c.astype(np.float64), 0.0))  # (k_c, K)
+    # Local map scale from pairwise distances among each anchor's 15 frozen T0 neighbors
+    anc_spread = np.linalg.norm(anc_pos - anc_pos[:, 0:1, :], axis=2)  # (k_c, K)
+    map_scale = np.maximum(np.median(anc_spread[:, 1:], axis=1) if anc_pos.shape[1] > 1 else np.full(k_c, r_unit), 0.25 * r_unit)
+    src_scale = np.maximum(np.median(d_src_a, axis=1), 1e-4)
+    ratio = (map_scale / src_scale)[:, None]
+    d_tgt_a = d_src_a * ratio  # scale-invariant because map_scale ~ s
+
+    # Internal pairwise target distances among siblings in this component (capped at k_c <= 128)
+    use_int = 1 < k_c <= 128
+    if use_int:
+        S_int = np.clip(np.asarray(C_comp, np.float64) @ np.asarray(C_comp, np.float64).T, -1.0, 1.0)
+        d_src_int = np.sqrt(np.maximum(2.0 - 2.0 * S_int, 0.0))
+        np.fill_diagonal(d_src_int, 0.0)
+        med_ratio = float(np.median(ratio))
+        d_tgt_int = d_src_int * med_ratio
+        w_int = np.exp(-2.0 * d_src_int / max(float(np.median(d_src_int[d_src_int > 0])) if (d_src_int > 0).any() else 1.0, 1e-4))
+        np.fill_diagonal(w_int, 0.0)
+        w_int = 0.25 * w_int / np.maximum(w_int.sum(axis=1, keepdims=True), 1e-12)
+
+    from scipy.spatial import cKDTree
+    obs_tree = cKDTree(obs_cen) if len(obs_cen) > 0 else None
+    eps_d = max(1e-9 * r_unit, 1e-18)
+    step_lr = 0.25
+    for _ in range(int(steps)):
+        # 1. Anchor SMACOF majorization target
+        diff_a = W[:, None, :] - anc_pos  # (k_c, K, dim)
+        dist_a = np.maximum(np.linalg.norm(diff_a, axis=2), eps_d)
+        tgt_a = anc_pos + diff_a * (d_tgt_a / dist_a)[:, :, None]
+        W_a = np.einsum('nk,nkd->nd', w_a, tgt_a)
+
+        if use_int:
+            diff_i = W[:, None, :] - W[None, :, :]
+            dist_i = np.maximum(np.linalg.norm(diff_i, axis=2), eps_d)
+            tgt_i = W[None, :, :] + diff_i * (d_tgt_int / dist_i)[:, :, None]
+            W_i = np.einsum('nj,njd->nd', w_int, tgt_i)
+            W_new = (W_a + W_i) / (1.0 + w_int.sum(axis=1, keepdims=True))
+        else:
+            W_new = W_a
+
+        # 2. Smooth obstacle sphere repulsion barrier (margin 1.18)
+        if obs_tree is not None:
+            kq = min(8, len(obs_cen))
+            od, oi = obs_tree.query(W_new, k=kq)
+            if kq == 1:
+                od, oi = od[:, None], oi[:, None]
+            for i in range(k_c):
+                for j in range(kq):
+                    rid = oi[i, j]
+                    r_lim = obs_rad[rid] * 1.18
+                    if od[i, j] < r_lim:
+                        v = W_new[i] - obs_cen[rid]
+                        nv = float(np.linalg.norm(v))
+                        if nv < eps_d:
+                            ang = (i * 2.3999632) % (2.0 * np.pi)
+                            v = np.array([np.cos(ang), np.sin(ang), 0.3][:W.shape[1]], dtype=np.float64)
+                            nv = float(np.linalg.norm(v))
+                        W_new[i] += 0.5 * (r_lim - od[i, j]) * (v / nv)
+
+        W = (1.0 - step_lr) * W + step_lr * W_new
+    return W
+
+
+def _place_single_component(
     C_nc: np.ndarray,
     par_nc_c15: np.ndarray,
     sim_nc_c15: np.ndarray,
@@ -187,36 +359,34 @@ def place_coarse_outskirts(
     rmass_t0: np.ndarray,
     prior_outskirt_islands: list[dict[str, Any]],
     frozen: dict[str, Any],
-    tag: str = '',
+    tag: str,
+    r_unit: float,
+    c15_radii: np.ndarray | None = None,
+    c15_hub_r: np.ndarray | None = None,
 ) -> tuple[np.ndarray, dict[str, Any]]:
-    """Round 6 embedding-geometry coarse-anchor placement with far-novel outskirt seeding.
-
-    Classifies each arrival's coarse anchors ``C_nc`` purely from embedding geometry:
-    ``far_ratio = median(d15_t0 / d_int)``, where ``d15_t0`` is each anchor's mean chord distance
-    to its 15 nearest T0 coarse centroids and ``d_int`` is its chord distance to its 1-NN sibling in
-    ``C_nc``:
-
-    - **Near-novel** (``far_ratio < far_novel_ratio_thr``, default 2.5): keeps exact ``start_1c``
-      docking beside ``W15_t0`` + ``push_outside_spheres(margin=1.2)``.
-    - **Far-novel matching a prior outskirt island** (``far_ratio >= 2.5`` and best prior island has
-      ``median(d1_prev / d1_t0) < outskirt_pair_prev_ratio_thr``, default 0.95): lays out ``C_nc``
-      by local 3D PCA, Procrustes-aligns orientation to its ``start_1c`` projection onto the matched
-      island, and docks tangentially outward beside that island.
-    - **Far-novel new domain** (``far_ratio >= 2.5`` and no prior island beats ``C15_t0``): seeds as
-      a distinct coastal island at ``R_shell_p95 + outskirt_shell_margin`` on an open Fibonacci
-      sector with >= ``outskirt_t0_clearance`` from all T0 rooms and maximal separation from prior
-      outskirt islands.
-
-    Mutates ``prior_outskirt_islands`` in place when an outskirt island is placed.
-    Moved from ``research/campaigns/2026-11_recipe/local_surgery_20261123/r6_outskirts_sequence.py``.
-    """
+    """Route and place one connected component of coarse anchors ``C_nc``."""
     far_ratio_thr = float(frozen['far_novel_ratio_thr'])
     pair_prev_thr = float(frozen['outskirt_pair_prev_ratio_thr'])
     shell_pct = float(frozen['outskirt_shell_pct'])
-    shell_margin = float(frozen['outskirt_shell_margin'])
-    t0_clearance = float(frozen['outskirt_t0_clearance'])
-    target_nn = float(frozen['outskirt_target_nn'])
-    rad_min, rad_max = float(frozen['outskirt_radius_clamp'][0]), float(frozen['outskirt_radius_clamp'][1])
+    plane = W15_t0.shape[1] == 2
+    scale_inv = bool(frozen.get('outskirt_scale_invariant', False))
+    if scale_inv:
+        perim_2d = float(frozen.get('outskirt_2d_perim_scale', 1.2))
+        dim_fac = perim_2d if plane else 1.0
+        shell_margin = float(frozen.get('outskirt_shell_margin_mult', 20.0)) * r_unit * dim_fac
+        t0_clearance = float(frozen.get('outskirt_t0_clearance_mult', 18.0)) * r_unit * dim_fac
+        target_nn = float(frozen.get('outskirt_target_nn_mult', 2.4)) * r_unit
+        rc_mult = frozen.get('outskirt_radius_clamp_mult', [4.5, 12.0])
+        rad_min, rad_max = float(rc_mult[0]) * r_unit, float(rc_mult[1]) * r_unit
+        dock_gap = float(frozen.get('outskirt_dock_gap_mult', 9.5)) * r_unit
+        clear_cap = float(frozen.get('outskirt_clearance_cap_mult', 40.0)) * r_unit
+    else:
+        shell_margin = float(frozen['outskirt_shell_margin'])
+        t0_clearance = float(frozen['outskirt_t0_clearance'])
+        target_nn = float(frozen['outskirt_target_nn'])
+        rad_min, rad_max = float(frozen['outskirt_radius_clamp'][0]), float(frozen['outskirt_radius_clamp'][1])
+        dock_gap = 2.2
+        clear_cap = 10.0
 
     k_nc = len(C_nc)
     d1_t0 = np.sqrt(np.maximum(2.0 - 2.0 * sim_nc_c15[:, 0].astype(np.float64), 0.0))
@@ -237,28 +407,61 @@ def place_coarse_outskirts(
     top1_hub_share = float(c1.max() / max(k_nc, 1))
     uniq_top1_ratio = float(len(u1) / max(k_nc, 1))
 
+    # Hubness-aware signals: local T0 coarse-radius ratio & CSLS anti-hubness
+    rad_ratio = 0.0
+    csls_top1_med = 0.0
+    if c15_radii is not None:
+        loc_r15 = c15_radii[par_nc_c15].astype(np.float64).mean(axis=1)
+        rad_ratio = float(np.median(d15_t0 / np.maximum(loc_r15, 1e-6)))
+    if c15_hub_r is not None:
+        r_c = sim_nc_c15.astype(np.float64).mean(axis=1)
+        r_t = c15_hub_r[par_nc_c15[:, 0]].astype(np.float64)
+        csls1 = 2.0 * sim_nc_c15[:, 0].astype(np.float64) - r_c - r_t
+        csls_top1_med = float(np.median(csls1))
+
+    hub_aware = bool(frozen.get('hubness_aware_outskirts', False))
+    far_soft = float(frozen.get('far_novel_soft_ratio_thr', 2.0))
+    hub_uniq_thr = float(frozen.get('hub_uniq_top1_thr', 0.45))
+    rad_ratio_thr = float(frozen.get('outskirt_rad_ratio_thr', 1.35))
+    csls_thr = float(frozen.get('outskirt_csls_thr', -0.05))
+    is_far = far_ratio >= far_ratio_thr
+    hub_triggered = False
+    if (not is_far) and hub_aware and (far_ratio >= far_soft):
+        if (uniq_top1_ratio <= hub_uniq_thr) or (c15_radii is not None and rad_ratio >= rad_ratio_thr) or (c15_hub_r is not None and csls_top1_med <= csls_thr):
+            is_far = True
+            hub_triggered = True
+
     diag: dict[str, Any] = {
         'k_nc': int(k_nc),
+        'r_unit': round(float(r_unit), 6),
         'c15_top1_med': round(float(np.median(sim_nc_c15[:, 0])), 4),
         'c15_mean15_med': round(float(np.median(sim_nc_c15.mean(axis=1))), 4),
         'int_top1_med': round(float(np.median(int_top1)), 4),
         'd1_t0_over_d_int': round(d1_over_dint, 3),
         'far_ratio_d15_over_d_int': round(far_ratio, 3),
+        'rad_ratio_d15_over_rad15': round(rad_ratio, 3),
+        'csls_top1_med': round(csls_top1_med, 4),
         'top1_hub_share': round(top1_hub_share, 3),
         'uniq_top1_ratio': round(uniq_top1_ratio, 3),
+        'hub_triggered': bool(hub_triggered),
         'prior_island_ratios': {},
     }
 
     W_1c = start_1c(sim_nc_c15, par_nc_c15, W15_t0)
 
-    # Case A: Near-novel -> keep exact R4/R5 interior docking.
-    if far_ratio < far_ratio_thr:
+    # Case A: Near-novel -> interior docking (+ optional anchored SMACOF relaxation B1)
+    if not is_far:
         W_nc, n_pushed = push_outside_spheres(W_1c, obs_cen, obs_rad, margin=1.2)
+        relax_steps = int(frozen.get('interior_anchor_relax_steps', 0))
+        if relax_steps > 0 and k_nc <= 128:
+            W_nc = _relax_interior_anchors(W_nc, C_nc, par_nc_c15, sim_nc_c15, W15_t0, obs_cen, obs_rad, r_unit, steps=relax_steps)
+            W_nc, n_pushed2 = push_outside_spheres(W_nc, obs_cen, obs_rad, margin=1.2)
+            n_pushed += n_pushed2
         diag.update({
             'placement_mode': 'interior_1c',
             'paired_with': None,
             'pushed_count': int(n_pushed),
-            'landing_center': [round(float(x), 3) for x in W_nc.mean(axis=0)],
+            'landing_center': [round(float(x), 4) for x in W_nc.mean(axis=0)],
         })
         return W_nc, diag
 
@@ -285,9 +488,9 @@ def place_coarse_outskirts(
             best_cos = c_med
             best_isl = isl
 
-    plane = W15_t0.shape[1] == 2      # a 2D map: ring instead of sphere, 2D layout, docking over the outward half-plane
     layout = _local_2d_pca_layout if plane else _local_3d_pca_layout
     local_xyz, isl_rad = layout(C_nc, target_nn=target_nn, rad_min=rad_min, rad_max=rad_max)
+    eps_u = max(1e-9 * r_unit, 1e-18)
 
     # Case B: Far-novel strongly matching a previously placed outskirt island -> dock beside it.
     if best_isl is not None and best_ratio < pair_prev_thr:
@@ -298,12 +501,11 @@ def place_coarse_outskirts(
         W_proj = start_1c(sim_p, par_p, best_isl['W_nc'])
         base_c = best_isl['center']
         u_rad = base_c - com
-        u_rad /= max(float(np.linalg.norm(u_rad)), 1e-9)
-        dock_dist = float(best_isl['radius']) + isl_rad + 2.2
+        u_rad /= max(float(np.linalg.norm(u_rad)), eps_u)
+        dock_dist = float(best_isl['radius']) + isl_rad + dock_gap
         best_dock = base_c + dock_dist * u_rad
-        best_clear = -1e9
+        best_clear = -float('inf')
         if plane:
-            # the plane: sweep the outward half-plane around the matched island (surgery2d.py)
             local_rot = local_xyz @ _align_rotation_2d(local_xyz, W_proj).T
             tang = np.array([-u_rad[1], u_rad[0]])
             cands_b = [base_c + dock_dist * (np.cos(ang) * tang + np.sin(ang) * u_rad) for ang in np.linspace(0.0, np.pi, 36)]
@@ -329,7 +531,7 @@ def place_coarse_outskirts(
         W_nc = best_dock[None, :] + local_rot
         W_nc, n_pushed = push_outside_spheres(W_nc, obs_cen, obs_rad, margin=1.5)
         u_final = W_nc.mean(axis=0) - com
-        u_final /= max(float(np.linalg.norm(u_final)), 1e-9)
+        u_final /= max(float(np.linalg.norm(u_final)), eps_u)
         prior_outskirt_islands.append({
             'tag': tag,
             'C_nc': np.asarray(C_nc, np.float32).copy(),
@@ -344,11 +546,11 @@ def place_coarse_outskirts(
             'paired_with': best_isl['tag'],
             'best_prev_cos': round(best_cos, 4),
             'best_prev_ratio': round(best_ratio, 3),
-            'island_radius': round(float(isl_rad), 3),
-            'dock_clearance': round(float(best_clear), 3),
+            'island_radius': round(float(isl_rad), 4),
+            'dock_clearance': round(float(best_clear), 4),
             'pushed_count': int(n_pushed),
-            'landing_center': [round(float(x), 3) for x in W_nc.mean(axis=0)],
-            'dist_to_com': round(float(np.linalg.norm(W_nc.mean(axis=0) - com)), 2),
+            'landing_center': [round(float(x), 4) for x in W_nc.mean(axis=0)],
+            'dist_to_com': round(float(np.linalg.norm(W_nc.mean(axis=0) - com)), 4),
         })
         return W_nc, diag
 
@@ -367,17 +569,18 @@ def place_coarse_outskirts(
     pref_vec = W_1c.mean(axis=0) - com
     pn = float(np.linalg.norm(pref_vec))
     fallback = np.array([-0.7071, -0.7071]) if plane else np.array([-0.5, -0.5, -0.7]) / np.linalg.norm([-0.5, -0.5, -0.7])
-    u_pref = pref_vec / pn if pn > 1e-6 else fallback
+    u_pref = pref_vec / pn if pn > (1e-9 * r_unit if scale_inv else 1e-6) else fallback
     align_pref = U_dirs @ u_pref
 
+    clear_term = np.minimum(t0_clear, clear_cap) / max(clear_cap, 1e-18)
     if len(prior_outskirt_islands) == 0:
-        scores = np.where(valid, 0.70 * align_pref + 0.30 * np.minimum(t0_clear, 10.0) / 10.0, -1e9)
+        scores = np.where(valid, 0.70 * align_pref + 0.30 * clear_term, -1e9)
     else:
         prior_centers = np.array([isl['center'] for isl in prior_outskirt_islands], dtype=np.float64)
         d_prior = np.linalg.norm(cands[:, None, :] - prior_centers[None, :, :], axis=2).min(axis=1)
         scores = np.where(
             valid,
-            (d_prior / R_out) + 0.12 * align_pref + 0.08 * np.minimum(t0_clear, 10.0) / 10.0,
+            (d_prior / max(R_out, eps_u)) + 0.12 * align_pref + 0.08 * clear_term,
             -1e9,
         )
 
@@ -401,15 +604,191 @@ def place_coarse_outskirts(
         'paired_with': None,
         'best_prev_cos': round(best_cos, 4) if best_isl is not None else None,
         'best_prev_ratio': round(best_ratio, 3) if best_isl is not None else None,
-        'island_radius': round(float(isl_rad), 3),
-        't0_surface_clearance': round(float(t0_clear[best_idx]), 3),
+        'island_radius': round(float(isl_rad), 4),
+        't0_surface_clearance': round(float(t0_clear[best_idx]), 4),
         'pushed_count': int(n_pushed),
-        'landing_center': [round(float(x), 3) for x in W_nc.mean(axis=0)],
-        'dist_to_com': round(float(np.linalg.norm(W_nc.mean(axis=0) - com)), 2),
-        'r_shell_p95': round(r_shell, 2),
-        'r_out_target': round(R_out, 2),
+        'landing_center': [round(float(x), 4) for x in W_nc.mean(axis=0)],
+        'dist_to_com': round(float(np.linalg.norm(W_nc.mean(axis=0) - com)), 4),
+        'r_shell_p95': round(r_shell, 4),
+        'r_out_target': round(R_out, 4),
     })
     return W_nc, diag
+
+
+def place_coarse_outskirts(
+    C_nc: np.ndarray,
+    par_nc_c15: np.ndarray,
+    sim_nc_c15: np.ndarray,
+    W15_t0: np.ndarray,
+    obs_cen: np.ndarray,
+    obs_rad: np.ndarray,
+    rcen_t0: np.ndarray,
+    rrad_t0: np.ndarray,
+    rmass_t0: np.ndarray,
+    prior_outskirt_islands: list[dict[str, Any]],
+    frozen: dict[str, Any],
+    tag: str = '',
+    c15_radii: np.ndarray | None = None,
+    c15_hub_r: np.ndarray | None = None,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Embedding-geometry coarse-anchor placement with scale-invariant outskirts and optional
+    per-component mutual-5NN routing (Recipe v2)."""
+    nz_r = rrad_t0[rmass_t0 > 0] if (rmass_t0 > 0).any() else rrad_t0
+    r_unit = max(float(np.median(nz_r)) if len(nz_r) else 1.0, 1e-12)
+
+    per_comp = bool(frozen.get('per_component_routing', False))
+    if not per_comp:
+        W_nc, diag = _place_single_component(
+            C_nc, par_nc_c15, sim_nc_c15, W15_t0, obs_cen, obs_rad,
+            rcen_t0, rrad_t0, rmass_t0, prior_outskirt_islands, frozen, tag=tag,
+            r_unit=r_unit, c15_radii=c15_radii, c15_hub_r=c15_hub_r,
+        )
+        diag['n_components'] = 1
+        diag['anchor_modes'] = [diag['placement_mode']] * len(C_nc)
+        diag['anchor_tags'] = [tag] * len(C_nc)
+        return W_nc, diag
+
+    k_mut = int(frozen.get('mutual_knn_k', 5))
+    comps = _mutual_knn_components(C_nc, k_mut=k_mut)
+    W_nc = np.empty((len(C_nc), W15_t0.shape[1]), dtype=np.float64)
+    comp_diags: list[dict[str, Any]] = []
+    anchor_modes = [''] * len(C_nc)
+    anchor_tags = [''] * len(C_nc)
+    anchor_paired = [None] * len(C_nc)
+
+    for ci, idxs in enumerate(comps):
+        ctag = tag if len(comps) == 1 else f'{tag}:c{ci}'
+        W_c, d_c = _place_single_component(
+            C_nc[idxs], par_nc_c15[idxs], sim_nc_c15[idxs], W15_t0, obs_cen, obs_rad,
+            rcen_t0, rrad_t0, rmass_t0, prior_outskirt_islands, frozen, tag=ctag,
+            r_unit=r_unit, c15_radii=c15_radii, c15_hub_r=c15_hub_r,
+        )
+        W_nc[idxs] = W_c
+        d_c['component_id'] = int(ci)
+        d_c['anchor_indices'] = [int(x) for x in idxs]
+        comp_diags.append(d_c)
+        for x in idxs:
+            anchor_modes[int(x)] = d_c['placement_mode']
+            anchor_tags[int(x)] = ctag
+            anchor_paired[int(x)] = d_c.get('paired_with')
+
+    # Summarize top-level diag (preserving single-component keys from largest component)
+    lead = comp_diags[0]
+    modes = sorted(set(d['placement_mode'] for d in comp_diags))
+    diag = dict(lead)
+    diag['k_nc'] = int(len(C_nc))
+    diag['n_components'] = int(len(comps))
+    diag['placement_mode'] = lead['placement_mode'] if len(modes) == 1 else 'mixed:' + '+'.join(modes)
+    diag['components'] = comp_diags
+    diag['anchor_modes'] = anchor_modes
+    diag['anchor_tags'] = anchor_tags
+    diag['anchor_paired'] = anchor_paired
+    return W_nc, diag
+
+
+def build_overload_children(
+    X_arr: np.ndarray,
+    I15_cur: np.ndarray,
+    kept_nov_mask: np.ndarray,
+    c_mass_cur: np.ndarray,
+    C_cur: np.ndarray,
+    W_cur: np.ndarray,
+    overload_factor: float = 2.0,
+    min_abs_mass: int = 512,
+    min_added_ratio: float = 0.5,
+    chain_k: int = 15,
+    chain_rfrac: float = 0.45,
+    clump_mode: str = 'none',
+    seed: int = 0,
+    device: str = 'cuda',
+    lease=no_lease,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Split overloaded existing cells by fitting 2..8 deterministic spherical k-means children on
+    the arriving non-novel rows and chaining them inside each parent cell's 0.45 ball
+    (``par[:, 0] = parent_id``). Existing T0 rows and centroids are NEVER modified."""
+    non_nov_idx = np.flatnonzero(~kept_nov_mask)
+    if len(non_nov_idx) == 0:
+        return (
+            np.zeros((0, C_cur.shape[1]), np.float32),
+            np.zeros((0, W_cur.shape[1]), np.float64),
+            np.zeros(0, np.int32),
+        )
+    c0_non = np.asarray(I15_cur[non_nov_idx, 0], dtype=np.int32)
+    K_cur = len(C_cur)
+    add_c = np.bincount(c0_non, minlength=K_cur).astype(np.int64)
+    old_m = np.asarray(c_mass_cur, dtype=np.int64)
+    med_m = float(np.median(old_m[old_m > 0])) if (old_m > 0).any() else 64.0
+    thr_mass = max(float(overload_factor) * med_m, float(min_abs_mass))
+    over_cells = np.flatnonzero(
+        (add_c >= 16)
+        & ((old_m + add_c) > thr_mass)
+        & (add_c >= float(min_added_ratio) * np.maximum(old_m, 1))
+    )
+    if len(over_cells) == 0:
+        return (
+            np.zeros((0, C_cur.shape[1]), np.float32),
+            np.zeros((0, W_cur.shape[1]), np.float64),
+            np.zeros(0, np.int32),
+        )
+
+    is_ov = np.zeros(K_cur, dtype=bool)
+    is_ov[over_cells] = True
+    sel_mask = is_ov[c0_non]
+    sel_rows = non_nov_idx[sel_mask]
+    sel_c0 = c0_non[sel_mask]
+    o = np.argsort(sel_c0, kind='stable')
+    cs, rs = sel_c0[o], sel_rows[o]
+    u, starts = np.unique(cs, return_index=True)
+    ends = np.r_[starts[1:], len(cs)]
+    cell_map = {int(c): rs[a:b] for c, a, b in zip(u, starts, ends)}
+
+    rng = np.random.default_rng(20264000 + seed)
+    ch_vecs, ch_pars = [], []
+    target_cell = max(med_m, 64.0)
+    for c in over_cells:
+        c = int(c)
+        rows_c = cell_map.get(c)
+        if rows_c is None or len(rows_c) < 16:
+            continue
+        Xc = np.asarray(X_arr[rows_c], dtype=np.float32)
+        Xc /= np.maximum(np.linalg.norm(Xc, axis=1, keepdims=True), 1e-12)
+        parts = min(int(np.clip(round(len(Xc) / target_cell), 2, 8)), len(Xc) // 8)
+        if parts < 2:
+            continue
+        K_init = Xc[rng.choice(len(Xc), parts, replace=False)].copy()
+        K_init /= np.maximum(np.linalg.norm(K_init, axis=1, keepdims=True), 1e-12)
+        for _ in range(15):
+            ass = (Xc @ K_init.T).argmax(axis=1)
+            S = np.zeros_like(K_init, dtype=np.float64)
+            np.add.at(S, ass, Xc.astype(np.float64))
+            nr = np.linalg.norm(S, axis=1)
+            lv = nr > 1e-8
+            K_init[lv] = (S[lv] / nr[lv, None]).astype(np.float32)
+        for v_c in K_init:
+            ch_vecs.append(v_c)
+            ch_pars.append(c)
+
+    if not ch_vecs:
+        return (
+            np.zeros((0, C_cur.shape[1]), np.float32),
+            np.zeros((0, W_cur.shape[1]), np.float64),
+            np.zeros(0, np.int32),
+        )
+
+    C_ov = np.asarray(ch_vecs, dtype=np.float32)
+    par_ov = np.asarray(ch_pars, dtype=np.int32)
+    k_eff = min(int(chain_k), len(C_cur))
+    g = lease(f'ov-split-par-s{seed}')
+    try:
+        par_ov_cur, _ = exact_topk(C_ov, len(C_ov), C_cur, k=k_eff, tag='ov-split-par', device=device)
+    finally:
+        g.release()
+    for i, p_id in enumerate(par_ov):
+        if par_ov_cur[i, 0] != p_id:
+            rest = [int(x) for x in par_ov_cur[i] if int(x) != int(p_id)][:k_eff - 1]
+            par_ov_cur[i] = [int(p_id)] + rest
+    W_ov = chain_step(C_ov, C_cur, W_cur, par_ov_cur, rfrac=chain_rfrac, K=k_eff, clump_mode=clump_mode)
+    return C_ov, W_ov, par_ov
 
 
 def build_top_up_children(
@@ -527,25 +906,13 @@ def place_rows_majority_side(
     threads: int = 12,
     device: str = 'cuda',
     lease=no_lease,
+    clump_mode: str = 'none',
 ) -> tuple[np.ndarray, dict[str, float]]:
-    """Place arriving rows from one side only: old centroids or new centroids.
-
-    I15_app: ``(n, 15)`` each row's nearest centroids in the appended table ``C_next``. I15_old_only:
-    ``(n, 15)`` its nearest among the centroids that existed before. X_arr ``(n, d)`` rows. C_next
-    ``(K, d)``, W_next ``(K, 3)``. is_new_centroid: bool ``(K,)``.
-    A row whose 15 nearest hold 8 or more new centroids (or 7 with a new one nearest) is placed against
-    its 15 nearest new centroids (fewer when fewer exist); every other row against its 15 nearest old
-    ones. This removes the stretch of rows placed across the gap between old and new material.
-    Returns ``(positions float32 (n, dim), shares dict)``.
-    Measured: British Library +0.74 / +2.50 at 100 / 400; far-novel datasets within 0.21; loses
-    0.90 / 1.42 / 0.59 at 15 / 100 / 400 when combined with a manual end-of-sequence refit.
-
-    Moved from experiments/local_surgery_20261123/r4_core.py (latent-labs research/campaigns/local-surgery-20261123/r4-d3-learning.md).
-    """
+    """Place arriving rows from one side only: old centroids or new centroids."""
     n_arr = len(I15_app)
     new_c_ids = np.flatnonzero(is_new_centroid).astype(np.int32)
     if len(new_c_ids) == 0:
-        pos = place_rows(I15_old_only.astype(np.int32), idx_arr(X_arr), W_next, C_next, threads=threads)
+        pos = place_rows(I15_old_only.astype(np.int32), idx_arr(X_arr), W_next, C_next, threads=threads, clump_mode=clump_mode)
         return pos, {'choose_new_share': 0.0, 'choose_old_share': 1.0, 'mixed_rows_share': 0.0}
 
     is_new_15 = is_new_centroid[I15_app]
@@ -561,7 +928,7 @@ def place_rows_majority_side(
     pos = np.empty((n_arr, W_next.shape[1]), dtype=np.float32)
     if len(old_rows) > 0:
         if len(new_rows) == 0:
-            pos = place_rows(I15_old_only.astype(np.int32), idx_arr(X_arr), W_next, C_next, threads=threads)
+            pos = place_rows(I15_old_only.astype(np.int32), idx_arr(X_arr), W_next, C_next, threads=threads, clump_mode=clump_mode)
         else:
             pos[old_rows] = place_rows(
                 I15_old_only[old_rows].astype(np.int32),
@@ -569,6 +936,7 @@ def place_rows_majority_side(
                 W_next,
                 C_next,
                 threads=threads,
+                clump_mode=clump_mode,
             )
     if len(new_rows) > 0:
         g = lease(f'maj-new15-{tag}')
@@ -590,6 +958,7 @@ def place_rows_majority_side(
             W_next,
             C_next,
             threads=threads,
+            clump_mode=clump_mode,
         )
 
     stats = {
@@ -627,6 +996,10 @@ def apply_arrival(
     rrad_t0: np.ndarray | None = None,
     rmass_t0: np.ndarray | None = None,
     prior_outskirt_islands: list[dict[str, Any]] | None = None,
+    c_mass_cur: np.ndarray | None = None,
+    median_cos1_t0: float | None = None,
+    c15_radii: np.ndarray | None = None,
+    c15_hub_r: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Add one batch of rows to a map without moving anything already on it.
 
@@ -781,12 +1154,38 @@ def apply_arrival(
                 kept_loc = raw_nov[beats & km[Ic[:, 0]]]
                 kept_nov_mask[kept_loc] = True
     else:
-        # Gate-free `fit_all` novelty step
-        if n_arr >= min_grp:
+        # Gate-free `fit_all` novelty step (with optional 500K pre-screen & cone-normalized margin)
+        margin_mode = str(frozen.get('fit_all_margin_mode', 'raw'))
+        if margin_mode == 'relative':
+            med_c1 = float(median_cos1_t0) if median_cos1_t0 is not None else float(np.median(cos1_b))
+            eff_margin = float(fit_all_margin) * max(1.0 - med_c1, 1e-4)
+        else:
+            eff_margin = float(fit_all_margin)
+
+        skip_full_fit = False
+        if bool(frozen.get('prescreen_500k', False)) and n_arr > 1_000_000:
+            t0 = time.monotonic()
+            rng_ps = np.random.default_rng(20269000 + seed * 100)
+            ps_idx = np.sort(rng_ps.choice(n_arr, 500_000, replace=False))
+            X_ps = np.asarray(X_arr[ps_idx], dtype=np.float32)
+            k_ps = max(16, int(round(len(X_ps) / 64.0)))
+            C_ps = _fit_km(X_ps, k_ps, 20269100 + seed * 100, f'r4-{tag}-ps500k')
+            g = lease(f'r4-{tag}-psfilt')
+            try:
+                Ips, Sps = _topk(slice_arr(X_ps), len(X_ps), C_ps, k=1, tag=f'r4-{tag}-psfilt')
+            finally:
+                g.release()
+            cnt_ps, gain_ps, _ = compute_fit_all_candidates_stats(Ips, Sps, cos1_b[ps_idx], len(C_ps))
+            keep_ps = np.flatnonzero((cnt_ps >= min_grp) & (gain_ps >= 0.5 * eff_margin))
+            t_fit_cand += time.monotonic() - t0
+            if len(keep_ps) == 0:
+                skip_full_fit = True
+
+        if (not skip_full_fit) and n_arr >= min_grp:
             t0 = time.monotonic()
             k_cand = max(16, int(round(n_arr / 64.0)))
             C_cand = _fit_km(X_arr, k_cand, 20268000 + seed * 100, f'r4-{tag}-fa-nf1')
-            t_fit_cand = time.monotonic() - t0
+            t_fit_cand += time.monotonic() - t0
 
             t0 = time.monotonic()
             g = lease(f'r4-{tag}-fa-filt')
@@ -795,7 +1194,7 @@ def apply_arrival(
             finally:
                 g.release()
             cnt_beats, mean_gain, beats = compute_fit_all_candidates_stats(Ic, Sc, cos1_b, len(C_cand))
-            keep_c = np.flatnonzero((cnt_beats >= min_grp) & (mean_gain >= fit_all_margin))
+            keep_c = np.flatnonzero((cnt_beats >= min_grp) & (mean_gain >= eff_margin))
             t_filt = time.monotonic() - t0
 
             if len(keep_c) > 0:
@@ -805,6 +1204,8 @@ def apply_arrival(
                 kept_loc = np.flatnonzero(beats & km[Ic[:, 0]]).astype(np.int32)
                 kept_nov_mask[kept_loc] = True
 
+    clump_mode = str(frozen.get('clump_mode', 'none'))
+    nf_anchor_idx = np.zeros(0, dtype=np.int32)
     if len(C_nf) > 0:
         t0 = time.monotonic()
         kept_loc = np.flatnonzero(kept_nov_mask).astype(np.int32)
@@ -821,6 +1222,13 @@ def apply_arrival(
             _rcen_t0 = obs_cen if rcen_t0 is None else rcen_t0
             _rrad_t0 = obs_rad if rrad_t0 is None else rrad_t0
             _rmass_t0 = np.ones(len(_rcen_t0), dtype=np.float64) if rmass_t0 is None else rmass_t0
+            _c15_rad, _c15_hub = c15_radii, c15_hub_r
+            if bool(frozen.get('hubness_aware_outskirts', False)) and (_c15_rad is None or _c15_hub is None):
+                g = lease(f'r4-{tag}-c15hub')
+                try:
+                    _c15_rad, _c15_hub = compute_c15_hub_stats(C15_t0, k=min(chain_k, len(C15_t0) - 1), device=device)
+                finally:
+                    g.release()
             W_nc, outskirt_diag = place_coarse_outskirts(
                 C_nc=C_nc,
                 par_nc_c15=par_nc_c15,
@@ -834,11 +1242,14 @@ def apply_arrival(
                 prior_outskirt_islands=islands,
                 frozen=frozen,
                 tag=tag,
+                c15_radii=_c15_rad,
+                c15_hub_r=_c15_hub,
             )
         else:
             W_nc = start_1c(sim_nc_c15, par_nc_c15, W15_t0)
             W_nc, _ = push_outside_spheres(W_nc, obs_cen, obs_rad, margin=1.2)
-        W_nf = chain_step(C_nf, C_nc, W_nc, par_nf_nc, rfrac=chain_rfrac, K=min(chain_k, len(C_nc)))
+        W_nf = chain_step(C_nf, C_nc, W_nc, par_nf_nc, rfrac=chain_rfrac, K=min(chain_k, len(C_nc)), clump_mode=clump_mode)
+        nf_anchor_idx = par_nf_nc[:, 0].astype(np.int32)
         t_coarse_place = time.monotonic() - t0
 
         # C3 undersupply trigger check (`pass1_rpc > c3_thr`)
@@ -854,7 +1265,7 @@ def apply_arrival(
             c3_fired = True
             X_rec = X_arr[rec_loc]
             if c3_var == 'top_up':
-                C_ch, W_ch, _ = build_top_up_children(
+                C_ch, W_ch, par_ch = build_top_up_children(
                     X_rec, I_n1[rec_loc, 0], len(C_nf), C_nf, W_nf,
                     seed=seed * 100 + 7, cell_cap=int(c3_thr), device=device, lease=lease,
                 )
@@ -862,19 +1273,41 @@ def apply_arrival(
                 if len(C_ch) > 0:
                     C_nf = np.concatenate([C_nf, C_ch], 0)
                     W_nf = np.concatenate([W_nf, W_ch], 0)
+                    nf_anchor_idx = np.concatenate([nf_anchor_idx, nf_anchor_idx[par_ch]], 0)
             else:
                 raise ValueError(f'Unsupported c3_var={c3_var!r}')
         t_top_up = time.monotonic() - t0
 
-    C_next = np.concatenate([C_cur, C_nf], 0)
-    W_next = np.concatenate([W_cur, W_nf], 0)
+    # Overloaded existing-cell child splitting (keeps 100.0% T0 rows & centroids bitwise untouched)
+    C_ov = np.zeros((0, dim), np.float32)
+    W_ov = np.zeros((0, W_cur.shape[1]), np.float64)
+    ov_parent_ids = np.zeros(0, dtype=np.int32)
+    t_overload = 0.0
+    if bool(frozen.get('overload_child_split', False)) and c_mass_cur is not None:
+        t0 = time.monotonic()
+        C_ov, W_ov, ov_parent_ids = build_overload_children(
+            X_arr, I15_cur, kept_nov_mask, c_mass_cur, C_cur, W_cur,
+            overload_factor=float(frozen.get('overload_factor', 2.0)),
+            min_abs_mass=int(frozen.get('overload_min_abs_mass', 512)),
+            min_added_ratio=float(frozen.get('overload_min_added_ratio', 0.5)),
+            chain_k=chain_k, chain_rfrac=chain_rfrac, clump_mode=clump_mode,
+            seed=seed, device=device, lease=lease,
+        )
+        t_overload = time.monotonic() - t0
+
+    k_nf_nov = len(C_nf)
+    k_nf_ov = len(C_ov)
+    C_added = np.concatenate([C_nf, C_ov], 0) if (k_nf_nov or k_nf_ov) else np.zeros((0, dim), np.float32)
+    W_added = np.concatenate([W_nf, W_ov], 0) if (k_nf_nov or k_nf_ov) else np.zeros((0, W_cur.shape[1]), np.float64)
+    C_next = np.concatenate([C_cur, C_added], 0)
+    W_next = np.concatenate([W_cur, W_added], 0)
 
     t0 = time.monotonic()
-    if len(C_nf) > 0:
+    if len(C_added) > 0:
         g = lease(f'r4-{tag}-app')
         try:
             I15_app, _ = _topk(slice_arr(X_arr), n_arr, C_next, k=chain_k, tag=f'r4-{tag}-app')
-            ids_nr, sims_nr = _topk(C_nf, len(C_nf), C_next, k=chain_k + 1, tag=f'r4-{tag}-rad')
+            ids_nr, sims_nr = _topk(C_added, len(C_added), C_next, k=chain_k + 1, tag=f'r4-{tag}-rad')
         finally:
             g.release()
         idx_a = np.arange(K_prev, len(C_next), dtype=np.int32)
@@ -889,18 +1322,31 @@ def apply_arrival(
 
     t0 = time.monotonic()
     maj_stats = None
-    if maj_side and len(C_nf) > 0:
+    if maj_side and k_nf_nov > 0:
         cutoff = K_prev if old_centroid_cutoff is None else int(old_centroid_cutoff)
-        is_new_c = np.arange(len(C_next), dtype=np.int32) >= cutoff
+        # Overload children live inside existing cells -> belong to the OLD side!
+        is_new_c = np.zeros(len(C_next), dtype=bool)
+        is_new_c[cutoff:K_prev + k_nf_nov] = True
+        if k_nf_ov > 0:
+            old_c_ids = np.flatnonzero(~is_new_c).astype(np.int32)
+            g = lease(f'r4-{tag}-oldov')
+            try:
+                I_old_loc, _ = _topk(slice_arr(X_arr), n_arr, C_next[old_c_ids], k=chain_k, tag=f'r4-{tag}-oldov')
+            finally:
+                g.release()
+            I15_old_eff = old_c_ids[I_old_loc].astype(np.int32)
+        else:
+            I15_old_eff = I15_cur
         pos_arr, maj_stats = place_rows_majority_side(
-            I15_app, I15_cur, X_arr, C_next, W_next, is_new_c, tag=tag, threads=threads, device=device, lease=lease,
+            I15_app, I15_old_eff, X_arr, C_next, W_next, is_new_c, tag=tag, threads=threads, device=device, lease=lease,
+            clump_mode=clump_mode,
         )
     else:
-        pos_arr = place_rows(I15_app, idx_arr(X_arr), W_next, C_next, threads=threads)
+        pos_arr = place_rows(I15_app, idx_arr(X_arr), W_next, C_next, threads=threads, clump_mode=clump_mode)
     t_place_rows = time.monotonic() - t0
 
-    new_share = float((I15_app[:, 0] >= K_prev).mean()) if len(C_nf) > 0 else 0.0
-    final_rpc = float((I15_app[:, 0] >= K_prev).sum() / max(len(C_nf), 1)) if len(C_nf) > 0 else 0.0
+    new_share = float((I15_app[:, 0] >= K_prev).mean()) if len(C_added) > 0 else 0.0
+    final_rpc = float(((I15_app[:, 0] >= K_prev) & (I15_app[:, 0] < K_prev + k_nf_nov)).sum() / max(k_nf_nov, 1)) if k_nf_nov > 0 else 0.0
     r6_overrides: dict[str, Any] = {}
     if 'far_novel_outskirts' in frozen:
         r6_overrides['far_novel_outskirts'] = far_novel_outskirts
@@ -932,7 +1378,10 @@ def apply_arrival(
     )
     return {
         'C_next': C_next, 'W_next': W_next, 'rad_next': rad_next,
-        'C_nf': C_nf, 'W_nf': W_nf, 'C_nc': C_nc, 'W_nc': W_nc,
+        'C_nf': C_added, 'W_nf': W_added, 'C_nc': C_nc, 'W_nc': W_nc,
+        'nf_anchor_idx': nf_anchor_idx,
+        'k_nf_nov': int(k_nf_nov),
+        'overload_parent_ids': ov_parent_ids,
         'I15_app': I15_app, 'I15_cur': I15_cur, 'pos_arr': pos_arr,
         'kept_nov_mask': kept_nov_mask,
         'outskirt_diag': outskirt_diag,
@@ -945,8 +1394,10 @@ def apply_arrival(
             'raw_flag_rate': round(raw_flag_rate, 4),
             'kept_nov_share': round(float(kept_nov_mask.mean()), 4),
             'k_nf_pass1': int(k_nf_pass1),
-            'k_nf_final': int(len(C_nf)),
+            'k_nf_final': int(len(C_added)),
+            'k_nf_novel': int(k_nf_nov),
             'k_nf_added_c3': int(k_nf_added_c3),
+            'k_nf_overload': int(k_nf_ov),
             'k_nc': int(len(C_nc)),
             'pass1_rpc': round(pass1_rpc, 2),
             'final_rpc': round(final_rpc, 2),
@@ -960,6 +1411,7 @@ def apply_arrival(
             'filt_s': round(t_filt, 2),
             'coarse_place_s': round(t_coarse_place, 2),
             'top_up_s': round(t_top_up, 2),
+            'overload_s': round(t_overload, 2),
             'app_search_s': round(t_app_search, 2),
             'place_rows_s': round(t_place_rows, 2),
             'total_s': round(time.monotonic() - t_total0, 2),
@@ -969,7 +1421,8 @@ def apply_arrival(
 
 def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur: np.ndarray, node_room_cur: np.ndarray,
                  rspaced_cur: np.ndarray, rspaced_home: np.ndarray, frozen: dict[str, Any], seed: int, step: int = 1,
-                 device: str = 'cuda', lease=no_lease, pos_arr: np.ndarray | None = None) -> dict[str, Any]:
+                 device: str = 'cuda', lease=no_lease, pos_arr: np.ndarray | None = None,
+                 overload_parent_ids: np.ndarray | None = None) -> dict[str, Any]:
     """Rooms after an arrival: masses, a room cut for the new centroids, room spheres, spacing.
 
     W_next ``(K, 3)``: positions of the appended centroid table. c0_arr ``(n,)``: nearest centroid of
@@ -1025,12 +1478,15 @@ def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur
 
     nr_next = np.full(K_next, -1, np.int32)
     nr_next[:K_prev] = node_room_cur
-    k_new_c = K_next - K_prev
-    if k_new_c > 0:
-        nov_mass = int(c_mass_cur[K_prev:].sum())
+    k_ov = int(len(overload_parent_ids)) if overload_parent_ids is not None else 0
+    k_nov_c = max(0, (K_next - K_prev) - k_ov)
+    if k_ov > 0:
+        nr_next[K_prev + k_nov_c:K_next] = node_room_cur[np.asarray(overload_parent_ids, dtype=np.int32)]
+    if k_nov_c > 0:
+        nov_mass = int(c_mass_cur[K_prev:K_prev + k_nov_c].sum())
         kn = max(4, int(round(nov_mass / target_room_size)))
-        nl, _ = cut_rooms_kmeans(W_next[K_prev:], np.maximum(c_mass_cur[K_prev:], 1), kn, seed=seed * 100 + step)
-        nr_next[K_prev:] = n_rooms_prev + nl
+        nl, _ = cut_rooms_kmeans(W_next[K_prev:K_prev + k_nov_c], np.maximum(c_mass_cur[K_prev:K_prev + k_nov_c], 1), kn, seed=seed * 100 + step)
+        nr_next[K_prev:K_prev + k_nov_c] = n_rooms_prev + nl
         n_rooms_next = n_rooms_prev + int(nl.max()) + 1
     else:
         n_rooms_next = n_rooms_prev
@@ -1051,27 +1507,25 @@ def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur
     node_room_display = node_room_cur.copy()
     n_rooms_display = n_rooms_next
     bal_info = None
-    if k_new_c > 0 and bool(frozen.get('new_room_balance_enabled', False)):
+    if k_nov_c > 0 and bool(frozen.get('new_room_balance_enabled', False)):
         assert str(frozen['new_room_balance_scope']) == 'same_arrival_only'
-        W_bal = np.asarray(W_next[K_prev:], np.float64).copy()
-        # Under Round 6 outskirts, keep exact centroid positions W_next so rare cross-island
-        # majority-side rows cannot pull a new centroid's balance center off its island.
+        W_bal = np.asarray(W_next[K_prev:K_prev + k_nov_c], np.float64).copy()
         if pos_arr is not None and not bool(frozen.get('far_novel_outskirts', False)):
-            arr_mass = np.bincount(c0_arr, minlength=K_next).astype(np.float64)[K_prev:]
+            arr_mass = np.bincount(c0_arr, minlength=K_next).astype(np.float64)[K_prev:K_prev + k_nov_c]
             nz = arr_mass > 0
             for j in range(W_bal.shape[1]):
-                s_j = np.bincount(c0_arr, weights=np.asarray(pos_arr[:, j], np.float64), minlength=K_next)[K_prev:]
+                s_j = np.bincount(c0_arr, weights=np.asarray(pos_arr[:, j], np.float64), minlength=K_next)[K_prev:K_prev + k_nov_c]
                 W_bal[nz, j] = s_j[nz] / arr_mass[nz]
         nl_bal, bal_info = balance_new_rooms(
-            (node_room_cur[K_prev:] - n_rooms_prev).astype(np.int32),
+            (node_room_cur[K_prev:K_prev + k_nov_c] - n_rooms_prev).astype(np.int32),
             W_bal,
-            c_mass_cur[K_prev:].astype(np.float64),
+            c_mass_cur[K_prev:K_prev + k_nov_c].astype(np.float64),
             dwarf_min=int(frozen['new_room_balance_dwarf_min_rows']),
             giant_max=int(frozen['new_room_balance_giant_max_rows']),
             giant_part=int(frozen['new_room_balance_giant_part_rows']),
             seed=seed * 1000 + step * 17,
         )
-        node_room_display[K_prev:] = n_rooms_prev + nl_bal
+        node_room_display[K_prev:K_prev + k_nov_c] = n_rooms_prev + nl_bal
         n_rooms_display = n_rooms_prev + int(nl_bal.max()) + 1
 
     return {

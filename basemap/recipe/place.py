@@ -88,42 +88,117 @@ def chart(gram, target, K, ridge_fraction=.1):
     return direction / np.sqrt(np.maximum(scale2, 1e-24) + (direction * direction).sum(axis=1))[:, None]
 
 
-def place(I, x, W, D, tree, K=15, rfrac=.45, center=1):
+def direct_chart(anc_vecs: np.ndarray, q_vecs: np.ndarray, target: np.ndarray, ridge_fraction: float = 0.1) -> np.ndarray:
+    """Numerically direct float64 local chart: computes ``(a_i - a_0) · (a_j - a_0)`` and
+    ``(a_i - a_0) · (q - a_0)`` directly in float64 without intermediate FP32 Gram subtraction."""
+    n, K = anc_vecs.shape[0], anc_vecs.shape[1]
+    a0 = anc_vecs[:, 0:1, :].astype(np.float64)
+    da = anc_vecs.astype(np.float64) - a0
+    dq = q_vecs.astype(np.float64) - a0[:, 0, :]
+    hessian = np.einsum('bid,bjd->bij', da, da, optimize=False)
+    cross_query = np.einsum('bid,bd->bi', da, dq, optimize=False)
+    weights = np.broadcast_to(1.0 / (np.arange(K, dtype=np.float64)[None, :] + 1.0), (n, K)).copy()
+    weights /= pair_sum(weights).clip(1e-300)[:, None]
+    root = np.sqrt(weights)
+    system = hessian * root[:, :, None] * root[:, None, :]
+    trace = np.trace(system, axis1=1, axis2=2).clip(0.0)
+    # Scale jitter from direct anchor spread (matches original trace(gram)/K scale)
+    dq2 = (dq * dq).sum(axis=1)
+    anc_tr = (np.trace(hessian, axis1=1, axis2=2) + K * dq2) / max(K, 1)
+    jitter = 1e-6 * np.maximum(anc_tr, 1e-12)
+    ridge = np.maximum(ridge_fraction * trace / max(K - 1, 1), jitter)
+    system[:, np.arange(K), np.arange(K)] += ridge[:, None]
+    relative = target - target[:, 0:1, :]
+    coefficient = np.linalg.solve(system, root[:, :, None] * relative)
+    direction = pair_sum(coefficient * (root * cross_query)[:, :, None])
+    scale2 = pair_sum(weights * (relative * relative).sum(axis=2))
+    return direction / np.sqrt(np.maximum(scale2, 1e-30) + (direction * direction).sum(axis=1))[:, None]
+
+
+def _apply_clump_radius(
+    o: np.ndarray,
+    c0: np.ndarray,
+    nn1_gap: np.ndarray,
+    tree,
+    W_uniq: np.ndarray | None,
+    rfrac: float,
+    clump_mode: str,
+    vor_k: int = 32,
+) -> np.ndarray:
+    """Convert unit-ball chart offsets ``o`` into map displacements under ``clump_mode``."""
+    m = o.shape[1]
+    if clump_mode == 'none':
+        return (rfrac * nn1_gap)[:, None] * o
+    norm_o = np.linalg.norm(o, axis=1)
+    nz = norm_o > 1e-15
+    u = np.zeros_like(o)
+    u[nz] = o[nz] / norm_o[nz, None]
+    r_pow = np.zeros_like(norm_o)
+    r_pow[nz] = np.power(np.clip(norm_o[nz], 0.0, 1.0), 1.0 / float(m))
+    if clump_mode == 'radial_power':
+        return (rfrac * nn1_gap * r_pow)[:, None] * u
+    if clump_mode == 'voronoi_power':
+        assert W_uniq is not None, 'voronoi_power requires W_uniq'
+        kq = min(int(vor_k) + 1, len(W_uniq))
+        _, nbr_idx = tree.query(c0, k=kq)
+        if kq == 1:
+            return (rfrac * nn1_gap * r_pow)[:, None] * u
+        # Drop self (first neighbor)
+        nbrs = W_uniq[nbr_idx[:, 1:]]  # (B, kq-1, m)
+        diff = nbrs - c0[:, None, :]   # y_j - y_0
+        d2 = (diff * diff).sum(axis=2)  # ||y_j - y_0||^2
+        proj = np.einsum('bm,bjm->bj', u, diff)  # u · (y_j - y_0)
+        # Directional Voronoi bound: 0.42 * min_{proj>0} ||y_j - y_0||^2 / (u · (y_j - y_0))
+        # (= 0.84 of the exact Voronoi half-bisector distance along ray u), capped at 2.5 * nn1_gap
+        # for exterior rays pointing into open space.
+        valid = proj > 1e-12 * np.maximum(nn1_gap[:, None], 1e-12)
+        ratio = np.where(valid, d2 / np.where(valid, proj, 1.0), np.inf)
+        r_vor = 0.42 * ratio.min(axis=1)
+        cap = 2.5 * rfrac * nn1_gap
+        r_eff = np.where(np.isfinite(r_vor), np.minimum(r_vor, cap), rfrac * nn1_gap)
+        return (r_eff * r_pow)[:, None] * u
+    raise ValueError(f'Unknown clump_mode={clump_mode!r}')
+
+
+def place(I, x, W, D, tree, K=15, rfrac=.45, center=1, direct_f64: bool = True, clump_mode: str = 'none', W_uniq=None):
     """Place points among the map positions of their K nearest anchors.
 
     I: ``(n, >=K)`` int anchor ids, nearest first. x: ``(n, d)`` float32 point vectors. W: ``(m, dim)``
     float64 anchor positions. D: ``(m, d)`` float anchor vectors. tree: ``scipy.spatial.cKDTree`` over
-    the unique rows of W. For each point: center = the nearest anchor's position (``center=1``; a
-    similarity-weighted mean of the nearest ``center`` anchors otherwise); radius = ``rfrac`` times the
-    distance from that anchor to its nearest other anchor on the map; position = center + radius x
-    chart offset. With K = 15 the chart is ``source_chart`` on a float32 packed Gram matrix (bitwise
-    the rule frozen in ruler Part G); with any other K (or when I has fewer than 15 columns) it is
-    ``chart``.
-    Returns float64 ``(n, dim)``. Processes 2,048 points at a time.
-
-    Moved from experiments/ruler_20261109/t3.py. Validated at K=15, rfrac=0.45 by ruler Parts G to N
-    (latent-labs research/campaigns/basemap-ruler-20261109/n1-monet-104m-learning.md) and held against
-    alternatives in t6-local-placement-learning.md.
+    the unique rows of W. ``direct_f64=True`` computes ``(a_i-a_0)·(a_j-a_0)`` and ``(a_i-a_0)·(q-a_0)``
+    directly in float64; ``clump_mode`` selects ``'none'``, ``'radial_power'`` (A1), or
+    ``'voronoi_power'`` (A2).
     """
     K = min(int(K), I.shape[1])
     if K < 1:
         raise ValueError(f'place requires K >= 1, got K={K}')
     if len(I) != len(x):
         raise ValueError(f'place length mismatch: len(I)={len(I)} != len(x)={len(x)}')
+    if clump_mode == 'voronoi_power' and W_uniq is None:
+        W_uniq = np.asarray(tree.data, dtype=np.float64)
     out = np.empty((len(I), W.shape[1]))
+    n_uniq = len(tree.data)
     for a in range(0, len(I), 2048):
         loc = np.asarray(I[a:a + 2048])[:, :K]; v = x[a:a + 2048]
-        c0 = W[loc[:, 0]]; radius = rfrac * tree.query(c0, k=2)[0][:, 1]
+        c0 = W[loc[:, 0]]
+        if n_uniq >= 2:
+            nn1_gap = tree.query(c0, k=2)[0][:, 1]
+            nn1_gap = np.where(np.isfinite(nn1_gap), nn1_gap, 0.0)
+        else:
+            nn1_gap = np.zeros(len(loc), dtype=np.float64)
         if center == 1:
             cen = c0
         else:
             sim = np.einsum('bd,bkd->bk', v, D[loc[:, :center]]).clip(1e-6); cen = (sim[:, :, None] * W[loc[:, :center]]).sum(1) / sim.sum(1, keepdims=True)
-        z = D[loc].astype(np.float64) - v[:, None, :].astype(np.float64); gram = np.einsum('bid,bjd->bij', z, z, optimize=False)
-        if K == 15:  # bitwise the G6 chart
-            o = source_chart(gram[:, TRI[0], TRI[1]].astype(np.float32), W[loc], np.ones((len(loc), 15), bool), .1)
+        if direct_f64:
+            o = direct_chart(D[loc], v, W[loc], ridge_fraction=0.1)
         else:
-            o = chart(gram.astype(np.float32).astype(np.float64), W[loc], K)
-        out[a:a + len(loc)] = cen + radius[:, None] * o
+            z = D[loc].astype(np.float64) - v[:, None, :].astype(np.float64); gram = np.einsum('bid,bjd->bij', z, z, optimize=False)
+            if K == 15:  # bitwise the G6 chart
+                o = source_chart(gram[:, TRI[0], TRI[1]].astype(np.float32), W[loc], np.ones((len(loc), 15), bool), .1)
+            else:
+                o = chart(gram.astype(np.float32).astype(np.float64), W[loc], K)
+        out[a:a + len(loc)] = cen + _apply_clump_radius(o, c0, nn1_gap, tree, W_uniq, rfrac, clump_mode)
     return out
 
 
@@ -169,34 +244,23 @@ def place_all(I, vec, W, D, kw, threads=10):
     return out
 
 
-def step_place(Vf, Vc, Wc, par, r, K):
-    """One chain step: finer centroids placed against their K nearest coarser centroids.
-
-    Vf: ``(nf, d)`` finer centroid vectors. Vc: ``(nc, d)`` coarser centroid vectors. Wc: ``(nc, dim)``
-    float64 coarser positions. par: ``(nf, >=K)`` ids of each finer centroid's nearest coarser
-    centroids, nearest first. r: radius fraction (0.45). Returns float64 ``(nf, dim)``.
-    Moved from experiments/ruler_20261109/j1.py (ruler Part J, where chains were introduced:
-    latent-labs research/campaigns/basemap-ruler-20261109, Part J pages).
-    """
+def step_place(Vf, Vc, Wc, par, r, K, clump_mode: str = 'none'):
+    """One chain step: finer centroids placed against their K nearest coarser centroids."""
     from scipy.spatial import cKDTree
     from threadpoolctl import threadpool_limits
+    W_uniq = np.unique(Wc, axis=0)
     with threadpool_limits(limits=16):
-        return place(np.ascontiguousarray(par[:, :K]), Vf, Wc, Vc, cKDTree(np.unique(Wc, axis=0)), K=K, rfrac=r)
+        return place(np.ascontiguousarray(par[:, :K]), Vf, Wc, Vc, cKDTree(W_uniq), K=K, rfrac=r, clump_mode=clump_mode, W_uniq=W_uniq)
 
 
-def chain_step(Vf: np.ndarray, Vc: np.ndarray, Wc: np.ndarray, par: np.ndarray, rfrac: float = 0.45, K: int = 15) -> np.ndarray:
-    """``step_place`` with dtype coercion and K reduced to what exists (``min(K, len(Vc), par.shape[1])``).
-    Moved from experiments/local_surgery_20261123/surgery_core.py."""
+def chain_step(Vf: np.ndarray, Vc: np.ndarray, Wc: np.ndarray, par: np.ndarray, rfrac: float = 0.45, K: int = 15, clump_mode: str = 'none') -> np.ndarray:
+    """``step_place`` with dtype coercion and K reduced to what exists (``min(K, len(Vc), par.shape[1])``)."""
     K_eff = min(K, len(Vc), par.shape[1])
-    return step_place(np.asarray(Vf, np.float32), np.asarray(Vc, np.float32), np.asarray(Wc, np.float64), par[:, :K_eff], rfrac, K_eff)
+    return step_place(np.asarray(Vf, np.float32), np.asarray(Vc, np.float32), np.asarray(Wc, np.float64), par[:, :K_eff], rfrac, K_eff, clump_mode=clump_mode)
 
 
-def place_rows(I15: np.ndarray, get_vec_fn, W: np.ndarray, V: np.ndarray, threads: int = 12) -> np.ndarray:
-    """Rows against their 15 nearest finest centroids (K=15, radius 0.45, nearest-anchor center).
-
-    I15: ``(n, 15)`` int centroid ids. get_vec_fn(rows) -> ``(len, d)`` float32. W: ``(m, dim)`` centroid
-    positions. V: ``(m, d)`` centroid vectors. Returns float32 ``(n, dim)``.
-    Moved from experiments/local_surgery_20261123/surgery_core.py (``place_rows_ms10``).
-    """
-    res = place_all(I15, get_vec_fn, np.asarray(W, np.float64), np.asarray(V, np.float32), {}, threads=threads)
+def place_rows(I15: np.ndarray, get_vec_fn, W: np.ndarray, V: np.ndarray, threads: int = 12, clump_mode: str = 'none') -> np.ndarray:
+    """Rows against their 15 nearest finest centroids (K=15, radius 0.45, nearest-anchor center)."""
+    kw = {'clump_mode': clump_mode} if clump_mode != 'none' else {}
+    res = place_all(I15, get_vec_fn, np.asarray(W, np.float64), np.asarray(V, np.float32), kw, threads=threads)
     return np.asarray(res, np.float32)

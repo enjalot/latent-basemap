@@ -647,10 +647,13 @@ def step_update(a):
         cos1_p01=float(np.percentile(cos1_old[:n_rows_t0], float(frozen['novelty_cos1_percentile']))), seed=a.seed, tag=f'update-{step}',
         device=dev, threads=a.threads, rcen_t0=rcen_home, rrad_t0=rrad_home, rmass_t0=rmass_home,
         prior_outskirt_islands=prior_islands,
+        c_mass_cur=rooms['c_mass'],
+        median_cos1_t0=float(np.median(cos1_old[:n_rows_t0])),
     )
     c0 = res['I15_app'][:, 0]
     rm = update_rooms(res['W_next'], c0, len(C_cur), rooms['c_mass'], rooms['node_room'], rooms['rspaced'], rooms['rspaced_home'],
-                      frozen, seed=a.seed, step=step, device=dev, pos_arr=res['pos_arr'])
+                      frozen, seed=a.seed, step=step, device=dev, pos_arr=res['pos_arr'],
+                      overload_parent_ids=res['overload_parent_ids'])
     wall = time.monotonic() - t
 
     out.mkdir(parents=True, exist_ok=True)
@@ -672,17 +675,78 @@ def step_update(a):
     np.save(out / 'top15.i32.npy', np.concatenate([np.load(src / 'top15.i32.npy'), res['I15_app']], axis=0))
     S1 = np.einsum('nd,nd->n', np.asarray(X_arr, np.float32), res['C_next'][c0])
     np.save(out / 'cos1.f32.npy', np.concatenate([cos1_old, S1.astype(np.float32)]))
-    disp = np.concatenate([rooms['node_room_display'], rm['node_room_display'][len(C_cur):] - rm['new_rooms'][0] + int(rooms['node_room_display'].max()) + 1])
+    k_nov = int(res['k_nf_nov'])
+    ov_par = res['overload_parent_ids']
+    old_disp = rooms['node_room_display']
+    disp = np.full(len(res['W_next']), -1, dtype=np.int32)
+    disp[:len(C_cur)] = old_disp
+    if k_nov > 0:
+        disp[len(C_cur):len(C_cur) + k_nov] = rm['node_room_display'][len(C_cur):len(C_cur) + k_nov] - rm['new_rooms'][0] + int(old_disp.max()) + 1
+    if len(ov_par) > 0:
+        disp[len(C_cur) + k_nov:] = old_disp[ov_par]
     out_rooms = dict(
         c_mass=rm['c_mass'], node_room=rm['node_room'], node_room_display=disp, rmass=rm['rmass'], rmass_home=rmass_home,
         rcen=rm['rcen'], rcen_home=rcen_home, rrad=rm['rrad'], rrad_home=rrad_home, rspaced=rm['rspaced'],
         rspaced_home=rooms['rspaced_home'], centroid_radii=res['rad_next'],
     )
     if 'node_container' in rooms:
+        from scipy.spatial import cKDTree
+        from sklearn.cluster import KMeans
+        old_nc = rooms['node_container'].astype(np.int32)
         nc_next = np.full(len(res['W_next']), -1, dtype=np.int32)
-        nc_next[:len(C_cur)] = rooms['node_container']
-        if len(res['W_next']) > len(C_cur):
-            nc_next[len(C_cur):] = int(rooms['node_container'].max()) + 1
+        nc_next[:len(C_cur)] = old_nc
+        nxt_cid = int(old_nc.max()) + 1 if len(old_nc) else 0
+        if len(ov_par) > 0:
+            nc_next[len(C_cur) + k_nov:] = old_nc[ov_par]
+        if k_nov > 0:
+            od = res['outskirt_diag']
+            nf_anc = res['nf_anchor_idx']
+            anc_modes = od.get('anchor_modes') if isinstance(od, dict) else None
+            anc_tags = od.get('anchor_tags') if isinstance(od, dict) else None
+            if anc_modes is None:
+                anc_modes = ['interior_1c'] * max(len(res['C_nc']), 1)
+                anc_tags = [f'update-{step}'] * max(len(res['C_nc']), 1)
+            t0_tree = cKDTree(W_cur)
+            tag_to_cid: dict[str, int] = {}
+            # Map existing island tags to their container ids if present on prior islands
+            for isl in prior_islands:
+                if 'container_id' in isl:
+                    tag_to_cid[isl['tag']] = int(isl['container_id'])
+            for i_nf in range(k_nov):
+                a_id = int(nf_anc[i_nf]) if i_nf < len(nf_anc) else 0
+                mode = anc_modes[a_id] if a_id < len(anc_modes) else 'interior_1c'
+                atag = anc_tags[a_id] if a_id < len(anc_tags) else f'update-{step}'
+                if mode == 'interior_1c':
+                    _, nn_i = t0_tree.query(res['W_next'][len(C_cur) + i_nf])
+                    nc_next[len(C_cur) + i_nf] = int(old_nc[int(nn_i)])
+                else:
+                    paired = (od.get('anchor_paired')[a_id] if (isinstance(od, dict) and od.get('anchor_paired') is not None and a_id < len(od['anchor_paired'])) else None)
+                    key = paired if (paired is not None and paired in tag_to_cid) else atag
+                    if key not in tag_to_cid:
+                        tag_to_cid[key] = nxt_cid
+                        nxt_cid += 1
+                    nc_next[len(C_cur) + i_nf] = tag_to_cid[key]
+            # Split any interior container pushed over 2.5x median container mass
+            c_sz = np.bincount(nc_next, weights=rm['c_mass'].astype(np.float64), minlength=nxt_cid)
+            nz_sz = c_sz[c_sz > 0]
+            med_c = float(np.median(nz_sz)) if len(nz_sz) else 0.0
+            if med_c > 0:
+                for cid in range(int(old_nc.max()) + 1):
+                    if c_sz[cid] > 2.5 * med_c:
+                        # Split only newly added interior centroids in this container so T0 labels stay untouched
+                        m_new = len(C_cur) + np.flatnonzero(nc_next[len(C_cur):len(C_cur) + k_nov] == cid)
+                        parts = min(int(np.ceil(c_sz[cid] / (1.5 * med_c))), len(m_new))
+                        if parts >= 2:
+                            km_c = KMeans(n_clusters=parts, n_init=2, random_state=a.seed).fit(
+                                res['W_next'][m_new], sample_weight=np.maximum(rm['c_mass'][m_new].astype(np.float64), 1.0)
+                            )
+                            lbl = km_c.labels_
+                            for p_i in range(1, int(lbl.max()) + 1):
+                                nc_next[m_new[lbl == p_i]] = nxt_cid
+                                nxt_cid += 1
+            for isl in res['outskirt_islands']:
+                if isl['tag'] in tag_to_cid:
+                    isl['container_id'] = tag_to_cid[isl['tag']]
         out_rooms['node_container'] = nc_next
     if 'balance_thresholds' in rooms:
         out_rooms['balance_thresholds'] = rooms['balance_thresholds']

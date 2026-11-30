@@ -85,10 +85,9 @@ def coranking_metrics(
         B = q1 - q0
         # Source similarity (higher = closer)
         sim = Qv[q0:q1] @ Xr.T  # (B, n_ref)
-        # Map squared distance (lower = closer)
+        # Map Euclidean distance (scale-invariant, avoids ||q||^2 + ||y||^2 - 2 q.y FP32 cancellation)
         qc_b = Qc[q0:q1]
-        d2 = (qc_b * qc_b).sum(dim=1, keepdim=True) + yr_sq[None, :] - 2.0 * (qc_b @ Yr.T)
-        d2.clamp_(min=0.0)
+        d2 = torch.cdist(qc_b, Yr, compute_mode='donot_use_mm_for_euclid_dist')
 
         excl_row = np.zeros(B, dtype=bool)
         if q_ref is not None:
