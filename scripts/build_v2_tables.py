@@ -335,12 +335,150 @@ def build_s3_tables() -> str:
     return '\n'.join(lines)
 
 
+def build_s4_tables() -> str:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from basemap.recipe.config import FROZEN_RECIPE_V2_SHA256
+
+    st = verify_and_load(OUT_ROOT / 's4/static_summary.json', expected_recipe_sha=FROZEN_RECIPE_V2_SHA256)
+    inc = verify_and_load(OUT_ROOT / 's4/incremental_summary.json', expected_recipe_sha=FROZEN_RECIPE_V2_SHA256)
+
+    lines: list[str] = []
+    lines.append(f'> Verified locked `FROZEN_RECIPE_V2_SHA256 = {FROZEN_RECIPE_V2_SHA256}` on both `s4/static_summary.json` and `s4/incremental_summary.json`.')
+    lines.append('')
+
+    # Table S4.1: T6-v2 15-anchor local placement (micro_source10 vs LAMP raw & 0.45-bounded)
+    lines.append('### Table S4.1 (`T6-v2`): 15-Anchor Local Placement — `micro_source10` vs. Joia et al. (2011) `LAMP` (Raw & `0.45`-Bounded, 3 Seeds)')
+    lines.append('')
+    lines.append('| Space | Dim | Placement | In w@15 | In w@400 | In B@15 | OOS w@400 | OOS B@15 | OOS T(15) | Δ(v2 - Arm) In w@400 [95% CI] |')
+    lines.append('| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    for sp in ('monet4m', 'minilm4m', 'openalex4m'):
+        for dim in ('3d', '2d'):
+            d_arms = st['spaces_4m'][sp]['by_dim'][dim]
+            for akey, alabel in (
+                ('recipe_v2_exact', '`micro_source10` (`Recipe v2`)'),
+                ('emeans_dreams_lamp_raw', '`LAMP` raw (Joia 2011)'),
+                ('emeans_dreams_lamp_bounded', '`LAMP` `0.45`-bounded'),
+            ):
+                v = d_arms[akey]
+                im, om = v['inmap_mean'], v['oos_mean']
+                ci_str = _fmt_ci((v.get('ci_s0_in') or {}).get('wide400', {})) if akey != 'recipe_v2_exact' else 'ref'
+                lines.append(
+                    f'| `{sp}` | {dim.upper()} | {alabel} | {_fmt(im["wide15"])} | {_fmt(im["wide400"])} | '
+                    f'{_fmt(im["B15"])} | {_fmt(om["wide400"])} | {_fmt(om["B15"])} | {_fmt(v["oos_T15_mean"], 4)} | {ci_str} |'
+                )
+    lines.append('')
+
+    # Table S4.2: 4M Matched 1:1 Static + OOS Head-to-Head across monet4m, minilm4m, openalex4m (3D & 2D)
+    arm_order = [
+        ('recipe_v2_exact', '`basemap.recipe v2` (exact)'),
+        ('recipe_v2_pq64_d50', '`basemap.recipe v2` (`pq64-d50`)'),
+        ('emeans_dreams_lamp_bounded', '`e-means + DREAMS + LAMP-bnd`'),
+        ('hnne', '`h-NNE` (CVPR 2022)'),
+        ('umap06_full_4m', '`umap-learn 0.6` full 4M'),
+        ('cuml_nnd_spec500', '`cuML GPU UMAP` (`nnd+spec500`)'),
+        ('cuml_exact15_rand2000', '`cuML GPU UMAP` (`exact15+r2000`)'),
+        ('param_repulsor', '`ParamRepulsor` (NeurIPS 2024)'),
+        ('parametric_umap', '`Parametric UMAP`'),
+    ]
+    for dim in ('3d', '2d'):
+        lines.append(f'### Table S4.2 ({dim.upper()}): 4M Matched 1:1 Static + OOS Benchmark (`monet4m`, `minilm4m`, `openalex4m`, 3 Seeds)')
+        lines.append('')
+        lines.append('| Space | Method | Wall (s) | In w@15 | In w@400 | In w@10k | In B@15 | OOS w@400 | OOS B@15 | OOS T(15) | Shepard ρ | Δ(v2 - Arm) In w@400 [95% CI] |')
+        lines.append('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+        for sp in ('monet4m', 'minilm4m', 'openalex4m'):
+            d_arms = st['spaces_4m'][sp]['by_dim'][dim]
+            for akey, alabel in arm_order:
+                if akey not in d_arms:
+                    continue
+                v = d_arms[akey]
+                if v.get('n_ok', 0) == 0:
+                    lines.append(f'| `{sp}` | {alabel} | — | — | — | — | — | — | — | — | — | failed (self-tie pre-patch) |')
+                    continue
+                im, om = v['inmap_mean'], v['oos_mean']
+                ci_str = _fmt_ci((v.get('ci_s0_in') or {}).get('wide400', {})) if akey not in ('recipe_v2_exact', 'recipe_v2_pq64_d50') else 'ref'
+                lines.append(
+                    f'| `{sp}` | {alabel} | {_fmt(v["wall_s_mean"], 1)} | {_fmt(im["wide15"])} | {_fmt(im["wide400"])} | '
+                    f'{_fmt(im["wide10000"])} | {_fmt(im["B15"])} | {_fmt(om["wide400"])} | {_fmt(om["B15"])} | '
+                    f'{_fmt(v["oos_T15_mean"], 4)} | {_fmt(v["spearman_mean"], 4)} | {ci_str} |'
+                )
+        lines.append('')
+
+    # Table S4.3: 18M-20M Corpus-Scale Static Head-to-Head
+    lines.append('### Table S4.3: 18M–20M Corpus-Scale Static Head-to-Head (`MONET 19.33M` & `OpenAlex 18.27M`)')
+    lines.append('')
+    lines.append('| Corpus | Method | Status | Top / Place (s) | wide@15 | wide@400 | wide@10k | B@15 | T(15) | Shepard ρ | Failure / Peak Memory |')
+    lines.append('| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |')
+    cs = st['corpus_scale_18m_20m']
+    for corpus_k, clabel in (('monet_19m', 'MONET 19.33M'), ('openalex_18m', 'OpenAlex 18.27M')):
+        cd = cs[corpus_k]
+        for mkey, mlabel in (
+            ('recipe_v2_3d', '`basemap.recipe v2` (3D)'),
+            ('recipe_v2_2d', '`basemap.recipe v2` (2D)'),
+            ('cuml_nnd_3d', '`cuML GPU UMAP` (`nnd`, 3D)'),
+            ('hnne_3d', '`h-NNE` (CVPR 2022, 3D)'),
+        ):
+            v = cd[mkey]
+            if v.get('status') == 'ok':
+                sc = v['score']
+                t_str = f'{_fmt(v.get("top_wall_s"), 1)} / {_fmt(v.get("place_wall_s"), 1)}' if 'place_wall_s' in v else f'{_fmt(v.get("top_wall_s"), 1)} / —'
+                rho = v.get('spearman_global', v.get('spearman_c15'))
+                lines.append(
+                    f'| {clabel} | {mlabel} | `ok` | {t_str} | {_fmt(sc["wide15"])} | {_fmt(sc["wide400"])} | '
+                    f'{_fmt(sc["wide10000"])} | {_fmt(sc["B15"])} | {_fmt(v.get("T15"), 4)} | {_fmt(rho, 4)} | bounded stream |'
+                )
+            else:
+                rss = f'{_fmt(v.get("peak_rss_gb"), 1)} GiB RSS' if v.get('peak_rss_gb') else '96 GiB cgroup cap'
+                lines.append(
+                    f'| {clabel} | {mlabel} | `{v.get("status")}` | {_fmt(v.get("wall_s"), 1)} | — | — | — | — | — | — | {rss} |'
+                )
+    lines.append('')
+
+    # Table S4.4: Incremental / Continual Update Baselines (Tier 1 19.33M, bl250k, rxrx1, 3 seeds)
+    lines.append('### Table S4.4: Incremental & Continual Update Baselines (`Tier 1 19.33M`, `bl250k`, `rxrx1`, 3D, 3 Seeds)')
+    lines.append('')
+    lines.append('| Scenario | Arm | Wall (s) | Old Unmoved% | Old Drift p50 ($r_{\\text{unit}}$) | Old w@400 | Fam w@400 | New/Arr w@400 | New/Arr B@15 | New/Arr T(15) | Δ(v2 - Arm) New w@400 [95% CI] |')
+    lines.append('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |')
+    inc_arms = [
+        ('arm0_frozen', '`Arm 0` Frozen append'),
+        ('arm1_recipe_v2', '**`Arm 1` `Recipe v2` Surgery**'),
+        ('arm2_cl_lam1', '`Arm 2-CL` Continual MLP ($\\lambda=1$)'),
+        ('arm2_cl_lam10', '`Arm 2-CL` Continual MLP ($\\lambda=10$)'),
+        ('arm2_cl_lam100', '`Arm 2-CL` Continual MLP ($\\lambda=100$)'),
+        ('arm3_umap06_lion', '`Arm 3` `UMAP 0.6` + LION ring'),
+        ('arm4_rebuild', '`Arm 4` Full rebuild'),
+    ]
+    for sc_key, sc_label, is_t1 in (
+        ('tier1_19m_3d', 'Tier 1 (15.56M+3.77M)', True),
+        ('ext_bl250k_3d', 'Ext `bl250k` (+250K)', False),
+        ('ext_rxrx1_3d', 'Ext `rxrx1` (+125.5K)', False),
+    ):
+        sd_arms = inc[sc_key]['arms']
+        for akey, alabel in inc_arms:
+            if akey not in sd_arms:
+                continue
+            v = sd_arms[akey]
+            old_w4 = v['old_mean']['wide400']
+            fam_w4 = v['new_familiar_mean']['wide400'] if is_t1 else None
+            new_m = v['new_novel_mean'] if is_t1 else v['arr_mean']
+            t15 = v['nov_T15_mean'] if is_t1 else v['arr_T15_mean']
+            ci_k = 'ci_v2_minus_arm_nov_s0' if is_t1 else 'ci_v2_minus_arm_arr_s0'
+            ci_str = _fmt_ci((v.get(ci_k) or {}).get('wide400', {})) if akey != 'arm1_recipe_v2' else 'ref'
+            drift_str = 'full relayout' if akey == 'arm4_rebuild' else _fmt(v['old_disp_upd_p50_ru_mean'], 3)
+            lines.append(
+                f'| {sc_label} | {alabel} | {_fmt(v["wall_s_mean"], 1)} | {_fmt(v["old_unmoved_pct_mean"], 1)}% | '
+                f'{drift_str} | {_fmt(old_w4)} | {_fmt(fam_w4)} | '
+                f'{_fmt(new_m["wide400"])} | {_fmt(new_m["B15"])} | {_fmt(t15, 4)} | {ci_str} |'
+            )
+    lines.append('')
+    return '\n'.join(lines)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--stage', choices=('s1', 's2', 's3', 's4', 's5', 'all'), default='all')
     ap.add_argument('--out', default=None)
     args = ap.parse_args()
-    builders = {'s1': build_s1_tables, 's2': build_s2_tables, 's3': build_s3_tables}
+    builders = {'s1': build_s1_tables, 's2': build_s2_tables, 's3': build_s3_tables, 's4': build_s4_tables}
     stages = [args.stage] if args.stage != 'all' else [s for s in ('s1', 's2', 's3', 's4', 's5') if s in builders]
     parts = []
     for st in stages:
