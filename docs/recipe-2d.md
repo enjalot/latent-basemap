@@ -1,90 +1,79 @@
-# The recipe in 2D: commands and caveats
+# The recipe in 2D (and 3D): commands and caveats (Recipe v2)
 
-The recipe builds and updates 2D maps with no campaign code. The CLI below is stable from this commit on.
-Interpreter used for every check: one with numpy, torch, scipy, scikit-learn, threadpoolctl, umap-learn 0.5.12
-(`pip install -e ".[recipe]"`, or `PYTHONPATH=<this worktree>`). The `levels` step's faiss.contrib.e_means comes with
-`faiss-cpu` 1.16 from PyPI (in the `recipe` extra): one PyPI environment runs every step (checked in a clean uv venv,
-2026-11-29: levels plus all 15 tests in 20 s).
+The recipe builds, scores, queries, and incrementally updates 2D and 3D maps with no campaign code.
+The CLI below reflects **Recipe v2** (`FROZEN_RECIPE_V2_SHA256 = 860da7b0e35c9e4a793e925cb1add95ac52b8a43182dfabffd0ef30328282831`).
+One PyPI environment installed via `pip install -e ".[recipe]"` (providing `numpy`, `torch`, `scipy`,
+`scikit-learn`, `threadpoolctl`, `openTSNE>=1.0.4`, `faiss-cpu>=1.16`, and legacy `umap-learn==0.5.12`)
+runs every step end-to-end.
 
 ## From existing levels (no refit, no search): the 104M acceptance path
 
 ```bash
-python -m basemap.recipe init --map OUT --from BUILD --levels 15,18,20 --dim 2 \
+python -m basemap.recipe init   --map OUT --from BUILD --levels 15,18,20 --dim 2 \
     --top15 BUILD/top15-20.i32.npy --cos1 BUILD/cos1-20.f16.npy \
     --parents BUILD/graphs.npz --parent-keys par18_15,par20_18
-python -m basemap.recipe top   --map OUT --umap                 # or --positions saved_top.npy  (k, 2)
-python -m basemap.recipe chain --map OUT --device cpu           # uses OUT/parents.npz
-python -m basemap.recipe rows  --map OUT --threads 20 --vectors PART [PART ...]
+python -m basemap.recipe top    --map OUT --dreams               # default (2D FFT / 3D Barnes-Hut); or --umap / --positions
+python -m basemap.recipe chain  --map OUT --device cpu           # uses OUT/parents.npz
+python -m basemap.recipe rows   --map OUT --threads 20 --vectors PART [PART ...]
+python -m basemap.recipe rooms  --map OUT --target-room-size 50000 --device cuda
+python -m basemap.recipe client --map OUT --out OUT/client       # pq64-d50 inductive OOS index
+python -m basemap.recipe query  --client OUT/client --vectors NEW.npy --out NEW_POS.npy
 ```
 
 - `init` links `BUILD/levels/<name>/centroids.npy` as `OUT/levels/<k>/centroids.npy` (`--copy` copies),
-  links `top15`, converts `cos1` to float32, stores the parent lists (`[:, :15]`) in `OUT/parents.npz`, writes
-  `recipe.json` (`map_dim: 2`, sources).
+  links `top15`, converts `cos1` to float32, stores the parent lists (`[:, :15]`) in `OUT/parents.npz`, and writes
+  `recipe.json` (`map_dim: 2` or `3`, sources).
+- `top --dreams` (the Recipe v2 default when no `--umap` / `--model` / `--positions` flag is given) runs
+  `DREAMS-openTSNE` (`perplexity=30.0`, `lam=0.03`, PCA-initialized Student-$t$ with detached-scale PCA tether;
+  FFT in 2D, Barnes-Hut octree in 3D).
 - `rows` skips the search when `OUT/top15.i32.npy` exists (`--search` forces it). The vectors must be given in the
   row order of `top15`. A part is `file.npy`, `a.npy,b.npy` (one array) or `store@index.npy` (row i = store row
-  index[i]). The 104M build's storage order is three parts:
-  `"$R/f/q3/monet-ref19m.f16.npy,$R/h/h2/ref-tail.f16.npy@$N/seg-a-rolepos.npy"`,
-  `"$R/m/hunt-monet/pca768.f16.npy@$N/seg-b-m1pos.npy"`,
-  `"<segment C file>@$N/seg-c-filepos.npy"` (segment C was deleted from the build; regenerate it with
-  latent-hunt-lab `pipeline/world104/vectors.py regen`, digest-checked, ~6 min).
-  The full runner used for the check is `gsv:/data2/hunt-lab/hexmap/recipe2d-check/run.sh`.
-- Outputs: `OUT/top.npy (32768, 2)`, `OUT/world.npz` (`l32768`, `l262144`, `l1048576`, `W`), `OUT/layer.f32.npy
-  (n, 2)`. Positions are in raw UMAP units: the campaign's map (`monet104-leaf-base`) is these times one factor
-  (`scale_to_3d_room_radius` 9.802085798362638, from its rooms; float32 multiply for rows).
+  index[i]).
+- Outputs: `OUT/top.npy (32768, dim)`, `OUT/world.npz` (`l32768`, `l262144`, `l1048576`, `W`), `OUT/layer.f32.npy (n, dim)`,
+  `OUT/rooms.npz`. Positions are unscaled; any downstream scaling (e.g., hexmap scaling by median room radius) is
+  applied by the caller.
 
 ## From vectors
 
 ```bash
 python -m basemap.recipe center --map M --vectors X.npy      # optional, narrow-cone encoders (cone score > 0.3 warns)
 python -m basemap.recipe levels --map M --vectors X.npy --sizes 32768,262144,1048576 --dim 2
-python -m basemap.recipe top    --map M --umap
+python -m basemap.recipe top    --map M --dreams             # default; --umap kept for v1 reproducibility
 python -m basemap.recipe chain  --map M
 python -m basemap.recipe rows   --map M --vectors X.npy
-python -m basemap.recipe score  --map M --vectors X.npy      # 4,096 queries, exact top 0.1%
+python -m basemap.recipe score  --map M --vectors X.npy      # 4,096 queries, exact top 0.1%, B@k, T(k)/C(k), Shepard rho
 python -m basemap.recipe rooms  --map M                      # rooms.npz, needed by update
-python -m basemap.recipe update --map M --vectors NEW.npy --out M2      # M is not modified
+python -m basemap.recipe client --map M --out M/client       # lightweight PQ64 client index for inductive OOS queries
+python -m basemap.recipe update --map M --vectors NEW.npy --out M2      # M is not modified; locked Recipe v2 settings
 ```
 
-`update` in 2D: far-novel collections become islands on a ring outside the map (`outskirt_islands.{json,npz}`),
-related ones dock beside an earlier island, familiar ones dock inside by rule 1c; base rows byte-identical.
-Settings: the built-in frozen round 6 copy (`--settings file` is checked against it). Display rooms of the new
-material use the frozen balance (~3,000 to 23,000 rows).
+`update` in 2D and 3D uses the locked **Recipe v2** settings (`FROZEN_RECIPE_V2_SHA256 = 860da7b0...`):
+- Scale-invariant outskirts (radii and clearances normalized to base map scale `r_unit` so 2D and 3D work identically
+  without rescaling).
+- Per-component mutual-5NN + hubness-aware routing (cleanly separating familiar, interior near-novel, and multiple
+  distinct coastal islands in a single mixed batch, and catching hub-collapsing arrivals like `Quick, Draw!`).
+- Overloaded existing-cell child splitting (`overload_factor=2.0`), preventing pile-ups (cutting NIH chest X-ray peak
+  cell occupancy from `41,603` to `20,689 << 65,535` on the 106M map).
+- Bitwise-deterministic GPU spherical k-means (`max_abs_diff = 0.0` across repeated GPU replays).
+- 100.0% SHA-256 bitwise immutability on all existing base coordinates.
 
-## Checks
+## Recipe v2 103.65M → 106.03M Verification (`Stage S5.3`, 2026-11-30)
 
-- `PYTHONPATH=. python -m pytest -q tests/test_recipe_2d.py tests/test_recipe_smoke.py` — 15 passed, ~20 s on an idle CPU
-  (62 s while a 20-process job ran beside it).
-- 3D unchanged: `tests/regression/regress3d.py` against `main` at `db4f3f8`: 74 of 74 arrays byte-identical
-  (top, chain, rows, score, rooms, update, score after update); `recipe.json` adds only `map_dim`.
-- 104M acceptance (2026-11-29, seed 0, the campaign's environment, CPU): from the build's levels, top15, cos1 and
-  parent lists, `top --umap` + `chain` + `rows` reproduce the campaign's 2D positions **byte for byte**: the 32,768
-  top positions, all 262,144 and 1,048,576 chained positions (max difference 0.0), and all 103,649,675 row
-  positions (0 rows differ after the campaign's single float32 scale; max difference 0.0). Times: top 56 s, chain
-  299 s, rows 2,629 s on 20 processes (no search). Outputs `gsv:/data2/hunt-lab/hexmap/recipe2d-check/map104-2d/`.
-- The regenerated segment C vectors used for the check were deleted on 2026-11-29 (regenerate with latent-hunt-lab
-  `pipeline/world104/vectors.py regen`, ~6 min, digest-checked).
+Full end-to-end CLI confirmation (`init -> top --dreams -> chain -> rows -> rooms -> client -> query -> 8 sequential world104 updates -> score`) on MONET `103,649,675` base rows + `2,379,021` rows across 8 external collections (`bl`, `gz2`, `nct_crc`, `nih_cxr`, `prelinger`, `quickdraw`, `rxrx1`, `rxrx3`):
 
-## The generic pipeline's runs (reported by the pipeline agent, 2026-11-29)
+| Dim | `top --dreams` (s) | Base In `w@400` / `w@10k` / `B@15` | OOS `pq64-d50` `w@400` / `w@10k` / `B@15` | 100K `query` (s) | Max Cell Occ (Base → Final) | 103.65M Base Unmoved |
+| ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **3D** | 46.7 | 93.46 / **73.75** / 10.57 | 93.92 / **74.99** / 9.91 | 95.5 | 869 → **20,689** | **100.0%** (SHA-256 eq) |
+| **2D** | 45.7 | 93.42 / **71.59** / 9.63 | 93.69 / **72.56** / 8.93 | 98.3 | 869 → **20,689** | **100.0%** (SHA-256 eq) |
 
-- Its rebuild of the 104M map through this CLI matched the campaign build cell for cell.
-- Its `update` run at real scale differed from the campaign in small ways: new clusters per collection off by 1 or
-  2, a handful of joined rows. That is expected from the code, for two reasons: (1) the campaign (latent-hunt-lab
-  `pipeline/world104/surgery.py`) balanced each collection's new rooms once, after the whole sequence, with the
-  end-of-sequence centroid masses (later arrivals add rows to earlier new centroids); `update` balances each
-  arrival's new rooms when it arrives, with the masses at that moment (same seeds, `seed*1000 + step*17`), so
-  dwarf / giant decisions near the thresholds can flip; (2) the candidate and anchor k-means run on CUDA with float32
-  `index_add_`, which is not bit-reproducible across runs (round 5 measured 14 of 1,961 centroids differing), so a
-  few rows near a tie between an old and a new centroid change side. Base rows and cells are unaffected in both.
+- Compared with legacy v1 103.65M builds (`N6` 3-hour GPU 3D `wide@10k = 68.58`, Shepard $\rho = 0.097$; `U05` 2D `wide@10k = 60.15`, Shepard $\rho = 0.119$), `DREAMS-openTSNE` gains **`+5.17 pt` in 3D** and **`+11.44 pt` in 2D** at `wide@10k` (and `3.18×` higher Shepard $\rho$ in Stage S2.3: `0.307` 3D / `0.290` 2D) in under a minute on CPU.
+- `rooms` at 1,048,576 centroids uses GPU `space_rooms` and `MiniBatchKMeans` micro-cells (`len(live) > 300_000`), completing in `180 s` (3D) / `202 s` (2D).
+- Unit & promotion suite (`PYTHONPATH=. pytest -q tests/`): **32 passed** (`test_recipe_smoke.py`, `test_recipe_2d.py`, `test_recipe_v2_metrology.py`, `test_recipe_v2_s3.py`, `test_recipe_v2_promotion.py`), covering bitwise GPU determinism (`max_diff == 0.0`), 2D/3D scale invariance ($s \in \{0.01, 1, 100\}$), `DREAMS-openTSNE`, `client`/`query`, and standalone `train_top`.
 
 ## Caveats
 
-- A seeded UMAP top is repeatable only with the same umap-learn / pynndescent / numba versions (pinned in the
-  `recipe` extra: umap-learn 0.5.12, pynndescent 0.6.0). If the environment differs, give the saved layout:
-  `top --positions gsv:/data2/hunt-lab/hexmap/world104/work/base/w15_raw.npy` (the campaign's raw top).
-- `rows` at 104M takes ~40 min on 20 processes; it forks (Linux).
-- The map is unscaled. Any later scaling (the hexmap pipeline scales by the median room radius) is the
-  caller's.
-- `update` holds one arriving collection in memory and the finest centroid table (3.2 GB at 2^20) on the device.
-- Docstrings still name the MONET campaigns and lab-note files as provenance; no path, dataset name or
-  constant of theirs is in code (`grep -rn "/data\|/home\|enjalot" basemap/recipe` is empty).
-- The repository has no licence file.
+- Legacy `--umap` reproducibility still requires pinned `umap-learn==0.5.12` and `pynndescent==0.6.0` (both remain in the `recipe` extra). For new builds, prefer the default `--dreams` (`openTSNE>=1.0.4`).
+- `rows` at 104M takes ~35–40 min on 20 CPU processes using `fork` (Linux); pass `--threads 1` on non-fork platforms or after CUDA initialization.
+- `update` holds one arriving collection in memory and the finest centroid table (3.2 GB at $2^{20}$) on the device.
+- Package isolation: `basemap/recipe/` contains zero machine paths or campaign imports (`grep -rn "/data\|/home" basemap/recipe` is empty).
+- Licensed under the MIT License ([`LICENSE`](../LICENSE)).

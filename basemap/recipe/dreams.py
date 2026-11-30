@@ -23,9 +23,7 @@ from typing import Any
 
 import numpy as np
 
-DEFAULT_HELPER_PYTHONS = (
-    '/data2/latent-basemap-research/recipe-v2-20261129/env/umap06/bin/python',
-)
+DEFAULT_HELPER_PYTHONS: tuple[str, ...] = ()
 
 
 def _pca_unit(C: np.ndarray, dim: int) -> np.ndarray:
