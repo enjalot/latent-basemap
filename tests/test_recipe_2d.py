@@ -163,3 +163,32 @@ def test_outskirts_in_the_plane():
     pair = _unit(ax2 + 0.04 * rng.standard_normal((14, D)))
     W2, dg = place_coarse_outskirts(pair, *top15(pair), W15, rcen, rrad, rcen, rrad, rmass, islands, frozen, tag='pair')
     assert dg['placement_mode'] == 'outskirt_paired' and dg['paired_with'] == 'far' and W2.shape == (14, 2)
+
+
+def test_balance_new_rooms_max_merge_dist():
+    """max_merge_dist prevents bridging distant dwarf rooms across the map while still merging nearby ones."""
+    from basemap.recipe.rooms import balance_new_rooms
+
+    # Three dwarf rooms (each < dwarf_min=2839): room 0 & 1 are 0.5 apart, room 2 is 15.0 away.
+    pos = np.array([
+        [0.0, 0.0], [0.1, 0.0],
+        [0.5, 0.0], [0.6, 0.0],
+        [15.0, 0.0], [15.1, 0.0],
+    ], dtype=np.float64)
+    lab = np.array([0, 0, 1, 1, 2, 2], dtype=np.int32)
+    mass = np.array([600.0, 600.0, 600.0, 600.0, 600.0, 600.0], dtype=np.float64)
+
+    # Legacy (max_merge_dist=None) merges all 3 into 1 display room.
+    l_legacy, info_legacy = balance_new_rooms(lab, pos, mass, dwarf_min=2839, giant_max=23060, giant_part=13836, seed=0)
+    assert info_legacy['final_k'] == 1 and len(np.unique(l_legacy)) == 1
+
+    # Distance-capped (max_merge_dist=2.0) merges nearby rooms 0 & 1 but keeps distant room 2 separate.
+    l_cap, info_cap = balance_new_rooms(lab, pos, mass, dwarf_min=2839, giant_max=23060, giant_part=13836, seed=0, max_merge_dist=2.0)
+    assert info_cap['final_k'] == 2
+    assert l_cap[0] == l_cap[2] and l_cap[0] != l_cap[4]
+
+    # Even when total_mass < dwarf_min, max_merge_dist still refuses to merge distant rooms.
+    tiny_mass = np.array([100.0, 100.0, 100.0, 100.0, 100.0, 100.0], dtype=np.float64)
+    l_tiny, info_tiny = balance_new_rooms(lab, pos, tiny_mass, dwarf_min=2839, giant_max=23060, giant_part=13836, seed=0, max_merge_dist=2.0)
+    assert info_tiny['final_k'] == 2
+    assert l_tiny[0] == l_tiny[2] and l_tiny[0] != l_tiny[4]

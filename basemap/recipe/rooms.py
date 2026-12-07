@@ -575,18 +575,23 @@ def balance_new_rooms(
     giant_part: int,
     seed: int = 0,
     max_rounds: int = 4,
+    max_merge_dist: float | None = None,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """Balance the sizes of one arrival's new rooms; existing rooms are never merged or split.
 
     lab: ``(m,)`` room label of each new centroid of the arrival. node_pos ``(m, dim)``, node_mass ``(m,)``.
     dwarf_min / giant_max / giant_part: rows (2,839 / 23,060 / 13,836 in the frozen settings, taken
     from the base world's sizes: 0.3 x mean, 2.5 x median and 1.5 x median of its rooms).
-      1. Total mass under ``dwarf_min`` or one live centroid: a single room.
+    max_merge_dist: optional maximum Euclidean map distance between room centers allowed for a dwarf
+    merge. When ``None`` (the legacy R5/v2 default), dwarfs merge unconditionally into the nearest
+    sibling room; when set to a positive float, dwarfs with no sibling center within ``max_merge_dist``
+    are preserved as isolated rooms rather than bridged across distant regions of the map.
+      1. One live centroid (or total mass under ``dwarf_min`` when ``max_merge_dist is None``): a single room.
       2. Rooms over ``giant_max`` are split by ``cut_rooms_kmeans`` into
          ``max(2, ceil(size / giant_part))`` parts; a split is kept only if at least two parts reach
          ``dwarf_min``.
       3. Rooms under ``dwarf_min`` are merged, smallest first, into the nearest room of the same
-         arrival on the map (a room at or above ``dwarf_min`` when one exists).
+         arrival on the map within ``max_merge_dist`` (preferring a room at or above ``dwarf_min``).
       4. Steps 2 and 3 repeat up to ``max_rounds``; a last merge pass ends it.
     Returns ``(labels int32 (m,) renumbered from 0, info dict)`` with raw and final room counts, splits,
     merges and final min / median / max size.
@@ -604,7 +609,7 @@ def balance_new_rooms(
 
     if len(lab) == 0:
         return lab, {'raw_k': 0, 'final_k': 0, 'giants_split': 0, 'dwarfs_merged': 0}
-    if total_mass < dwarf_min or int((w > 0).sum()) <= 1:
+    if int((w > 0).sum()) <= 1 or (max_merge_dist is None and total_mass < dwarf_min):
         return np.zeros(len(lab), dtype=np.int32), {
             'raw_k': raw_k,
             'final_k': 1,
@@ -633,15 +638,33 @@ def balance_new_rooms(
             dwarfs = np.flatnonzero(sz < dwarf_min)
             if len(dwarfs) == 0:
                 break
-            d_id = int(dwarfs[np.argmin(sz[dwarfs])])
+            dwarfs = dwarfs[np.argsort(sz[dwarfs])]
             cen = _room_centers(cur, k_c, sz)
             non_dwarfs = np.flatnonzero(sz >= dwarf_min)
-            cands = non_dwarfs if len(non_dwarfs) > 0 else np.array([c for c in range(k_c) if c != d_id], dtype=np.int64)
-            dists = np.linalg.norm(cen[cands] - cen[d_id], axis=1)
-            tgt = int(cands[int(np.argmin(dists))])
-            cur[cur == d_id] = tgt
-            cur = np.unique(cur, return_inverse=True)[1].astype(np.int32)
-            merges_here += 1
+            merged_one = False
+            for d_raw in dwarfs:
+                d_id = int(d_raw)
+                cands = non_dwarfs if len(non_dwarfs) > 0 else np.array([c for c in range(k_c) if c != d_id], dtype=np.int64)
+                dists = np.linalg.norm(cen[cands] - cen[d_id], axis=1)
+                if max_merge_dist is not None:
+                    ok = dists <= max_merge_dist
+                    if not ok.any() and len(non_dwarfs) > 0:
+                        # No full-size room within reach: allow merging two nearby dwarfs within max_merge_dist
+                        cands = np.array([c for c in range(k_c) if c != d_id], dtype=np.int64)
+                        dists = np.linalg.norm(cen[cands] - cen[d_id], axis=1)
+                        ok = dists <= max_merge_dist
+                    if not ok.any():
+                        continue
+                    cands = cands[ok]
+                    dists = dists[ok]
+                tgt = int(cands[int(np.argmin(dists))])
+                cur[cur == d_id] = tgt
+                cur = np.unique(cur, return_inverse=True)[1].astype(np.int32)
+                merges_here += 1
+                merged_one = True
+                break
+            if not merged_one:
+                break
         return cur, merges_here
 
     for rnd in range(max_rounds):

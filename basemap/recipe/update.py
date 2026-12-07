@@ -1516,6 +1516,12 @@ def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur
             for j in range(W_bal.shape[1]):
                 s_j = np.bincount(c0_arr, weights=np.asarray(pos_arr[:, j], np.float64), minlength=K_next)[K_prev:K_prev + k_nov_c]
                 W_bal[nz, j] = s_j[nz] / arr_mass[nz]
+        max_merge_mult = frozen.get('new_room_balance_max_merge_dist_mult')
+        max_merge_dist = None
+        if max_merge_mult is not None and float(max_merge_mult) > 0:
+            base_r = rrad_cur[:n_r0] if n_r0 > 0 else rrad_cur
+            med_r = float(np.median(base_r[base_r > 0])) if (base_r > 0).any() else 0.5
+            max_merge_dist = float(max_merge_mult) * med_r
         nl_bal, bal_info = balance_new_rooms(
             (node_room_cur[K_prev:K_prev + k_nov_c] - n_rooms_prev).astype(np.int32),
             W_bal,
@@ -1524,6 +1530,7 @@ def update_rooms(W_next: np.ndarray, c0_arr: np.ndarray, K_prev: int, c_mass_cur
             giant_max=int(frozen['new_room_balance_giant_max_rows']),
             giant_part=int(frozen['new_room_balance_giant_part_rows']),
             seed=seed * 1000 + step * 17,
+            max_merge_dist=max_merge_dist,
         )
         node_room_display[K_prev:K_prev + k_nov_c] = n_rooms_prev + nl_bal
         n_rooms_display = n_rooms_prev + int(nl_bal.max()) + 1
